@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -22,6 +23,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const demo = demoGuard();
+  if (demo) return demo;
   try {
     const { type, title, content } = await req.json();
     const prefix = type === "urgent" ? "urgent" : type === "policy" ? "policy" : "task";

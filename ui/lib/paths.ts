@@ -3,9 +3,12 @@ import { execSync } from "child_process";
 
 // AI Virtual Company のルートディレクトリ（ui/ の一つ上）
 // Override with COMPANY_ROOT if the UI is started from another directory.
-export const ROOT = process.env.COMPANY_ROOT
-  ? path.resolve(process.env.COMPANY_ROOT)
-  : path.resolve(process.cwd(), "..");
+// In demo mode (DEMO_MODE=true) the UI reads the bundled fictional data in ui/demo-data/.
+export const ROOT = process.env.DEMO_MODE === "true"
+  ? path.resolve(process.cwd(), "demo-data")
+  : process.env.COMPANY_ROOT
+    ? path.resolve(process.env.COMPANY_ROOT)
+    : path.resolve(process.cwd(), "..");
 
 // Python 実行ファイルのパス（shell:true なしで確実に起動できるフルパス）
 function resolvePython(): string {
@@ -19,7 +22,7 @@ function resolvePython(): string {
   } catch { /* fallback */ }
   return "python";
 }
-export const PYTHON = resolvePython();
+export const PYTHON = process.env.DEMO_MODE === "true" ? "python" : resolvePython();
 
 export const PATHS = {
   inbox: path.join(ROOT, "inbox"),
@@ -33,4 +36,5 @@ export const PATHS = {
   dm: path.join(ROOT, "company", "agents", "dm"),
   channels: path.join(ROOT, "channels"),
   workspace: path.join(ROOT, "workspace.json"),
+  boardMeeting: path.join(ROOT, "board", "sample_board_meeting.json"),
 };

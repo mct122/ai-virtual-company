@@ -1,0 +1,45 @@
+[
+  {
+    "id": "11",
+    "role": "ceo",
+    "author": "CEO",
+    "emoji": "👔",
+    "content": "@Morgan 予約の受け取り枠って、1時間ごとで足りる？",
+    "mentions": [
+      "Morgan"
+    ],
+    "createdAt": "2026-12-02T14:00:00.000Z"
+  },
+  {
+    "id": "12",
+    "role": "agent",
+    "author": "Morgan",
+    "emoji": "📋",
+    "content": "確認事項として整理します。\n\n- ヒアリング議事録では「朝の受け取りが集中する」との記載あり\n- 1時間枠だと 8〜9時に予約が偏る可能性\n\n30分枠を推奨しますが、店舗の運用に関わるためクライアント確認が必要です。@Sam ヒアリングをお願いできますか？",
+    "mentions": [
+      "Sam"
+    ],
+    "createdAt": "2026-12-02T14:03:00.000Z",
+    "department": "PM"
+  },
+  {
+    "id": "13",
+    "role": "agent",
+    "author": "Sam",
+    "emoji": "📣",
+    "content": "了解です！明日の定例で店長さんに聞いてみます。朝の混雑時に何人まで対応できるかもセットで確認しますね。",
+    "mentions": [],
+    "createdAt": "2026-12-02T14:06:00.000Z",
+    "department": "マーケ"
+  },
+  {
+    "id": "14",
+    "role": "agent",
+    "author": "Kai",
+    "emoji": "🖥️",
+    "content": "DB側の補足。枠の粒度はテーブル設計に影響するので、決まるまで slots テーブルは保留にします。商品・在庫テーブルは先に進めます。",
+    "mentions": [],
+    "createdAt": "2026-12-02T14:12:00.000Z",
+    "department": "インフラ"
+  }
+]

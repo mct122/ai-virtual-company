@@ -485,6 +485,9 @@ export function CompanySidebar() {
               danger={ch.type === "escalation"}
               unread={isChannelUnread(ch)} />
           ))}
+          {!collapsed["channels"] && (
+            <NavLink href="/board-meeting" icon="🏛️" label="board-meeting" />
+          )}
 
           {/* Project channels - 最新順 */}
           <SectionLabel label="Projects" sectionKey="projects" action={

@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -36,6 +37,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
 // DELETE: チャンネル削除（general/escalation は削除不可）
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   if (id === "general" || id === "escalations") {
     return NextResponse.json({ ok: false, error: "このチャンネルは削除できません" }, { status: 403 });
@@ -78,6 +81,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
 // PATCH: チャンネル名・説明の更新
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   const body: { name?: string; description?: string } = await req.json();
   try {

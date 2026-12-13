@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -37,6 +38,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ nam
 
 // POST: メンバーを追加 { key: "agentKey" }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { name } = await params;
   const { key }: { key: string } = await req.json();
   if (!key) return NextResponse.json({ ok: false }, { status: 400 });
@@ -48,6 +51,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
 
 // DELETE: メンバーを削除 { key: "agentKey" }
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { name } = await params;
   const { key }: { key: string } = await req.json();
   if (!key) return NextResponse.json({ ok: false }, { status: 400 });
@@ -57,6 +62,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ n
 
 // PUT: メンバーを一括セット { members: ["key1","key2",...] }
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { name } = await params;
   const { members }: { members: string[] } = await req.json();
   writeMembers(name, members ?? []);

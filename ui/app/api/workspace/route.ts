@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -23,6 +24,8 @@ export async function GET() {
 
 // POST /api/workspace — パスを登録/更新 { projectId, externalPath }
 export async function POST(req: NextRequest) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { projectId, externalPath }: { projectId: string; externalPath: string } = await req.json();
   if (!projectId || !externalPath) {
     return NextResponse.json({ ok: false, error: "projectId と externalPath は必須です" }, { status: 400 });
@@ -42,6 +45,8 @@ export async function POST(req: NextRequest) {
 
 // DELETE /api/workspace?projectId=xxx — エントリ削除
 export async function DELETE(req: NextRequest) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { searchParams } = new URL(req.url);
   const projectId = searchParams.get("projectId");
   if (!projectId) return NextResponse.json({ ok: false, error: "projectId は必須です" }, { status: 400 });

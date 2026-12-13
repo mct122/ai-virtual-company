@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import path from "path";
@@ -6,6 +7,8 @@ const AGENTS_DIR = path.resolve(process.cwd(), "..", "company", "agents");
 const PYTHON = "python";
 
 export async function POST() {
+  const demo = demoGuard();
+  if (demo) return demo;
   return new Promise<NextResponse>(resolve => {
     const proc = spawn(
       PYTHON,
