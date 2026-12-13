@@ -1,0 +1,28 @@
+{
+  "_comment": "このファイルを .mcp.json にリネームして使う。APIキーを入れたら絶対にコミットしない。",
+  "mcpServers": {
+    "notion": {
+      "_comment": "Notion連携 — 案件管理・ナレッジベース",
+      "_how_to_install": "npm install -g @modelcontextprotocol/server-notion",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-notion"],
+      "env": {
+        "NOTION_API_TOKEN": "secret_xxxxxxxxxx"
+      }
+    },
+    "google-calendar": {
+      "_comment": "Googleカレンダー連携 — スケジュール管理",
+      "_how_to_install": "pip install mcp-server-google-calendar",
+      "command": "python",
+      "args": ["-m", "mcp_server_google_calendar"],
+      "env": {
+        "GOOGLE_CREDENTIALS_PATH": "./credentials/google_credentials.json"
+      }
+    },
+    "filesystem": {
+      "_comment": "ファイルシステムアクセス（すでに使えるが明示的に設定する場合）",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+    }
+  }
+}

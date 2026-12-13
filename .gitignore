@@ -1,0 +1,65 @@
+# 環境変数・APIキー（絶対にコミットしない）
+.env
+.env.local
+.env.*.local
+API-Key.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# 会議ログ（ローカルのみ保持）
+memory/meetings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Node.js / Next.js
+ui/node_modules/
+ui/.next/
+ui/out/
+ui/.env
+ui/.env.local
+ui/public/uploads/
+
+# ログ・一時ファイル
+company/agents/logs/
+*.log
+
+# Git submodule（ui/は root git に統合）
+ui/.git/
+
+# ── Runtime data (created by the app / scripts/seed_demo.py; never commit) ──
+.mcp.json
+/workspace.json
+/channels/
+/board/
+/escalations/
+/inbox/
+/memory/
+/projects/*
+!/projects/README.md
+!/projects/_template/
+!/projects/maple-bakery/
+company/agents/dm/
+company/agents/feedback/
+company/agents/inbox/
+company/agents/memory/
+company/agents/processed/
+company/agents/reflection/
+company/agents/state/
+.claude/
