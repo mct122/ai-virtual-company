@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
+import { PATHS } from "@/lib/paths";
+
+type Workspace = Record<string, string>; // projectId -> absolutePath
+
+function read(): Workspace {
+  try { return JSON.parse(fs.readFileSync(PATHS.workspace, "utf-8")); }
+  catch { return {}; }
+}
+
+function write(ws: Workspace) {
+  const tmp = PATHS.workspace + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(ws, null, 2), "utf-8");
+  fs.renameSync(tmp, PATHS.workspace);
+}
+
+// GET /api/workspace — 全エントリ取得
+export async function GET() {
+  return NextResponse.json(read());
+}
+
+// POST /api/workspace — パスを登録/更新 { projectId, externalPath }
+export async function POST(req: NextRequest) {
+  const { projectId, externalPath }: { projectId: string; externalPath: string } = await req.json();
+  if (!projectId || !externalPath) {
+    return NextResponse.json({ ok: false, error: "projectId と externalPath は必須です" }, { status: 400 });
+  }
+
+  // パスの存在確認
+  const resolved = path.resolve(externalPath);
+  if (!fs.existsSync(resolved)) {
+    return NextResponse.json({ ok: false, error: `パスが存在しません: ${resolved}` }, { status: 400 });
+  }
+
+  const ws = read();
+  ws[projectId] = resolved;
+  write(ws);
+  return NextResponse.json({ ok: true, projectId, externalPath: resolved });
+}
+
+// DELETE /api/workspace?projectId=xxx — エントリ削除
+export async function DELETE(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const projectId = searchParams.get("projectId");
+  if (!projectId) return NextResponse.json({ ok: false, error: "projectId は必須です" }, { status: 400 });
+
+  const ws = read();
+  delete ws[projectId];
+  write(ws);
+  return NextResponse.json({ ok: true });
+}
