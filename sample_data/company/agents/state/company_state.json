@@ -1,0 +1,37 @@
+{
+  "projects": [
+    {
+      "id": "P001",
+      "name": "Maple Bakery 予約サイト",
+      "description": "架空のパン屋向けの取り置き予約サイト（サンプル案件）。",
+      "status": "active",
+      "created_at": "2026-11-02",
+      "tasks": [
+        {
+          "id": "P001-T01",
+          "description": "予約APIのOpenAPI仕様を書く",
+          "owner": "Alex",
+          "status": "in_progress",
+          "priority": "high",
+          "next_action": "ready"
+        },
+        {
+          "id": "P001-T02",
+          "description": "DB設計（商品・在庫・予約）",
+          "owner": "Kai",
+          "status": "pending",
+          "priority": "high",
+          "next_action": "ready"
+        },
+        {
+          "id": "P001-T03",
+          "description": "予約フォームのテスト仕様書",
+          "owner": "Blake",
+          "status": "pending",
+          "priority": "medium",
+          "next_action": "ready"
+        }
+      ]
+    }
+  ]
+}
