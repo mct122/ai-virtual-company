@@ -1,8 +1,19 @@
 # AI Virtual Company
 
+[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-209%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-21%25-orange)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 **Claude で動く「AI仮想会社」。CEO の一言を AI 役員が議論して1つの方針にまとめ、11部署・21名の AI 社員に振り分けて実行するマルチエージェントシステムです。**
 
 [English README](README.md)
+
+<!-- TODO(owner): Vercel にデプロイしたらデモの URL を入れる。例：
+**ライブデモ：** https://<your-project>.vercel.app（デモモード：架空データ、AI 呼び出しなし）
+-->
 
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
@@ -58,11 +69,11 @@ flowchart TD
 
 ## スクリーンショット
 
-| プロジェクトチャンネル | 社員名簿 |
-|---|---|
-| ![Channel](docs/images/channel.png) | ![Roster](docs/images/roster.png) |
+| プロジェクトチャンネル | 取締役会議（サンプル） | 社員名簿 |
+|---|---|---|
+| ![Channel](docs/images/channel.png) | ![Board meeting](docs/images/board-meeting.png) | ![Roster](docs/images/roster.png) |
 
-`sample_data/` の架空のクライアントを使い、API キーなしで撮影しています。
+**デモモード**（架空データ、API キーなし、Python なし）で撮影しています。
 
 ## クイックスタート
 
@@ -96,9 +107,44 @@ python main.py
 
 UI・社員名簿・サンプルデータは API キーなしで動きます。キーが必要なのはエージェントの返信だけです。
 
+### デモモード（Vercel）
+
+`DEMO_MODE=true` にすると UI だけで動きます。API は `ui/demo-data/` の読み取り専用の架空データを返し、`/board-meeting` にあらかじめ書いたサンプルの取締役会議を表示します。書き込みやエージェント実行は「デモモード」の案内つきで `403` を返します。Python・API キー・外部通信はいっさい不要です。
+
+```bash
+cd ui
+DEMO_MODE=true npm run build && DEMO_MODE=true npm start
+```
+
+Vercel では、リポジトリを取り込み、**Root Directory を `ui`** にして、環境変数 `DEMO_MODE=true` を設定してデプロイします。サンプルデータや名簿を変えたら `python scripts/build_demo_data.py` でデモデータを作り直してください（古いままだとテストが落ちます）。
+
 ## コスト
 
 取締役会議1回あたり **約 $0.05〜0.20**（API トークン代）。社員のタスクには部署ごとの **サーキットブレーカー**（`agent_runner.py` の `DEPT_MAX_BUDGET`）があり、定型業務は $0.20、実装タスクは最大 $2.00 で自動停止します。
+
+## ケーススタディ
+
+**課題.** 一人でクライアントワークをすると、計画・調査・実装・QA・経理・法務まで必要になります。しかし1つのチャットAIでは文脈を忘れ、すぐ同意してしまい、書いたルールも守らせにくい。
+
+**アプローチ.** 仕事を「小さな会社」としてモデル化しました。CEO の指示はまず取締役会議にかけて役員エージェント同士で議論させ、そのあと PM エージェントが 11部署・21名の社員エージェントに振り分けます。各部署は Markdown（`CLAUDE.md` のルール、`SKILL.md` の手順書）で定義し、部署ごとにツール・モデル・コスト上限を持たせています。
+
+**主な判断とその理由.**
+- **役員は並列、まとめ役は1人.** CTO・CMO・CFO が同じ議題に同時に答えるので、最初の意見に引っ張られません。COO は本当の意見の違いをまとめることになります。3つの呼び出しが実際に並列で動くことはテストで確認しています。
+- **部署ルールはコードではなくファイル.** 同じ `CLAUDE.md` / `SKILL.md` をエージェントとターミナルの Claude Code の両方が使い、エンジニア以外でもルールを変えられます。
+- **テストではモデルをモック.** Claude の呼び出しを差し替えるので、CI は数秒で終わり、お金もかかりません。テストするのはモデルの周りのロジック（振り分け、メンバー制御、品質ゲート、トレーサビリティ）です。
+- **ホストするバックエンドの代わりにデモモード.** 公開デモは本物の UI を固定の架空データで動かすだけなので、安全に共有でき、運用コストもかかりません。
+- **最初から Human in the loop.** 本番操作・クライアントへの送信・支出は止めて CEO にエスカレーションします。
+
+**結果（このリポジトリで確認できる数字）.**
+- 11部署・21名のエージェントに加え、役員4名と PM。
+- 自動テスト：Python 209件 ＋ デモモードの API スモークテスト（Node）8件。すべて CI で実行。
+- 行カバレッジは全体で 21%。主要モジュールは、要件トレーサビリティ `rtm.py` 100%、エージェントの記憶・コンテキスト `context.py` 73%、取締役会議 `agents/company.py` 50%。いちばんの穴は `company/agents/company.py` の長いディスパッチ処理（10%）です。
+- 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
+- 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
+- CI（カバレッジつき Python テスト、UI の lint・build・デモビルド・スモークテスト）は API キーなしで push ごとに動きます。
+
+<!-- TODO(owner): 実 API での評価（scripts/eval_board_meeting.py）は課金が発生するためまだ実行していない。実行したら eval/REPORT.md から成功率・所要時間・1回あたりのコスト・方針の一貫性をここに追加する。 -->
+<!-- TODO(owner): 実際の利用実績（何週間・何か月使ったか、処理したタスク数、週あたり削減できた時間など）。推測せず、実際に測った数字だけを書く。 -->
 
 ## 設計判断とトレードオフ
 
@@ -113,17 +159,24 @@ UI・社員名簿・サンプルデータは API キーなしで動きます。�
 
 ## テストと CI
 
-- **Python テスト 191 件**（`pytest`）：振り分け、@メンション処理、チャンネルメンバー制御、ディスパッチ、インボックスのファイル形式、UI の API ロジックを検証。Anthropic クライアントはモックしており、**テストで有料 API は呼びません**。
-- GitHub Actions（`.github/workflows/ci.yml`）で push / PR ごとに Python テストと UI の lint・build を実行。
+- **Python テスト 209件**（`pytest`）：取締役会議の流れ（役員が並列で動くことを含む）、振り分け、@メンション処理、チャンネルメンバー制御、ディスパッチ、インボックスのファイル形式、要件トレーサビリティ、エージェントの記憶、評価指標、UI の API ロジックを検証。モデル呼び出しはモックなので、**テストで有料 API は呼びません**。
+- **デモモードのスモークテスト 8件**（`node:test`）：ビルドした UI を `DEMO_MODE=true` で起動して実際の API を呼び、書き込みがすべてブロックされることも確認。
+- GitHub Actions（`.github/workflows/ci.yml`）が push / PR ごとに全部を実行し、カバレッジ表をジョブのサマリーに出します。
 
 ```bash
-python -X utf8 -m pytest -q
+python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts
 cd ui && npm run lint && npm run build
+DEMO_MODE=true npm run build && npm run test:demo
 ```
+
+### 評価
+
+`scripts/eval_board_meeting.py` は、固定の架空の指示3つ × 3回で本物の取締役会議を回し、成功率・所要時間・トークン数・コスト（SDK の値）・同じ指示での方針の一貫性を記録します。予算の上限つきです。結果は `eval/REPORT.md` に出ます。自分の API キーが必要で、この README のためにはまだ実行していません。課金なしで試すなら `python scripts/eval_board_meeting.py --dry-run`。
 
 ## 今後やりたいこと
 
-- **方針の一貫性を評価する**：同じ CEO 指示を N 回実行し、最終方針（主な決定・予算・担当）の近さをスコア化して、プロンプトのバージョンごとに記録。プロンプト変更を目視ではなく数値で比較できるようにする。
+- **方針の一貫性の採点を良くする**：今の評価は単純な文字列の類似度。次は LLM か人が実際の決定（範囲・価格・担当）を比べる方式にし、プロンプトのバージョンごとに記録する。
+- `company/agents/company.py` を小さなモジュールに分けて、ディスパッチ処理のカバレッジを上げる。
 - ファイルバスを小さなキュー（SQLite など）に置き換え、複数ワーカーで安全に動かす。
 - サイドバーをリファクタリングして、残っている React Compiler の lint 警告（現在は warn 設定）を解消する。
 - 英語 UI と英語の部署ルールを追加する。
@@ -138,6 +191,8 @@ company/<部署>/    各部署の CLAUDE.md（ルール）と SKILL.md（手順�
 ui/                Next.js チャットUI（チャンネル・DM・プロジェクト・名簿・エスカレーション）
 projects/          案件テンプレートと架空のサンプル案件
 sample_data/       scripts/seed_demo.py がコピーする架空のデモデータ
+ui/demo-data/      デモモードで返す読み取り専用データ（scripts/build_demo_data.py で生成）
+scripts/           シード・デモデータ生成・取締役会議の評価
 tests/             pytest（API はモック）
 ```
 

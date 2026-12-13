@@ -1,8 +1,19 @@
 # AI Virtual Company
 
+[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-209%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-21%25-orange)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 **A multi-agent "virtual company" built on Claude: one CEO prompt is debated by AI executives, turned into a plan, and handed to 21 AI staff across 11 departments.**
 
 [日本語版 README はこちら](README.ja.md)
+
+<!-- TODO(owner): add the live demo once it is deployed on Vercel, e.g.
+**Live demo:** https://<your-project>.vercel.app (demo mode: fictional data, no AI calls)
+-->
 
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
@@ -58,11 +69,11 @@ flowchart TD
 
 ## Screenshots
 
-| Project channel | Staff roster |
-|---|---|
-| ![Channel](docs/images/channel.png) | ![Roster](docs/images/roster.png) |
+| Project channel | Board meeting (sample) | Staff roster |
+|---|---|---|
+| ![Channel](docs/images/channel.png) | ![Board meeting](docs/images/board-meeting.png) | ![Roster](docs/images/roster.png) |
 
-The screenshots use the fictional sample client in `sample_data/` and were taken without an API key.
+Screenshots were taken in **demo mode** (fictional data, no API key, no Python process).
 
 ## Quick start
 
@@ -96,9 +107,44 @@ Other commands (`company/agents/company.py`): `status`, `dispatch`, `meeting`, `
 
 The UI, the roster and the sample data work without an API key; only agent replies need one.
 
+### Demo mode (Vercel)
+
+`DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting`, and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.
+
+```bash
+cd ui
+DEMO_MODE=true npm run build && DEMO_MODE=true npm start
+```
+
+To deploy on Vercel: import the repo, set **Root Directory = `ui`**, add the environment variable `DEMO_MODE=true`, and deploy. Regenerate the demo data after changing the sample data or roster with `python scripts/build_demo_data.py` (a test fails if it is stale).
+
 ## Cost
 
 About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-department **circuit breaker** (`DEPT_MAX_BUDGET` in `agent_runner.py`): from $0.20 for routine admin up to $2.00 for a coding task, after which the run stops.
+
+## Case study
+
+**Problem.** A solo developer doing client work needs planning, research, engineering, QA, finance and legal review, but one chat assistant forgets context, agrees too easily and cannot be held to written rules.
+
+**Approach.** Model the work as a small company. A CEO instruction goes to a board meeting where executive agents argue first, then a PM agent routes work to 21 staff agents in 11 departments. Each department is defined in plain Markdown (`CLAUDE.md` rules, `SKILL.md` playbooks) and runs with its own tools, model and cost cap.
+
+**Key decisions and why.**
+- **Parallel executives, one merger.** CTO, CMO and CFO answer the same agenda at the same time, so no one anchors on the first opinion; the COO then has to reconcile real disagreement. A test checks the three calls really run concurrently.
+- **Department rules as files, not code.** The same `CLAUDE.md` / `SKILL.md` files drive the agents and Claude Code in the terminal, and a non-developer can change the rules.
+- **Mock the model in tests.** All tests replace the Claude call, so CI runs in seconds and never spends money; the logic around the model (routing, membership, gates, traceability) is what gets tested.
+- **Demo mode instead of a hosted backend.** The public demo is the real UI on frozen fictional data, so it is safe to share and costs nothing to run.
+- **Human in the loop by default.** Production changes, client messages and spending stop and escalate to the CEO.
+
+**Results (verifiable from this repo).**
+- 21 agents in 11 departments, plus 4 board executives and a PM.
+- 209 automated tests (Python) + 8 demo-mode API smoke tests (Node), all run in CI.
+- 21% line coverage overall. Core modules: requirement traceability `rtm.py` 100%, agent memory/context `context.py` 73%, board meeting `agents/company.py` 50%. The biggest gap is the long dispatch loop in `company/agents/company.py` (10%).
+- Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
+- Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
+- CI (Python tests with coverage + UI lint, build, demo build and smoke tests) runs on every push without an API key.
+
+<!-- TODO(owner): the live evaluation (scripts/eval_board_meeting.py) has not been run yet because it bills an API key. If you run it, add its success rate, latency, cost per meeting and plan consistency here from eval/REPORT.md. -->
+<!-- TODO(owner): real-world usage, e.g. how many weeks/months you used it, how many tasks it handled, time saved per week. Do not estimate; only add numbers you actually measured. -->
 
 ## Key design decisions and trade-offs
 
@@ -113,17 +159,24 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 ## Tests and CI
 
-- **191 Python tests** (`pytest`) cover routing, @mention handling, channel membership, dispatch, inbox file formats and UI API logic. The Anthropic client is mocked, so **tests never call the paid API**.
-- GitHub Actions (`.github/workflows/ci.yml`) runs the Python tests and the UI lint and build on every push and pull request.
+- **209 Python tests** (`pytest`) cover the board meeting flow (including that executives run in parallel), routing, @mention handling, channel membership, dispatch, inbox file formats, requirement traceability, agent memory, the evaluation metrics and UI API logic. The model call is mocked, so **tests never call the paid API**.
+- **8 demo-mode smoke tests** (`node:test`) start the built UI with `DEMO_MODE=true` and call the real API routes, including checks that every write is blocked.
+- GitHub Actions (`.github/workflows/ci.yml`) runs everything on each push and pull request and writes the coverage table to the job summary.
 
 ```bash
-python -X utf8 -m pytest -q
+python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts
 cd ui && npm run lint && npm run build
+DEMO_MODE=true npm run build && npm run test:demo
 ```
+
+### Evaluation
+
+`scripts/eval_board_meeting.py` runs the real board meeting on 3 fixed fictional instructions x 3 repeats and records success rate, latency, tokens, cost (from the SDK) and plan consistency across repeats, with a hard budget cap. Results go to `eval/REPORT.md`. It needs your own API key and has not been run for this README yet. Try it without cost: `python scripts/eval_board_meeting.py --dry-run`.
 
 ## What I'd do next
 
-- **Evaluate plan consistency:** run the same CEO instruction N times, score how similar the final plans are (key decisions, budget, owners) and track it per prompt version, so prompt changes are measured instead of eyeballed.
+- **Better plan-consistency scoring:** the evaluation uses simple text similarity today; next is an LLM or human judge that compares the actual decisions (scope, price, owners), tracked per prompt version.
+- Raise coverage of the dispatch loop by splitting `company/agents/company.py` into smaller, testable modules.
 - Replace the file bus with a small queue (e.g. SQLite) to allow more than one worker safely.
 - Refactor the sidebar to clear the remaining React Compiler lint warnings (currently set to warn).
 - Add an English UI and English department rules.
@@ -138,6 +191,8 @@ company/<dept>/    CLAUDE.md (rules) and SKILL.md (playbooks) for each departmen
 ui/                Next.js chat UI (channels, DMs, projects, roster, escalations)
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py
+ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
+scripts/           Seeding, demo-data build and the board-meeting evaluation
 tests/             pytest suite (API mocked)
 ```
 
