@@ -180,7 +180,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 - **Coverage:** Python 21% → **98%** (CI gate 95%); UI 89% lines (`lib` 100%, API routes 98%).
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100.
-- **37 defects found and fixed** while testing, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable.
+- **38 defects found and fixed** while testing, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable.
 - GitHub Actions (`.github/workflows/ci.yml`) runs all of it on each push and pull request.
 
 ```bash

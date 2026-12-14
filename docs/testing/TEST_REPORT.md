@@ -65,7 +65,7 @@ Details: [lighthouse.md](lighthouse.md).
 - `pip-audit -r requirements.txt`: no known vulnerabilities.
 - Path traversal in API routes found and fixed (see D-API-1, D-API-2).
 
-## 4. Defects found and fixed (37)
+## 4. Defects found and fixed (38)
 
 ### Backend (Python)
 | ID | Severity | Defect | Fix |
@@ -89,6 +89,7 @@ Details: [lighthouse.md](lighthouse.md).
 | D-API-6 | Low | `/api/activity?limit=abc` returned nothing | Fall back to 20 |
 | D-API-7 | Low | Upload with a non-multipart body gave 500 | 400 |
 | D-API-8 | Low | `/api/dispatch` ignored the configured `PYTHON_PATH` | Use the shared resolver |
+| D-CI-1 | Medium | `schedule`, needed by the daily scheduler, was missing from `requirements.txt` (found when CI ran the new scheduler tests on a clean machine); pytest failures were also hidden by `\| tee` in CI | Added to requirements; `set -o pipefail` |
 
 ### Screens, accessibility, security headers
 22 defects, DEF-001…DEF-022, listed with page, fix and test in [defects-ui.md](defects-ui.md). Highlights:

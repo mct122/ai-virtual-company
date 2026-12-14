@@ -65,7 +65,7 @@ Python で残っている行は、環境によってしか通らない部分だ�
 - `pip-audit -r requirements.txt`：既知の脆弱性なし。
 - API ルートのパス・トラバーサルを見つけて直しました（D-API-1、D-API-2）。
 
-## 4. 見つけて直した不具合（37 件）
+## 4. 見つけて直した不具合（38 件）
 
 ### 本体（Python）
 | ID | 重要度 | 不具合 | 修正 |
@@ -89,6 +89,7 @@ Python で残っている行は、環境によってしか通らない部分だ�
 | D-API-6 | 低 | `/api/activity?limit=abc` で何も返らない | 既定の 20 件に戻す |
 | D-API-7 | 低 | multipart 以外の形式でアップロードすると 500 | 400 |
 | D-API-8 | 低 | `/api/dispatch` が設定した `PYTHON_PATH` を使っていなかった | 共通の解決処理を使う |
+| D-CI-1 | 中 | 毎日のスケジューラに必要な `schedule` が `requirements.txt` になかった（新しい環境の CI で発覚）。CI では `\| tee` のせいで pytest の失敗が隠れていた | requirements に追加。`set -o pipefail` |
 
 ### 画面・アクセシビリティ・セキュリティヘッダー
 22 件（DEF-001〜DEF-022）。画面、修正内容、確認したテストは [defects-ui.md](defects-ui.md)（英語）にあります。主なもの：
