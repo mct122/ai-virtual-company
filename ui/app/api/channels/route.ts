@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_JSON, badRequest, isStringArray, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -96,8 +97,12 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const demo = demoGuard();
   if (demo) return demo;
-  const { name, description, members }: { name: string; description: string; members: string[] } = await req.json();
-  if (!name?.trim()) return NextResponse.json({ ok: false, error: "名前は必須です" }, { status: 400 });
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { name, description, members } = body as { name?: unknown; description?: unknown; members?: unknown };
+  if (description !== undefined && typeof description !== "string") return badRequest("description must be a string");
+  if (members !== undefined && !isStringArray(members)) return badRequest("members must be an array of strings");
+  if (typeof name !== "string" || !name.trim()) return NextResponse.json({ ok: false, error: "名前は必須です" }, { status: 400 });
   if (name.trim().length > 50) return NextResponse.json({ ok: false, error: "チャンネル名は50文字以内にしてください" }, { status: 400 });
 
   const id = name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^\w\u3040-\u9fff\u30a0-\u30ff\u4e00-\u9fff-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");

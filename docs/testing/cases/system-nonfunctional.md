@@ -1,0 +1,113 @@
+# System / E2E / non-functional test cases — AI Virtual Company UI
+
+Run: Windows 11, Node 24, Google Chrome (playwright-core 1.66 `channel: chrome`, headless), `DEMO_MODE=true` production build served by `next start`.
+Command: `node --test --test-concurrency=1 tests/e2e/system.test.mjs tests/e2e/language.test.mjs tests/e2e/a11y.test.mjs tests/e2e/security.test.mjs tests/e2e/visual.test.mjs` (= `npm run test:system-all`).
+Result: **90 cases, 90 pass, 0 fail** (each per-page / per-viewport sub-case counted).
+
+| Category | Cases | npm script |
+|---|---|---|
+| System (ST-0xx) | 41 | `npm run test:e2e` |
+| System, language switch (ST-05x) | 5 | `npm run test:e2e` |
+| Non-functional: accessibility (NF-00x, axe-core) | 26 | `npm run test:a11y` |
+| Non-functional: security (NF-1xx) | 8 | `npm run test:security` |
+| Visual regression (VR-0xx) | 10 | `npm run test:visual` |
+
+Lighthouse (not an automated case; recorded in lighthouse.md): desktop 99–100 / 100 / 100 / 100, mobile 93–99 / 100 / 100 / 100 (perf / a11y / best practices / SEO).
+
+Notes
+- VR baselines are per platform (`ui/tests/e2e/__screenshots__/<platform>/`); only `win32` baselines exist, so on the Linux CI runner the 10 VR cases are reported as *skipped* until Linux baselines are generated there with `UPDATE_SNAPSHOTS=1`.
+- NF-104 (bundle scan) needs a local build; it is skipped when only `E2E_BASE_URL` is given without `.next/`.
+- NF-108 needs network (`npm audit`); `SKIP_AUDIT=1` skips it.
+
+| ID | Level | What it checks | File | Result |
+|---|---|---|---|---|
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/general in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/maple-bakery in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/escalations in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /board-meeting in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /roster in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /escalations in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /projects in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /dm/Morgan in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /inbox in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-001 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /chat in EN: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/general in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/maple-bakery in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /channels/escalations in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /board-meeting in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /roster in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /escalations in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /projects in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /dm/Morgan in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /inbox in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-002 | Non-functional: accessibility | axe-core (WCAG 2.x A/AA + best-practice) on /chat in JA: 0 serious/critical violations | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-003 | Non-functional: accessibility | axe: the 404 page (EN + JA) | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-004 | Non-functional: accessibility | axe: mobile layout with the navigation drawer open | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-005 | Non-functional: accessibility | axe: dialogs and panels (create channel, create project, pins, members, search) | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-006 | Non-functional: accessibility | axe: list/detail pages with an item opened (escalations, projects, chat) | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-007 | Non-functional: accessibility | structure: one <h1> per page, a unique <title>, a <main> landmark and a labelled <nav> | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-008 | Non-functional: accessibility | text contrast of the theme tokens is at least 4.5:1 on black and panel backgrounds | ui/tests/e2e/a11y.test.mjs | PASS |
+| ST-050 | System (i18n) | a first visit is in English: switch shows EN, <html lang=en>, no Japanese on any page | ui/tests/e2e/language.test.mjs | PASS |
+| ST-051 | System (i18n) | switching to 日本語 shows Japanese and is remembered after a reload and across pages | ui/tests/e2e/language.test.mjs | PASS |
+| ST-052 | System (i18n) | the switch is keyboard and screen-reader friendly (radiogroup, aria-checked, Enter) | ui/tests/e2e/language.test.mjs | PASS |
+| ST-053 | System (i18n) | a language chosen in one tab applies to another open tab (storage event) | ui/tests/e2e/language.test.mjs | PASS |
+| ST-054 | System (i18n) | the demo refusal notice is shown in the active language | ui/tests/e2e/language.test.mjs | PASS |
+| NF-101 | Non-functional: security | security headers are sent on pages, API routes and static assets | ui/tests/e2e/security.test.mjs | PASS |
+| NF-102 | Non-functional: security | the framework is not advertised (no X-Powered-By) | ui/tests/e2e/security.test.mjs | PASS |
+| NF-103 | Non-functional: security | the CSP is strict where it matters and does not break any page | ui/tests/e2e/security.test.mjs | PASS |
+| NF-105 | Non-functional: security | the app refuses to be framed (clickjacking) | ui/tests/e2e/security.test.mjs | PASS |
+| NF-104 | Non-functional: security | no secrets or private data in the client bundle (.next/static) | ui/tests/e2e/security.test.mjs | PASS |
+| NF-106 | Non-functional: security | API errors do not leak stack traces or file system paths | ui/tests/e2e/security.test.mjs | PASS |
+| NF-107 | Non-functional: security | the demo never exposes an AI key or calls a model (write/agent routes are 403) | ui/tests/e2e/security.test.mjs | PASS |
+| NF-108 | Non-functional: security | `npm audit --omit=dev` reports no high/critical advisories in production dependencies | ui/tests/e2e/security.test.mjs | PASS (0 advisories after upgrading Next to 16.5.1; no allow-list) |
+| ST-001 | System | /channels/general: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /channels/maple-bakery: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /channels/escalations: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /board-meeting: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /roster: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /escalations: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /projects: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /dm/Morgan: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /inbox: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-001 | System | /chat: HTTP 200, an <h1>, a page <title>, no console errors or failed requests | ui/tests/e2e/system.test.mjs | PASS |
+| ST-002 | System | / redirects to #general | ui/tests/e2e/system.test.mjs | PASS |
+| ST-003 | System | the sidebar links every page and marks the current one | ui/tests/e2e/system.test.mjs | PASS |
+| ST-004 | System | switching channels swaps header, messages and keeps no stale content | ui/tests/e2e/system.test.mjs | PASS |
+| ST-005 | System | opening a DM from the sidebar shows that employee and the conversation | ui/tests/e2e/system.test.mjs | PASS |
+| ST-006 | System | deep links render the right screen directly (no redirect, sidebar in sync) | ui/tests/e2e/system.test.mjs | PASS |
+| ST-007a | System | an unknown URL answers 404 with the themed, bilingual not-found page | ui/tests/e2e/system.test.mjs | PASS |
+| ST-007b | System | an unknown channel shows 'Channel not found' instead of an empty channel | ui/tests/e2e/system.test.mjs | PASS |
+| ST-007c | System | an unknown employee DM shows 'Employee not found' | ui/tests/e2e/system.test.mjs | PASS |
+| ST-010 | System | sending a channel message shows the demo notice, keeps the draft, adds nothing | ui/tests/e2e/system.test.mjs | PASS |
+| ST-011 | System | sending a DM shows the demo notice and a localized inline error | ui/tests/e2e/system.test.mjs | PASS |
+| ST-012 | System | creating an inbox item shows the demo notice and keeps the form | ui/tests/e2e/system.test.mjs | PASS |
+| ST-013 | System | creating a channel from the sidebar is refused inside the dialog | ui/tests/e2e/system.test.mjs | PASS |
+| ST-014 | System | creating a project from the sidebar is refused inside the dialog | ui/tests/e2e/system.test.mjs | PASS |
+| ST-015 | System | the inbox 'Run' (agent dispatch) is refused without calling any agent | ui/tests/e2e/system.test.mjs | PASS |
+| ST-016 | System | every write / agent API answers 403 { demo: true } | ui/tests/e2e/system.test.mjs | PASS |
+| ST-020 | System | the first Tab stop is 'Skip to content', which moves focus into <main> | ui/tests/e2e/system.test.mjs | PASS |
+| ST-021 | System | Tab reaches the language switch and the sidebar links; Enter follows a link | ui/tests/e2e/system.test.mjs | PASS |
+| ST-022 | System | the language switch works with Enter and Space and keeps focus | ui/tests/e2e/system.test.mjs | PASS |
+| ST-023 | System | sidebar focus survives the background refresh (links are not re-mounted) | ui/tests/e2e/system.test.mjs | PASS |
+| ST-024 | System | dialogs and side panels close with Escape; panels never cover the header buttons | ui/tests/e2e/system.test.mjs | PASS |
+| ST-025 | System | refused member changes are rolled back (no fake success) | ui/tests/e2e/system.test.mjs | PASS |
+| ST-030 | System | mobile 390x844: no horizontal overflow and nothing clipped on any page | ui/tests/e2e/system.test.mjs | PASS |
+| ST-030 | System | tablet 768x1024: no horizontal overflow and nothing clipped on any page | ui/tests/e2e/system.test.mjs | PASS |
+| ST-030 | System | desktop 1440x900: no horizontal overflow and nothing clipped on any page | ui/tests/e2e/system.test.mjs | PASS |
+| ST-031 | System | mobile: the sidebar is a drawer behind a menu button | ui/tests/e2e/system.test.mjs | PASS |
+| ST-032 | System | tablet: the sidebar is always visible and there is no menu button | ui/tests/e2e/system.test.mjs | PASS |
+| ST-032 | System | desktop: the sidebar is always visible and there is no menu button | ui/tests/e2e/system.test.mjs | PASS |
+| ST-033 | System | mobile: list/detail pages show one pane at a time with a Back button | ui/tests/e2e/system.test.mjs | PASS |
+| ST-034 | System | the composer stays fully on screen on mobile (#general) | ui/tests/e2e/system.test.mjs | PASS |
+| ST-040 | System | <html lang> follows the stored language on first paint after hydration | ui/tests/e2e/system.test.mjs | PASS |
+| ST-041 | System | the demo banner is on every page | ui/tests/e2e/system.test.mjs | PASS |
+| VR-001 | Visual regression | /channels/maple-bakery desktop 1440x900 matches win32/channel-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-002 | Visual regression | /channels/maple-bakery mobile 390x844 matches win32/channel-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-003 | Visual regression | /board-meeting desktop 1440x900 matches win32/board-meeting-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-004 | Visual regression | /board-meeting mobile 390x844 matches win32/board-meeting-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-005 | Visual regression | /roster desktop 1440x900 matches win32/roster-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-006 | Visual regression | /roster mobile 390x844 matches win32/roster-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-007 | Visual regression | /projects desktop 1440x900 matches win32/projects-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-008 | Visual regression | /projects mobile 390x844 matches win32/projects-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-009 | Visual regression | /dm/Morgan desktop 1440x900 matches win32/dm-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
+| VR-010 | Visual regression | /dm/Morgan mobile 390x844 matches win32/dm-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |

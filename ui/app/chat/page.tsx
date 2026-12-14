@@ -115,6 +115,8 @@ function MentionInput({
         onChange={handleChange}
         onKeyDown={handleKey}
         placeholder={placeholder}
+        aria-label={placeholder}
+        data-testid="message-input"
         rows={2}
         className="block w-full bg-panel border border-line text-fg text-sm leading-relaxed rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus:border-neon transition-colors resize-none"
       />
@@ -123,7 +125,7 @@ function MentionInput({
 }
 
 // ─── DM チャットパネル ────────────────────────────────────────────
-function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
+function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[]; onBack: () => void }) {
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -132,7 +134,7 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
 
   const load = useCallback(() => {
     fetch(`/api/dm/${encodeURIComponent(agent.key)}`)
-      .then(r => r.json()).then(setMessages);
+      .then(r => r.json()).then(m => { if (Array.isArray(m)) setMessages(m); }).catch(() => { /* keep showing what we have; next poll retries */ });
   }, [agent.key]);
 
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
@@ -141,19 +143,24 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
   async function send() {
     if (!input.trim() || sending) return;
     setSending(true);
-    await fetch(`/api/dm/${encodeURIComponent(agent.key)}`, {
+    const res = await fetch(`/api/dm/${encodeURIComponent(agent.key)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: input.trim() }),
-    });
-    setInput("");
+    }).catch(() => null);
+    // Keep the draft when the message was not accepted (e.g. the read-only demo).
+    if (res?.ok) setInput("");
     setSending(false);
     load();
   }
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-6 py-5 border-b border-line flex items-center gap-4 flex-shrink-0">
+      <div className="px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4 flex-shrink-0">
+        <button type="button" onClick={onBack} aria-label={tr("社員一覧に戻る", "Back to employees")} data-testid="mobile-back"
+          className="md:hidden w-8 h-8 -ml-1 flex items-center justify-center rounded-lg text-soft hover:text-neon transition-colors">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
         <Avatar name={agent.full_name} size="lg" />
         <div className="min-w-0">
           <p className="text-fg font-bold text-2xl tracking-tight leading-none truncate">{pick(agent, "full_name")}</p>
@@ -161,7 +168,7 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto px-6 py-4 space-y-0.5">
+      <div className="flex-1 overflow-auto px-3 md:px-6 py-4 space-y-0.5">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <Avatar name={agent.full_name} size="lg" className="mb-4" />
@@ -195,7 +202,7 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-line px-6 py-4">
+      <div className="border-t border-line px-3 md:px-6 py-3 md:py-4">
         <div className="flex gap-2 items-end">
           <MentionInput
             value={input}
@@ -222,10 +229,15 @@ export default function ChatPage() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [selected, setSelected] = useState<Agent | null>(null);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const { tr, dept, pick } = useLang();
 
   useEffect(() => {
-    fetch("/api/roster").then(r => r.json()).then(setAgents);
+    fetch("/api/roster").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(a => setAgents(Array.isArray(a) ? a : []))
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
   }, []);
 
   const filtered = agents.filter(a =>
@@ -233,15 +245,16 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Employee list */}
-      <div className="w-72 flex-shrink-0 border-r border-line flex flex-col">
+    <div className="flex flex-1 min-h-0 overflow-hidden">
+      {/* Employee list (on mobile it gives way to the conversation once someone is picked) */}
+      <div className={`w-full md:w-72 flex-shrink-0 md:border-r border-line flex flex-col min-h-0 ${selected ? "max-md:hidden" : ""}`}>
         <div className="px-5 pt-6 pb-4 border-b border-line">
-          <h2 className="page-title text-[40px] font-bold tracking-tight text-fg mb-5">{tr("チャット", "Chat")}</h2>
+          <h1 className="page-title text-[40px] font-bold tracking-tight text-fg mb-5">{tr("チャット", "Chat")}</h1>
           <div className="flex items-center gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
             <Search className="w-4 h-4 text-dim shrink-0" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
+              aria-label={tr("社員を検索", "Search employees")}
               placeholder={tr("社員を検索...", "Search employees...")}
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -250,6 +263,11 @@ export default function ChatPage() {
           </div>
         </div>
         <div className="flex-1 overflow-auto p-3 space-y-2">
+          {loading && <p role="status" className="label-mono text-[11px] text-dim p-2">{tr("読み込み中...", "Loading...")}</p>}
+          {failed && <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("社員一覧を読み込めませんでした。", "Couldn't load employees.")}</p>}
+          {!loading && !failed && filtered.length === 0 && (
+            <p className="text-dim text-sm p-2">{tr(`「${search}」に一致する社員はいません`, `No employees match "${search}"`)}</p>
+          )}
           {filtered.map(agent => (
             <button
               key={agent.key}
@@ -268,9 +286,9 @@ export default function ChatPage() {
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 overflow-hidden">
+      <div className={`flex-1 min-w-0 overflow-hidden ${selected ? "" : "max-md:hidden"}`}>
         {selected ? (
-          <DmPanel agent={selected} allAgents={agents} />
+          <DmPanel agent={selected} allAgents={agents} onBack={() => setSelected(null)} />
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
             <MessageSquare className="w-12 h-12 text-neon mb-4" aria-hidden="true" />

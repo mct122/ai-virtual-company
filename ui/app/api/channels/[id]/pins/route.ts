@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -14,6 +15,7 @@ function readPins(id: string): string[] {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
   return NextResponse.json(readPins(id));
 }
 
@@ -21,8 +23,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { msgId }: { msgId: string } = await req.json();
-  if (!msgId) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId } = body as { msgId?: unknown };
+  if (typeof msgId !== "string" || !msgId) return NextResponse.json({ ok: false }, { status: 400 });
   const pins = readPins(id);
   if (!pins.includes(msgId)) {
     pins.unshift(msgId); // 最新を先頭に
@@ -36,8 +41,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { msgId }: { msgId: string } = await req.json();
-  if (!msgId) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId } = body as { msgId?: unknown };
+  if (typeof msgId !== "string" || !msgId) return NextResponse.json({ ok: false }, { status: 400 });
   const pins = readPins(id).filter(p => p !== msgId);
   fs.mkdirSync(path.join(PATHS.channels, id), { recursive: true });
   fs.writeFileSync(pinsFile(id), JSON.stringify(pins, null, 2), "utf-8");

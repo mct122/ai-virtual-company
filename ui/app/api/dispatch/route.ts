@@ -2,9 +2,9 @@ import { demoGuard } from "@/lib/demo";
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import path from "path";
+import { PYTHON } from "@/lib/paths";
 
 const AGENTS_DIR = path.resolve(process.cwd(), "..", "company", "agents");
-const PYTHON = "python";
 
 export async function POST() {
   const demo = demoGuard();

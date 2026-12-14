@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, isStringArray, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -33,6 +34,7 @@ function syncChannelMembers(channelId: string, members: string[]) {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
   return NextResponse.json(readMembers(name));
 }
 
@@ -41,8 +43,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   const demo = demoGuard();
   if (demo) return demo;
   const { name } = await params;
-  const { key }: { key: string } = await req.json();
-  if (!key) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { key } = body as { key?: unknown };
+  if (typeof key !== "string" || !key) return NextResponse.json({ ok: false }, { status: 400 });
   const members = readMembers(name);
   if (!members.includes(key)) members.push(key);
   writeMembers(name, members);
@@ -54,8 +59,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ n
   const demo = demoGuard();
   if (demo) return demo;
   const { name } = await params;
-  const { key }: { key: string } = await req.json();
-  if (!key) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { key } = body as { key?: unknown };
+  if (typeof key !== "string" || !key) return NextResponse.json({ ok: false }, { status: 400 });
   writeMembers(name, readMembers(name).filter(m => m !== key));
   return NextResponse.json({ ok: true });
 }
@@ -65,7 +73,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ name
   const demo = demoGuard();
   if (demo) return demo;
   const { name } = await params;
-  const { members }: { members: string[] } = await req.json();
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { members } = body as { members?: unknown };
+  if (members !== undefined && !isStringArray(members)) return badRequest("members must be an array of strings");
   writeMembers(name, members ?? []);
   return NextResponse.json({ ok: true });
 }

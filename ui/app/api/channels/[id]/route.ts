@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -6,6 +7,7 @@ import { PATHS } from "@/lib/paths";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
   try {
     const channels = JSON.parse(fs.readFileSync(path.join(PATHS.channels, "channels.json"), "utf-8"));
     const channel = channels.find((c: { id: string }) => c.id === id);
@@ -40,6 +42,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
   if (id === "general" || id === "escalations") {
     return NextResponse.json({ ok: false, error: "このチャンネルは削除できません" }, { status: 403 });
   }
@@ -84,14 +87,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const body: { name?: string; description?: string } = await req.json();
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req) as { name?: unknown; description?: unknown } | null;
+  if (!body) return badRequest(INVALID_JSON);
+  if ((body.name !== undefined && typeof body.name !== "string") || (body.description !== undefined && typeof body.description !== "string")) {
+    return badRequest("name and description must be strings");
+  }
   try {
     const channelsFile = path.join(PATHS.channels, "channels.json");
     const channels = JSON.parse(fs.readFileSync(channelsFile, "utf-8"));
     const ch = channels.find((c: { id: string }) => c.id === id);
     if (!ch) return NextResponse.json({ ok: false, error: "チャンネルが見つかりません" }, { status: 404 });
-    if (body.name !== undefined) ch.name = body.name.trim() || ch.name;
-    if (body.description !== undefined) ch.description = body.description.trim();
+    if (typeof body.name === "string") ch.name = body.name.trim() || ch.name;
+    if (typeof body.description === "string") ch.description = body.description.trim();
     fs.writeFileSync(channelsFile, JSON.stringify(channels, null, 2), "utf-8");
     return NextResponse.json({ ok: true, channel: ch });
   } catch (e) {

@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_JSON, badRequest, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -26,8 +27,10 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const demo = demoGuard();
   if (demo) return demo;
-  const { projectId, externalPath }: { projectId: string; externalPath: string } = await req.json();
-  if (!projectId || !externalPath) {
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { projectId, externalPath } = body as { projectId?: unknown; externalPath?: unknown };
+  if (typeof projectId !== "string" || !projectId || typeof externalPath !== "string" || !externalPath) {
     return NextResponse.json({ ok: false, error: "projectId と externalPath は必須です" }, { status: 400 });
   }
 

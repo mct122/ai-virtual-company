@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { useLang } from "@/lib/i18n";
 import { Avatar } from "@/components/avatar";
 
@@ -30,6 +31,8 @@ function FlowNote({ children }: { children: React.ReactNode }) {
 }
 
 export default function BoardMeetingPage() {
+  // Start downloading the transcript with the HTML (not after hydration): it is the page's LCP content.
+  preload("/api/board-meeting", { as: "fetch", crossOrigin: "anonymous" });
   const { tr, pick } = useLang();
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [failed, setFailed] = useState(false);
@@ -41,25 +44,25 @@ export default function BoardMeetingPage() {
       .catch(() => setFailed(true));
   }, []);
 
-  if (failed) return <div className="px-10 py-10 text-soft">{tr("サンプルの取締役会議が見つかりません。", "Sample board meeting not found.")}</div>;
-  if (!meeting) return <div className="px-10 py-10 label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</div>;
+  if (failed) return <div role="alert" className="px-5 md:px-10 py-10 text-soft">{tr("サンプルの取締役会議を読み込めませんでした。時間をおいて再読み込みしてください。", "Couldn't load the sample board meeting. Please reload the page in a moment.")}</div>;
+  if (!meeting) return <div role="status" className="px-5 md:px-10 py-10 label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</div>;
 
   const parallel = meeting.steps.filter(s => s.phase.includes("並列")); // i18n-ignore
   const others = meeting.steps.filter(s => !s.phase.includes("並列")); // i18n-ignore
   const finals = others.slice(1);
 
   return (
-    <div className="h-full overflow-auto">
-      <div className="max-w-6xl mx-auto px-10 py-10">
+    <div className="h-full overflow-auto" tabIndex={0} role="region" aria-label={tr("取締役会議", "Board meeting")}>
+      <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10">
         <header className="mb-10">
           <p className="label-mono text-xs text-neon mb-3">{tr("// 01 · 取締役会", "// 01 · BOARD")}</p>
-          <h1 className="page-title text-[52px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
+          <h1 className="page-title text-[36px] md:text-[52px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
           <p className="text-dim mt-4 max-w-3xl leading-relaxed">{pick(meeting, "_note")}</p>
         </header>
 
         <div className="bg-neon text-ink rounded-[14px] p-6 mb-10">
           <p className="label-mono text-[11px] font-bold mb-2">{tr("CEO の指示", "CEO instruction")}</p>
-          <p className="font-sans font-semibold text-2xl leading-snug tracking-[-0.02em]">{pick(meeting, "instruction")}</p>
+          <p className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-[-0.02em]">{pick(meeting, "instruction")}</p>
         </div>
 
         <div className="space-y-5">

@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
+import { apiError } from "@/components/api-error";
+import { useEscape } from "@/components/use-escape";
 
 function NotificationBell() {
   const { tr } = useLang();
@@ -56,6 +58,7 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
   onClose: () => void;
   onCreated: (ch: Channel) => void;
 }) {
+  useEscape(onClose);
   const { tr, dept, pick } = useLang();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -81,27 +84,27 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: name.trim(), description: desc.trim(), members }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({ ok: false }));
     if (data.ok) onCreated(data.channel);
-    else setError(data.error || tr("エラーが発生しました", "Something went wrong"));
+    else setError(apiError(data, tr, tr("エラーが発生しました", "Something went wrong")));
     setLoading(false);
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-panel border border-line rounded-[14px] w-96 p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
-        <h2 className="text-fg font-bold text-lg tracking-tight mb-5">{tr("チャンネルを作成", "Create channel")}</h2>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-channel-title">
+      <div className="bg-panel border border-line rounded-[14px] w-96 max-w-[92vw] p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
+        <h2 id="create-channel-title" className="text-fg font-bold text-lg tracking-tight mb-5">{tr("チャンネルを作成", "Create channel")}</h2>
         <div className="space-y-4">
           <div>
-            <label className="label-mono text-dim text-[10px] mb-1.5 block">{tr("チャンネル名", "Channel name")}</label>
-            <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
+            <label htmlFor="new-channel-name" className="label-mono text-dim text-[10px] mb-1.5 block">{tr("チャンネル名", "Channel name")}</label>
+            <input id="new-channel-name" autoFocus value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
               placeholder={tr("例: marketing-2026", "e.g. marketing-2026")}
               className={`w-full bg-ink border text-fg placeholder:text-dim text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon transition-colors ${error ? "border-red-500/70" : "border-line"}`} />
           </div>
           <div>
-            <label className="label-mono text-dim text-[10px] mb-1.5 block">{tr("説明（任意）", "Description (optional)")}</label>
-            <input value={desc} onChange={e => setDesc(e.target.value)}
+            <label htmlFor="new-channel-desc" className="label-mono text-dim text-[10px] mb-1.5 block">{tr("説明（任意）", "Description (optional)")}</label>
+            <input id="new-channel-desc" value={desc} onChange={e => setDesc(e.target.value)}
               placeholder={tr("このチャンネルの目的", "What is this channel for?")}
               className="w-full bg-ink border border-line text-fg placeholder:text-dim text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon transition-colors" />
           </div>
@@ -141,6 +144,7 @@ function CreateProjectModal({ onClose, onCreated }: {
   onClose: () => void;
   onCreated: (ch: Channel) => void;
 }) {
+  useEscape(onClose);
   const { tr } = useLang();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -157,28 +161,28 @@ function CreateProjectModal({ onClose, onCreated }: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: name.trim(), description: desc.trim() }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({ ok: false }));
     if (data.ok) onCreated(data.channel);
-    else setError(data.error || tr("エラーが発生しました", "Something went wrong"));
+    else setError(apiError(data, tr, tr("エラーが発生しました", "Something went wrong")));
     setLoading(false);
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-panel border border-line rounded-[14px] w-96 p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
-        <h2 className="text-fg font-bold text-lg tracking-tight mb-1">{tr("新しいプロジェクト", "New project")}</h2>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-project-title">
+      <div className="bg-panel border border-line rounded-[14px] w-96 max-w-[92vw] p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
+        <h2 id="create-project-title" className="text-fg font-bold text-lg tracking-tight mb-1">{tr("新しいプロジェクト", "New project")}</h2>
         <p className="text-dim text-xs mb-5">{tr("プロジェクトを作成すると、AIエージェントが自動でアサインされます。", "AI agents are assigned automatically when you create a project.")}</p>
         <div className="space-y-4">
           <div>
-            <label className="label-mono text-dim text-[10px] mb-1.5 block">{tr("プロジェクト名", "Project name")}</label>
-            <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
+            <label htmlFor="new-project-name" className="label-mono text-dim text-[10px] mb-1.5 block">{tr("プロジェクト名", "Project name")}</label>
+            <input id="new-project-name" autoFocus value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
               placeholder={tr("例: ECサイトリニューアル", "e.g. E-commerce site redesign")}
               className={`w-full bg-ink border text-fg placeholder:text-dim text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon transition-colors ${error ? "border-red-500/70" : "border-line"}`} />
           </div>
           <div>
-            <label className="label-mono text-dim text-[10px] mb-1.5 block">{tr("概要（任意）", "Summary (optional)")}</label>
-            <textarea value={desc} onChange={e => setDesc(e.target.value)}
+            <label htmlFor="new-project-desc" className="label-mono text-dim text-[10px] mb-1.5 block">{tr("概要（任意）", "Summary (optional)")}</label>
+            <textarea id="new-project-desc" value={desc} onChange={e => setDesc(e.target.value)}
               placeholder={tr("プロジェクトの目的・背景を簡単に...", "Briefly describe the goal and background...")}
               rows={3}
               className="w-full bg-ink border border-line text-fg placeholder:text-dim text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon transition-colors resize-none" />
@@ -215,9 +219,16 @@ export function CompanySidebar() {
   const [lastRead, setLastRead] = useState<Record<string, string>>({});
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
+  useEscape(() => setDeleteConfirmId(null), deleteConfirmId !== null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Mobile (< md): the sidebar is an off-canvas drawer opened from the top bar.
+  // Remember the path it was opened on, so navigating closes it without an effect.
+  const [navOpenOn, setNavOpenOn] = useState<string | null>(null);
+  const navToggleRef = useRef<HTMLButtonElement>(null);
+  const navCloseRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => { setCollapsed(loadCollapsed()); }, []);
+
 
   function toggleSection(key: string) {
     setCollapsed(prev => {
@@ -228,6 +239,18 @@ export function CompanySidebar() {
   }
   const router = useRouter();
   const pathname = usePathname();
+  const navOpen = navOpenOn === pathname;
+  const setNavOpen = (open: boolean) => setNavOpenOn(open ? pathname : null);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    navCloseRef.current?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") { setNavOpenOn(null); navToggleRef.current?.focus(); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   const refreshLastRead = useCallback(() => {
     try { setLastRead(JSON.parse(localStorage.getItem("vc_lastRead") || "{}")); } catch {}
@@ -245,7 +268,7 @@ export function CompanySidebar() {
   }, [refreshLastRead]);
 
   useEffect(() => {
-    fetch("/api/roster").then(r => r.json()).then(setAgents);
+    fetch("/api/roster").then(r => r.json()).then(a => { if (Array.isArray(a)) setAgents(a); }).catch(() => {});
     fetchData(); // 初回ロード
 
     let es: EventSource | null = null;
@@ -300,6 +323,7 @@ export function CompanySidebar() {
   }, [fetchData]);
 
   useEffect(() => { refreshLastRead(); }, [pathname, refreshLastRead]);
+
 
   // 現在開いているチャンネル/DMを既読としてlocalStorageに即時反映
   // （チャンネルページの3秒ポーリングを待たず、サイドバーのchannels更新(5秒)に合わせて書き込む）
@@ -417,16 +441,18 @@ export function CompanySidebar() {
     } else {
       // 失敗時はモーダルを閉じずにエラーをトーストで表示
       setDeleteConfirmId(null);
-      setDeleteError(data.error || tr("削除できませんでした", "Could not delete"));
+      setDeleteError(apiError(data, tr, tr("削除できませんでした", "Could not delete")));
     }
   }
 
-  function NavLink({ href, icon, label, danger, unread, deletable }: {
+  // Plain render helpers, not components declared during render: a component type that changes
+  // on every render remounts the links on each poll, which drops keyboard focus.
+  function renderNavLink({ href, icon, label, danger, unread, deletable }: {
     href: string; icon: React.ReactNode; label: string; danger?: boolean; unread?: boolean; deletable?: string;
   }) {
     const active = decodedPathname() === href;
     return (
-      <div className="group relative mr-2">
+      <div key={href} className="group relative mr-2">
         <Link href={href} aria-current={active ? "page" : undefined}
           className={`flex items-center gap-2 pl-3.5 pr-3 py-1 rounded-r-md border-l-2 text-sm transition-colors ${
           active ? "bg-hover text-neon border-neon"
@@ -439,7 +465,7 @@ export function CompanySidebar() {
           }`}>{icon}</span>
           <span className="truncate flex-1">{label}</span>
           {unread && (
-            <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_#c6ff00]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_#c6ff00]" role="img" aria-label={tr("未読", "Unread")} />
           )}
         </Link>
         {deletable && (
@@ -453,16 +479,17 @@ export function CompanySidebar() {
     );
   }
 
-  function SectionLabel({ label, action, sectionKey }: { label: string; action?: React.ReactNode; sectionKey?: string }) {
+  function renderSectionLabel({ label, action, sectionKey }: { label: string; action?: React.ReactNode; sectionKey?: string }) {
     const isCollapsed = sectionKey ? collapsed[sectionKey] : false;
     return (
       <div className="flex items-center justify-between px-4 pt-5 pb-1.5 group/section">
         <button
           onClick={() => sectionKey && toggleSection(sectionKey)}
+          aria-expanded={sectionKey ? !isCollapsed : undefined}
           className={`label-mono flex items-center gap-1 text-dim text-[10px] ${sectionKey ? "hover:text-fg transition-colors cursor-pointer" : "cursor-default"}`}
         >
           {sectionKey && (
-            <span className="text-[10px] transition-transform duration-150" style={{ display: "inline-block", transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)" }}>▾</span>
+            <span aria-hidden="true" className="text-[10px] transition-transform duration-150" style={{ display: "inline-block", transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)" }}>▾</span>
           )}
           {label}
         </button>
@@ -473,15 +500,39 @@ export function CompanySidebar() {
 
   return (
     <>
-      <aside className="w-60 min-h-screen bg-rail flex flex-col border-r border-line flex-shrink-0">
+      {/* Mobile top bar (hidden from md up) */}
+      <div className="md:hidden flex items-center gap-3 px-3 h-12 border-b border-line bg-rail flex-shrink-0">
+        <button ref={navToggleRef} type="button" onClick={() => setNavOpen(true)} data-testid="nav-toggle"
+          aria-label={tr("メニューを開く", "Open menu")} aria-expanded={navOpen} aria-controls="app-sidebar"
+          className="w-9 h-9 flex items-center justify-center rounded-lg border border-line text-soft hover:text-neon hover:border-neon transition-colors">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div className="w-7 h-7 rounded-md bg-neon flex items-center justify-center font-mono text-[10px] font-bold text-ink">VC</div>
+        <p className="text-fg font-sans font-bold text-sm tracking-tight">Company Chat</p>
+      </div>
+
+      {/* Backdrop for the mobile drawer */}
+      {navOpen && (
+        <div className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setNavOpen(false)} />
+      )}
+
+      <aside id="app-sidebar" aria-label={tr("サイドバー", "Sidebar")} data-open={navOpen ? "true" : "false"}
+        className={`w-60 bg-rail flex flex-col border-r border-line flex-shrink-0
+          max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-72 max-md:max-w-[85vw] max-md:transition-transform max-md:duration-200
+          md:min-h-screen ${navOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full max-md:invisible"}`}>
         {/* Header */}
         <div className="px-4 py-4 border-b border-line">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-md bg-neon flex items-center justify-center font-mono text-xs font-bold text-ink shadow-[0_0_16px_rgba(198,255,0,0.35)]">VC</div>
-            <div className="min-w-0">
-              <h1 className="text-fg font-sans font-bold text-sm leading-none tracking-tight">Company Chat</h1>
+            <div className="min-w-0 flex-1">
+              <p className="text-fg font-sans font-bold text-sm leading-none tracking-tight">Company Chat</p>
               <p className="font-mono text-dim text-[10px] mt-1 uppercase tracking-wider">AI Virtual Company</p>
             </div>
+            <button ref={navCloseRef} type="button" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }}
+              aria-label={tr("メニューを閉じる", "Close menu")} data-testid="nav-close"
+              className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-neon hover:bg-hover font-mono text-lg leading-none transition-colors">×</button>
           </div>
           <div className="mt-3">
             <LanguageToggle />
@@ -489,50 +540,53 @@ export function CompanySidebar() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-auto py-2">
+        <nav aria-label={tr("チャンネルとダイレクトメッセージ", "Channels and direct messages")} className="flex-1 overflow-auto py-2">
           {/* System channels */}
-          <SectionLabel label="Channels" sectionKey="channels" action={
+          {renderSectionLabel({ label: "Channels", sectionKey: "channels", action: (
             <button onClick={() => setShowCreate(true)}
               className="w-5 h-5 flex items-center justify-center rounded font-mono text-dim hover:text-neon hover:bg-hover text-sm leading-none transition-colors" title={tr("チャンネルを作成", "Create channel")} aria-label={tr("チャンネルを作成", "Create channel")}>+</button>
-          } />
-          {!collapsed["channels"] && systemChannels.map(ch => (
-            <NavLink key={ch.id} href={`/channels/${ch.id}`}
-              icon={CH_ICON[ch.type]} label={ch.name}
-              danger={ch.type === "escalation"}
-              unread={isChannelUnread(ch)} />
-          ))}
-          {!collapsed["channels"] && (
-            <NavLink href="/board-meeting" icon="◆" label="board-meeting" />
-          )}
+          ) })}
+          {!collapsed["channels"] && systemChannels.map(ch => renderNavLink({
+            href: `/channels/${ch.id}`, icon: CH_ICON[ch.type], label: ch.name,
+            danger: ch.type === "escalation", unread: isChannelUnread(ch),
+          }))}
+          {!collapsed["channels"] && renderNavLink({ href: "/board-meeting", icon: "◆", label: "board-meeting" })}
 
           {/* Project channels - 最新順 */}
-          <SectionLabel label="Projects" sectionKey="projects" action={
+          {renderSectionLabel({ label: "Projects", sectionKey: "projects", action: (
             <button onClick={() => setShowCreateProject(true)}
               className="w-5 h-5 flex items-center justify-center rounded font-mono text-dim hover:text-neon hover:bg-hover text-sm leading-none transition-colors" title={tr("プロジェクトを作成", "Create project")} aria-label={tr("プロジェクトを作成", "Create project")}>+</button>
-          } />
-          {!collapsed["projects"] && projectChannels.map(ch => (
-            <NavLink key={ch.id} href={`/channels/${ch.id}`}
-              icon={CH_ICON.project} label={pick(ch, "name")} unread={isChannelUnread(ch)} deletable={ch.id} />
-          ))}
+          ) })}
+          {!collapsed["projects"] && projectChannels.map(ch => renderNavLink({
+            href: `/channels/${ch.id}`, icon: CH_ICON.project, label: pick(ch, "name"), unread: isChannelUnread(ch), deletable: ch.id,
+          }))}
 
           {/* Custom channels - 最新順 */}
           {customChannels.length > 0 && (
             <>
-              <SectionLabel label="Custom" sectionKey="custom" />
-              {!collapsed["custom"] && customChannels.map(ch => (
-                <NavLink key={ch.id} href={`/channels/${ch.id}`}
-                  icon="#" label={ch.name} unread={isChannelUnread(ch)} deletable={ch.id} />
-              ))}
+              {renderSectionLabel({ label: "Custom", sectionKey: "custom" })}
+              {!collapsed["custom"] && customChannels.map(ch => renderNavLink({
+                href: `/channels/${ch.id}`, icon: "#", label: ch.name, unread: isChannelUnread(ch), deletable: ch.id,
+              }))}
             </>
           )}
 
+          {/* Company pages (otherwise only reachable by typing the URL) */}
+          {renderSectionLabel({ label: "Workspace", sectionKey: "workspace" })}
+          {!collapsed["workspace"] && [
+            { href: "/roster", icon: "@", label: tr("社員名簿", "Roster") },
+            { href: "/projects", icon: "/", label: tr("プロジェクト", "Projects") },
+            { href: "/escalations", icon: "!", label: tr("エスカレーション", "Escalations") },
+            { href: "/inbox", icon: ">", label: tr("受信箱", "Inbox") },
+            { href: "/chat", icon: "#", label: tr("チャット", "Chat") },
+          ].map(item => renderNavLink(item))}
+
           {/* DMs - 最新順 */}
-          <SectionLabel label="Direct Messages" sectionKey="dms" />
-          {!collapsed["dms"] && sortedAgents.map(a => (
-            <NavLink key={a.key} href={`/dm/${a.key}`}
-              icon={<Avatar name={pick(a, "full_name")} size="sm" />} label={pick(a, "full_name")}
-              unread={isDmUnread(a.key)} />
-          ))}
+          {renderSectionLabel({ label: "Direct Messages", sectionKey: "dms" })}
+          {!collapsed["dms"] && sortedAgents.map(a => renderNavLink({
+            href: `/dm/${a.key}`, icon: <Avatar name={pick(a, "full_name")} size="sm" />, label: pick(a, "full_name"),
+            unread: isDmUnread(a.key),
+          }))}
         </nav>
 
         {/* CEO info */}
@@ -566,7 +620,7 @@ export function CompanySidebar() {
 
       {/* チャンネル削除確認モーダル */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setDeleteConfirmId(null)}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setDeleteConfirmId(null)} role="dialog" aria-modal="true" aria-label={tr("チャンネルの削除", "Delete channel")}>
           <div className="bg-panel border border-line rounded-[14px] p-5 w-72 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
             <p className="text-fg text-sm font-semibold mb-1">{tr(`「${deleteConfirmId}」を削除しますか？`, `Delete "${deleteConfirmId}"?`)}</p>
             <p className="text-dim text-xs mb-4">{tr("この操作は取り消せません。", "This cannot be undone.")}</p>

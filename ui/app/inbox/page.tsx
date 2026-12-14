@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Inbox, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { apiError } from "@/components/api-error";
 
 type InboxItem = { name: string; name_en?: string; content: string; content_en?: string; type: string; createdAt: string };
 
@@ -22,6 +23,7 @@ export default function InboxPage() {
   const [selected, setSelected] = useState<InboxItem | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   // New message form
   const [showForm, setShowForm] = useState(false);
@@ -32,10 +34,11 @@ export default function InboxPage() {
 
   useEffect(() => {
     function load() {
-      fetch("/api/inbox").then(r => r.json()).then(data => {
-        setItems(data);
+      fetch("/api/inbox").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(data => {
+        setItems(Array.isArray(data) ? data : []);
+        setFailed(false);
         setLoading(false);
-      });
+      }).catch(() => { setFailed(true); setLoading(false); });
     }
     load();
     const t = setInterval(load, 5_000);
@@ -50,10 +53,10 @@ export default function InboxPage() {
     try {
       const res = await fetch("/api/dispatch", { method: "POST" });
       const data = await res.json();
-      setDispatchLog(data.output || data.error || tr("完了", "Done"));
+      setDispatchLog(data.output || apiError(data, tr, tr("完了", "Done")));
       // 実行後に受信箱を更新
-      const updated = await fetch("/api/inbox").then(r => r.json());
-      setItems(updated);
+      const updated = await fetch("/api/inbox").then(r => r.json()).catch(() => null);
+      if (Array.isArray(updated)) setItems(updated);
     } catch (e) {
       setDispatchLog(String(e));
     }
@@ -63,27 +66,29 @@ export default function InboxPage() {
   async function submit() {
     if (!form.content.trim()) return;
     setSubmitting(true);
-    await fetch("/api/inbox", {
+    const res = await fetch("/api/inbox", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
-    const updated = await fetch("/api/inbox").then(r => r.json());
-    setItems(updated);
+    const updated = await fetch("/api/inbox").then(r => r.json()).catch(() => null);
+    if (Array.isArray(updated)) setItems(updated);
+    setSubmitting(false);
+    // A refused write (read-only demo, validation error) keeps the draft so nothing typed is lost.
+    if (!res.ok) return;
     setForm({ type: "task", title: "", content: "" });
     setShowForm(false);
-    setSubmitting(false);
   }
 
   const fieldCls = "w-full bg-ink text-fg text-sm rounded-[14px] px-3 py-2 border border-line placeholder:text-dim focus:outline-none focus:border-neon transition-colors";
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* List */}
-      <div className="w-80 flex-shrink-0 border-r border-line flex flex-col">
+    <div className="flex flex-1 min-h-0 overflow-hidden">
+      {/* List (on mobile it gives way to the detail view once an item is selected) */}
+      <div className={`w-full md:w-80 flex-shrink-0 md:border-r border-line flex flex-col min-h-0 ${selected ? "max-md:hidden" : ""}`}>
         <div className="px-5 pt-6 pb-4 border-b border-line">
           <div className="flex items-start justify-between gap-2 mb-5">
-            <h2 className="page-title text-[40px] font-bold tracking-tight text-fg">{tr("受信箱", "Inbox")}</h2>
+            <h1 className="page-title text-[40px] font-bold tracking-tight text-fg">{tr("受信箱", "Inbox")}</h1>
             {!loading && (
               <span className="mt-1 bg-neon text-ink font-mono text-[11px] font-bold px-2 py-0.5 rounded-full">{items.length}</span>
             )}
@@ -126,6 +131,7 @@ export default function InboxPage() {
         {showForm && (
           <div className="p-4 border-b border-line space-y-3 bg-panel">
             <select
+              aria-label={tr("種類", "Type")}
               value={form.type}
               onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
               className={fieldCls}
@@ -135,12 +141,14 @@ export default function InboxPage() {
               <option value="urgent">{TYPE_LABELS.urgent}</option>
             </select>
             <input
+              aria-label={tr("タイトル（省略可）", "Title (optional)")}
               placeholder={tr("タイトル（省略可）", "Title (optional)")}
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
               className={fieldCls}
             />
             <textarea
+              aria-label={tr("内容", "Message")} data-testid="inbox-content"
               placeholder={tr("内容を入力...", "Write your message...")}
               value={form.content}
               onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
@@ -150,7 +158,8 @@ export default function InboxPage() {
             <div className="flex gap-2">
               <button
                 onClick={submit}
-                disabled={submitting}
+                disabled={submitting || !form.content.trim()}
+                data-testid="inbox-submit"
                 className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-50 text-ink text-sm font-semibold py-2 rounded-[10px] transition-colors"
               >
                 {submitting ? tr("送信中...", "Sending...") : tr("送信", "Send")}
@@ -181,7 +190,9 @@ export default function InboxPage() {
         {/* Items */}
         <div className="flex-1 overflow-auto p-3 space-y-2">
           {loading ? (
-            <p className="label-mono text-[11px] text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+            <p role="status" className="label-mono text-[11px] text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+          ) : failed && items.length === 0 ? (
+            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
           ) : filtered.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("メッセージはありません", "No messages")}</p>
           ) : (
@@ -209,9 +220,14 @@ export default function InboxPage() {
       </div>
 
       {/* Detail */}
-      <div className="flex-1 overflow-auto p-8">
+      <div className={`flex-1 overflow-auto p-5 md:p-8 ${selected ? "" : "max-md:hidden"}`}>
         {selected ? (
           <div className="max-w-3xl">
+            <button type="button" onClick={() => setSelected(null)} data-testid="mobile-back"
+              className="md:hidden mb-4 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon transition-colors">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+              {tr("一覧に戻る", "Back to list")}
+            </button>
             <div className="flex items-center gap-3 mb-5">
               <span className={`font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1 rounded-full border ${TYPE_COLORS[selected.type]}`}>
                 {TYPE_LABELS[selected.type]}
@@ -220,7 +236,7 @@ export default function InboxPage() {
                 {new Date(selected.createdAt).toLocaleString(locale)}
               </span>
             </div>
-            <h2 className="text-[32px] font-bold tracking-tight leading-tight text-fg mb-6">{pick(selected, "name")}</h2>
+            <h2 className="text-2xl md:text-[32px] font-bold tracking-tight leading-tight text-fg mb-6 break-words">{pick(selected, "name")}</h2>
             <div className="bg-panel border border-line rounded-[14px] p-6">
               <pre className="text-fg/90 text-sm leading-relaxed whitespace-pre-wrap font-sans">{pick(selected, "content")}</pre>
             </div>

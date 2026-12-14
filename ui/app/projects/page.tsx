@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { ClipboardList, FileText, Inbox, MessageSquare, NotebookPen, Send, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { Avatar } from "@/components/avatar";
+import { apiError } from "@/components/api-error";
 
 type Task = { text: string; text_en?: string; done: boolean };
 type FileItem = { name: string; content: string; content_en?: string; updatedAt: string };
@@ -115,7 +116,7 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
         </div>
       )}
       <textarea ref={ref} value={value} onChange={handleChange} onKeyDown={handleKey}
-        placeholder={placeholder} rows={2}
+        placeholder={placeholder} aria-label={placeholder} data-testid="message-input" rows={2}
         className="w-full bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon resize-none transition-colors"
       />
     </div>
@@ -131,27 +132,29 @@ function ChatPanel({ projectName }: { projectName: string }) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
-    fetch(`/api/projects/${encodeURIComponent(projectName)}/chat`).then(r => r.json()).then(setMessages);
+    fetch(`/api/projects/${encodeURIComponent(projectName)}/chat`).then(r => r.json()).then(m => { if (Array.isArray(m)) setMessages(m); }).catch(() => { /* next poll retries */ });
   }, [projectName]);
 
   useEffect(() => { load(); const t = setInterval(load, POLL_MS); return () => clearInterval(t); }, [load]);
-  useEffect(() => { fetch("/api/roster").then(r => r.json()).then(setAgents); }, []);
+  useEffect(() => { fetch("/api/roster").then(r => r.json()).then(a => { if (Array.isArray(a)) setAgents(a); }).catch(() => {}); }, []);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   async function send(mentions: string[]) {
     if (!input.trim() || sending) return;
     setSending(true);
-    await fetch(`/api/projects/${encodeURIComponent(projectName)}/chat`, {
+    const res = await fetch(`/api/projects/${encodeURIComponent(projectName)}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: input.trim(), mentions }),
-    });
-    setInput(""); setSending(false); load();
+    }).catch(() => null);
+    // Keep the draft when the message was not accepted (e.g. the read-only demo).
+    if (res?.ok) setInput("");
+    setSending(false); load();
   }
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-auto px-6 py-4 space-y-1">
+      <div className="flex-1 overflow-auto px-3 md:px-6 py-4 space-y-1">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <MessageSquare size={32} className="text-dim mb-3" aria-hidden="true" />
@@ -187,7 +190,7 @@ function ChatPanel({ projectName }: { projectName: string }) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-line px-6 py-4">
+      <div className="border-t border-line px-3 md:px-6 py-3 md:py-4">
         <div className="flex gap-2 items-end">
           <MentionInput value={input} onChange={setInput} onSubmit={send} agents={agents}
             placeholder={tr("@名前 でメンション、@all で全員 / Enter で送信", "@name to mention, @all for everyone / Enter to send")} />
@@ -211,7 +214,7 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/workspace").then(r => r.json()).then(setWorkspace);
+    fetch("/api/workspace").then(r => r.json()).then(w => { if (w && typeof w === "object" && !Array.isArray(w)) setWorkspace(w); }).catch(() => {});
   }, [projectName]);
 
   const current = workspace[projectName] ?? "";
@@ -229,18 +232,24 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
       setWorkspace(prev => ({ ...prev, [projectName]: data.externalPath }));
       setInput("");
     } else {
-      setError(data.error ?? tr("エラーが発生しました", "Something went wrong"));
+      setError(apiError(data, tr, tr("エラーが発生しました", "Something went wrong")));
     }
     setSaving(false);
   }
 
   async function remove() {
-    await fetch(`/api/workspace?projectId=${encodeURIComponent(projectName)}`, { method: "DELETE" });
+    const res = await fetch(`/api/workspace?projectId=${encodeURIComponent(projectName)}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      // Don't pretend it was removed (e.g. refused by the read-only demo).
+      const data = await res?.json().catch(() => null);
+      setError(apiError(data, tr, tr("解除できませんでした", "Could not remove")));
+      return;
+    }
     setWorkspace(prev => { const n = { ...prev }; delete n[projectName]; return n; });
   }
 
   return (
-    <div className="p-6 overflow-auto h-full max-w-3xl">
+    <div className="p-4 md:p-6 overflow-auto h-full max-w-3xl">
       <h3 className="font-sans text-fg font-semibold text-lg mb-1">{tr("外部ワークスペース", "External workspace")}</h3>
       <p className="text-dim text-sm mb-5">{tr("ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。", "Register a local project folder so agents can see its file list.")}</p>
 
@@ -266,6 +275,7 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
           onChange={e => { setInput(e.target.value); setError(""); }}
           onKeyDown={e => e.key === "Enter" && save()}
           placeholder="/path/to/your/project"
+          aria-label={tr("ワークスペースのパス", "Workspace path")}
           className="flex-1 bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon font-mono transition-colors"
         />
         <button
@@ -286,17 +296,20 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, setSelected] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("tasks");
   const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
 
   useEffect(() => {
     function load() {
-      fetch("/api/projects").then(r => r.json()).then((data: Project[]) => {
+      fetch("/api/projects").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((raw: unknown) => {
+        const data: Project[] = Array.isArray(raw) ? raw : [];
         setProjects(data);
+        setFailed(false);
         setLoading(false);
         // 選択中プロジェクトを最新データで同期（ポーリング時のリセット防止）
         setSelected(prev => prev ? (data.find(p => p.name === prev.name) ?? prev) : null);
-      });
+      }).catch(() => { setFailed(true); setLoading(false); });
     }
     load();
     const t = setInterval(load, POLL_MS);
@@ -320,18 +333,22 @@ export default function ProjectsPage() {
   const selectedPct = selected && selected.totalTasks > 0 ? Math.round(selected.doneTasks / selected.totalTasks * 100) : 0;
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <header className="px-10 pt-10 pb-8 border-b border-line flex-shrink-0">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <header className={`px-5 md:px-10 pt-6 md:pt-10 pb-6 md:pb-8 border-b border-line flex-shrink-0 ${selected ? "max-md:hidden" : ""}`}>
         <p className="label-mono text-xs text-neon mb-3">{tr("// 02 · プロジェクト", "// 02 · PROJECTS")}</p>
-        <h1 className="page-title text-[52px] text-fg">{tr("プロジェクト", "Projects")}</h1>
+        <h1 className="page-title text-[36px] md:text-[52px] text-fg">{tr("プロジェクト", "Projects")}</h1>
         <p className="text-dim mt-4">{tr(`${projects.length}件`, `${projects.length} ${projects.length === 1 ? "project" : "projects"}`)}</p>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-      {/* Project list */}
-      <div className="w-72 flex-shrink-0 border-r border-line overflow-auto p-4 space-y-3">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+      {/* Project list (on mobile it gives way to the detail view once a project is picked) */}
+      <div className={`w-full md:w-72 flex-shrink-0 md:border-r border-line overflow-auto p-4 space-y-3 ${selected ? "max-md:hidden" : ""}`}>
           {loading ? (
-            <p className="label-mono text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+            <p role="status" className="label-mono text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+          ) : failed && projects.length === 0 ? (
+            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
+          ) : projects.length === 0 ? (
+            <p className="text-dim text-sm p-2">{tr("プロジェクトはまだありません", "No projects yet")}</p>
           ) : (
             projects.map(proj => {
               const pct = proj.totalTasks > 0 ? Math.round((proj.doneTasks / proj.totalTasks) * 100) : 0;
@@ -367,10 +384,15 @@ export default function ProjectsPage() {
 
       {/* Detail */}
       {selected ? (
-        <div className="flex flex-1 overflow-hidden">
-          <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex flex-1 min-w-0 overflow-hidden relative">
+          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-6 py-5 border-b border-line flex-shrink-0">
+            <div className="px-4 md:px-6 py-4 md:py-5 border-b border-line flex-shrink-0">
+              <button type="button" onClick={() => setSelected(null)} data-testid="mobile-back"
+                className="md:hidden mb-3 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon transition-colors">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+                {tr("プロジェクト一覧に戻る", "Back to projects")}
+              </button>
               <div className="flex items-center gap-3">
                 <span className="text-2xl" aria-hidden="true">{PROJECT_ICONS[selected.name] || "📁"}</span>
                 <div className="min-w-0">
@@ -392,7 +414,7 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               )}
-              <div role="tablist" className="inline-flex p-1 gap-1 mt-5 bg-panel border border-line rounded-[12px]">
+              <div role="tablist" className="inline-flex max-w-full overflow-x-auto p-1 gap-1 mt-5 bg-panel border border-line rounded-[12px]">
                 {tabs.map(t => (
                   <button
                     key={t.key}
@@ -448,7 +470,7 @@ export default function ProjectsPage() {
                       <p className="text-dim text-sm mt-1">{tr("社員がタスクを実行すると deliverables/ に追加されます", "They appear in deliverables/ as employees complete tasks")}</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {selected.deliverables.map(f => (
                         <button
                           key={f.name}
@@ -473,7 +495,7 @@ export default function ProjectsPage() {
 
               {tab === "docs" && (
                 <div className="p-6 overflow-auto h-full">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {selected.docs.length === 0 ? (
                       <p className="text-dim text-sm col-span-2">{tr("ドキュメントが見つかりません", "No documents found")}</p>
                     ) : selected.docs.map(f => (
@@ -498,7 +520,7 @@ export default function ProjectsPage() {
 
           {/* File preview panel */}
           {selectedFile && tab !== "chat" && (
-            <div className="w-96 flex-shrink-0 border-l border-line bg-panel flex flex-col">
+            <div className="w-96 flex-shrink-0 border-l border-line bg-panel flex flex-col max-md:absolute max-md:inset-0 max-md:w-full max-md:z-20 max-md:border-l-0">
               <div className="px-4 py-3 border-b border-line flex items-center justify-between flex-shrink-0">
                 <p className="font-mono text-xs text-fg truncate">{selectedFile.name}</p>
                 <button onClick={() => setSelectedFile(null)} className="text-dim hover:text-neon ml-2 transition-colors" aria-label={tr("閉じる", "Close")}>
@@ -512,7 +534,7 @@ export default function ProjectsPage() {
           )}
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center max-md:hidden">
           <p className="text-dim">{tr("プロジェクトを選択してください", "Select a project")}</p>
         </div>
       )}

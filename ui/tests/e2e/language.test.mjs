@@ -1,54 +1,24 @@
-// End-to-end check of the JA/EN switch in a real browser (Google Chrome via playwright-core).
+// System tests for the JA/EN switch (ST-05x) in a real browser (Google Chrome via playwright-core).
+// (Moved here from tests/e2e-language.test.mjs; runs as part of `npm run test:e2e`.)
 //
 //   Local (after `DEMO_MODE=true npm run build`):  npm run test:e2e
-//   Against a deployment:  E2E_BASE_URL=https://<preview>.vercel.app npm run test:e2e
+//   Against a deployment:  E2E_BASE_URL=https://<preview>.vercel.app [VERCEL_BYPASS_TOKEN=...] npm run test:e2e
 //   Screenshots:           E2E_SCREENSHOTS=../docs/images npm run test:e2e
 //   Other browser:         E2E_BROWSER_CHANNEL=msedge npm run test:e2e
+// Other env vars (E2E_PORT, E2E_BROWSER_PATH, E2E_HEADED): see tests/e2e/helpers.mjs.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { PAGES, closeAll, htmlLang, launchBrowser, newPage, open, startServer, stopServer } from "./helpers.mjs";
 
-const PORT = process.env.E2E_PORT || "3198";
-const BASE = (process.env.E2E_BASE_URL || `http://127.0.0.1:${PORT}`).replace(/\/$/, "");
 const SHOTS = process.env.E2E_SCREENSHOTS;
 const JA = /[぀-ヿ㐀-鿿]/;
 
-// Every page a visitor can reach in the demo.
-const PAGES = [
-  "/channels/general", "/channels/maple-bakery", "/channels/escalations", "/board-meeting",
-  "/roster", "/escalations", "/projects", "/dm/Morgan", "/inbox", "/chat",
-];
+let browser;
+before(async () => { await startServer(); browser = await launchBrowser(); });
+after(async () => { await browser?.close(); await stopServer(); });
 
-let server, browser;
-
-before(async () => {
-  if (!process.env.E2E_BASE_URL) {
-    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], {
-      env: { ...process.env, DEMO_MODE: "true", ANTHROPIC_API_KEY: "" }, stdio: "ignore",
-    });
-    let up = false;
-    for (let i = 0; i < 60 && !up; i++) {
-      try { up = (await fetch(`${BASE}/api/roster`)).ok; } catch { /* not up yet */ }
-      if (!up) await new Promise(r => setTimeout(r, 500));
-    }
-    if (!up) throw new Error("next start did not come up");
-  }
-  browser = await chromium.launch({ channel: process.env.E2E_BROWSER_CHANNEL || "chrome", headless: true });
-});
-
-after(async () => { await browser?.close(); server?.kill(); });
-
-async function newPage() {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
-  return ctx.newPage();
-}
-
-async function open(page, p) {
-  await page.goto(BASE + p, { waitUntil: "networkidle" });
-  await page.waitForTimeout(300); // let the stored language apply after hydration
-}
+const page1280 = () => newPage(browser, { viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
 
 /** Visible text with Japanese characters, ignoring the "日本語" label of the switch itself. */
 async function japaneseLines(page) {
@@ -59,23 +29,22 @@ async function japaneseLines(page) {
     const attrs = [...document.querySelectorAll("[placeholder],[title],[aria-label]")]
       .filter(el => !el.closest('[data-testid="language-toggle"]'))
       .flatMap(el => ["placeholder", "title", "aria-label"].map(a => el.getAttribute(a) || ""));
-    return [clone.innerText, ...attrs].join("\n");
+    return [clone.innerText, ...attrs, document.title].join("\n");
   });
   return text.split("\n").map(s => s.trim()).filter(s => JA.test(s));
 }
 
-const htmlLang = page => page.evaluate(() => document.documentElement.lang);
 const checked = (page, lang) => page.getAttribute(`[data-testid="language-toggle"] [data-lang="${lang}"]`, "aria-checked");
 
-test("a first visit is in English: switch shows EN, <html lang=en>, no Japanese on any page", async () => {
-  const page = await newPage();
+test("ST-050 a first visit is in English: switch shows EN, <html lang=en>, no Japanese on any page", async () => {
+  const page = await page1280();
   await open(page, "/");
   assert.match(page.url(), /\/channels\/general$/);
   assert.equal(await checked(page, "en"), "true");
   assert.equal(await checked(page, "ja"), "false");
   assert.equal(await htmlLang(page), "en");
   const problems = {};
-  for (const p of PAGES) {
+  for (const p of [...PAGES, "/no-such-page", "/channels/does-not-exist"]) {
     await open(page, p);
     const lines = await japaneseLines(page);
     if (lines.length) problems[p] = lines.slice(0, 5);
@@ -84,11 +53,11 @@ test("a first visit is in English: switch shows EN, <html lang=en>, no Japanese 
     }
   }
   assert.deepEqual(problems, {}, `Japanese text in English mode:\n${JSON.stringify(problems, null, 2)}`);
-  await page.context().close();
+  await closeAll(page);
 });
 
-test("switching to 日本語 shows Japanese and is remembered after a reload", async () => {
-  const page = await newPage();
+test("ST-051 switching to 日本語 shows Japanese and is remembered after a reload and across pages", async () => {
+  const page = await page1280();
   await open(page, "/channels/maple-bakery");
   await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
   await page.waitForFunction(() => document.documentElement.lang === "ja");
@@ -102,11 +71,13 @@ test("switching to 日本語 shows Japanese and is remembered after a reload", a
   assert.ok((await japaneseLines(page)).length > 3, "Japanese should persist after reload");
 
   // The choice carries over to other pages.
-  for (const p of ["/board-meeting", "/roster"]) {
+  for (const p of PAGES) {
     await open(page, p);
     assert.equal(await htmlLang(page), "ja", p);
     assert.ok((await japaneseLines(page)).length > 0, `no Japanese on ${p}`);
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `lang-ja${p.replaceAll("/", "-")}.png`) });
+    if (SHOTS && ["/board-meeting", "/roster"].includes(p)) {
+      await page.screenshot({ path: path.join(SHOTS, `lang-ja${p.replaceAll("/", "-")}.png`) });
+    }
   }
   if (SHOTS) {
     await open(page, "/channels/maple-bakery");
@@ -118,15 +89,38 @@ test("switching to 日本語 shows Japanese and is remembered after a reload", a
   await page.waitForFunction(() => document.documentElement.lang === "en");
   assert.deepEqual(await japaneseLines(page), []);
   assert.equal(await page.evaluate(() => localStorage.getItem("vc_lang")), "en");
-  await page.context().close();
+  await closeAll(page);
 });
 
-test("the switch is keyboard and screen-reader friendly", async () => {
-  const page = await newPage();
+test("ST-052 the switch is keyboard and screen-reader friendly (radiogroup, aria-checked, Enter)", async () => {
+  const page = await page1280();
   await open(page, "/roster");
   assert.equal(await page.getAttribute('[data-testid="language-toggle"]', "role"), "radiogroup");
+  assert.equal(await page.getAttribute('[data-testid="language-toggle"]', "aria-label"), "Language");
   await page.focus('[data-testid="language-toggle"] [data-lang="ja"]');
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.documentElement.lang === "ja");
-  await page.context().close();
+  await closeAll(page);
+});
+
+test("ST-053 a language chosen in one tab applies to another open tab (storage event)", async () => {
+  const page = await page1280();
+  await open(page, "/roster");
+  const other = await page.context().newPage();
+  await other.goto(page.url(), { waitUntil: "networkidle" });
+  await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
+  await other.waitForFunction(() => document.documentElement.lang === "ja", null, { timeout: 5000 });
+  await closeAll(page);
+});
+
+test("ST-054 the demo refusal notice is shown in the active language", async () => {
+  const page = await newPage(browser, { lang: "ja" });
+  await open(page, "/channels/general");
+  await page.fill('[data-testid="message-input"]', "テスト");
+  await page.click('[data-testid="send-button"]');
+  const notice = page.locator('[data-testid="demo-notice"]');
+  await notice.waitFor({ state: "visible" });
+  assert.match(await notice.innerText(), /デモモード/);
+  assert.doesNotMatch(await notice.innerText(), /read-only demo/i);
+  await closeAll(page);
 });

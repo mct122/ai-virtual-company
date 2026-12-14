@@ -26,7 +26,12 @@ export async function POST(req: NextRequest) {
   const demo = demoGuard();
   if (demo) return demo;
   try {
-    const formData = await req.formData();
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch {
+      return NextResponse.json({ ok: false, error: "multipart/form-data required" }, { status: 400 });
+    }
     const file = formData.get("file") as File | null;
     if (!file) return NextResponse.json({ ok: false, error: "ファイルなし" }, { status: 400 });
     if (file.size > MAX_SIZE) return NextResponse.json({ ok: false, error: "20MB以下にしてください" }, { status: 413 });

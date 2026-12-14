@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_JSON, badRequest, readJsonObject } from "@/lib/api";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -133,8 +134,11 @@ export async function GET() {
 export async function POST(req: Request) {
   const demo = demoGuard();
   if (demo) return demo;
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
   try {
-    const { name, description } = await req.json();
+    const { name, description } = body as { name?: unknown; description?: unknown };
+    if (description !== undefined && typeof description !== "string") return badRequest("description must be a string");
     if (!name || typeof name !== "string") return NextResponse.json({ ok: false, error: "名前は必須です" }, { status: 400 });
     if (name.trim().length > 50) return NextResponse.json({ ok: false, error: "プロジェクト名は50文字以内にしてください" }, { status: 400 });
 

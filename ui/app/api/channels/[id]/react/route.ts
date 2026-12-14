@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -8,9 +9,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { msgId, emoji, user = "ceo" } = await req.json();
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId, emoji, user = "ceo" } = body as { msgId?: unknown; emoji?: unknown; user?: unknown };
+  if (typeof msgId !== "string" || typeof emoji !== "string" || !emoji || typeof user !== "string") {
+    return badRequest("msgId, emoji and user must be strings");
+  }
 
   const msgFile = path.join(PATHS.channels, id, "messages.json");
+  if (!fs.existsSync(msgFile)) return NextResponse.json({ ok: false }, { status: 404 });
   try {
     const msgs = JSON.parse(fs.readFileSync(msgFile, "utf-8"));
     const msg = msgs.find((m: { id: string }) => m.id === msgId);
