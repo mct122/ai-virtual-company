@@ -11,9 +11,7 @@
 
 [English README](README.md)
 
-<!-- TODO(owner): Vercel にデプロイしたらデモの URL を入れる。例：
-**ライブデモ：** https://<your-project>.vercel.app（デモモード：架空データ、AI 呼び出しなし）
--->
+**ライブデモ：** https://ai-virtual-company-kappa.vercel.app（デモモード：架空データ・読み取り専用・AI 呼び出しなし）
 
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
