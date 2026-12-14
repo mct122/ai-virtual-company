@@ -1,0 +1,898 @@
+{
+  "_note": "Fictional expense sets for the Finance expense-check evaluation. Input only: no categories. Reference labels are in labels.json and are never sent to the model. Rules: docs/finance-eval-rules.md.",
+  "categories": [
+    "Software",
+    "Travel",
+    "Office supplies",
+    "Marketing"
+  ],
+  "sets": [
+    {
+      "id": "S1",
+      "month": "2026-01",
+      "budgets": {
+        "Software": 15000,
+        "Travel": 9800,
+        "Office supplies": 130000,
+        "Marketing": 30000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-01-06",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, January",
+          "amount": 4800
+        },
+        {
+          "id": 2,
+          "date": "2026-01-09",
+          "vendor": "RailLink",
+          "description": "Train tickets to the client office (Maple Bakery)",
+          "amount": 7200
+        },
+        {
+          "id": 3,
+          "date": "2026-01-12",
+          "vendor": "PaperPort",
+          "description": "Copy paper, 5 boxes",
+          "amount": 5500
+        },
+        {
+          "id": 4,
+          "date": "2026-01-15",
+          "vendor": "AdWave",
+          "description": "Search ads, new-year campaign",
+          "amount": 30000
+        },
+        {
+          "id": 5,
+          "date": "2026-01-18",
+          "vendor": "ByteMart",
+          "description": "Laptop for the new designer",
+          "amount": 128000
+        },
+        {
+          "id": 6,
+          "date": "2026-01-20",
+          "vendor": "CityCab",
+          "description": "Taxi from the station to the client office",
+          "amount": 2600
+        },
+        {
+          "id": 7,
+          "date": "2026-01-24",
+          "vendor": "PixelForge",
+          "description": "PixelForge licence, paid with the travel card",
+          "amount": 9800
+        },
+        {
+          "id": 8,
+          "date": "2026-01-28",
+          "vendor": "PaperPort",
+          "description": "Refund: returned copy paper, 1 box",
+          "amount": -1100
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "month": "2026-02",
+      "budgets": {
+        "Software": 10000,
+        "Travel": 40000,
+        "Office supplies": 5000,
+        "Marketing": 60000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-02-02",
+          "vendor": "HostBay",
+          "description": "HostBay server, monthly",
+          "amount": 9500
+        },
+        {
+          "id": 2,
+          "date": "2026-02-04",
+          "vendor": "SkyHop Air",
+          "description": "Flight to the Osaka trade show",
+          "amount": 23000
+        },
+        {
+          "id": 3,
+          "date": "2026-02-05",
+          "vendor": "Inn Sakura",
+          "description": "Hotel, 2 nights, Osaka trade show",
+          "amount": 21000
+        },
+        {
+          "id": 4,
+          "date": "2026-02-05",
+          "vendor": "FairHall",
+          "description": "Booth fee, Osaka trade show",
+          "amount": 40000
+        },
+        {
+          "id": 5,
+          "date": "2026-02-06",
+          "vendor": "Trattoria Luna",
+          "description": "Dinner with a prospective client in Osaka",
+          "amount": 16500
+        },
+        {
+          "id": 6,
+          "date": "2026-02-06",
+          "vendor": "Noodle Stand Kaze",
+          "description": "Lunch on the trade-show day (staff only)",
+          "amount": 1800
+        },
+        {
+          "id": 7,
+          "date": "2026-02-10",
+          "vendor": "PrintHub",
+          "description": "Leaflets for the trade show",
+          "amount": 12000
+        },
+        {
+          "id": 8,
+          "date": "2026-02-14",
+          "vendor": "CopyCorner",
+          "description": "Name badges and lanyards for the trade-show booth",
+          "amount": 3200
+        },
+        {
+          "id": 9,
+          "date": "2026-02-20",
+          "vendor": "PaperPort",
+          "description": "Stapler and paper clips",
+          "amount": 1900
+        },
+        {
+          "id": 10,
+          "date": "2026-02-26",
+          "vendor": "SkyHop Air",
+          "description": "Refund: flight change credit",
+          "amount": -4000
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "month": "2026-03",
+      "budgets": {
+        "Software": 28800,
+        "Travel": 50000,
+        "Office supplies": 30000,
+        "Marketing": 35000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-03-01",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, March",
+          "amount": 4800
+        },
+        {
+          "id": 2,
+          "date": "2026-03-01",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, March (charged a second time)",
+          "amount": 4800
+        },
+        {
+          "id": 3,
+          "date": "2026-03-03",
+          "vendor": "CloudNote",
+          "description": "CloudNote extra storage add-on",
+          "amount": 1200
+        },
+        {
+          "id": 4,
+          "date": "2026-03-05",
+          "vendor": "ByteMart",
+          "description": "External monitor, 27 inch",
+          "amount": 32000
+        },
+        {
+          "id": 5,
+          "date": "2026-03-05",
+          "vendor": "ByteMart",
+          "description": "Video editing software licence (download)",
+          "amount": 18000
+        },
+        {
+          "id": 6,
+          "date": "2026-03-08",
+          "vendor": "ByteMart",
+          "description": "USB-C cables and adapters",
+          "amount": 3400
+        },
+        {
+          "id": 7,
+          "date": "2026-03-11",
+          "vendor": "RailLink",
+          "description": "Train tickets, team offsite",
+          "amount": 12600
+        },
+        {
+          "id": 8,
+          "date": "2026-03-11",
+          "vendor": "Lakeside Lodge",
+          "description": "Venue with lodging, team offsite, 1 night",
+          "amount": 36000
+        },
+        {
+          "id": 9,
+          "date": "2026-03-15",
+          "vendor": "AdWave",
+          "description": "Social ads for our spring campaign",
+          "amount": 25000
+        },
+        {
+          "id": 10,
+          "date": "2026-03-20",
+          "vendor": "ParkEasy",
+          "description": "Parking at the client office",
+          "amount": 1500
+        },
+        {
+          "id": 11,
+          "date": "2026-03-25",
+          "vendor": "ByteMart",
+          "description": "Refund: returned USB-C adapter",
+          "amount": -1200
+        },
+        {
+          "id": 12,
+          "date": "2026-03-28",
+          "vendor": "Gift Garden",
+          "description": "Thank-you gift basket for a client",
+          "amount": 6000
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "month": "2026-04",
+      "budgets": {
+        "Software": 30000,
+        "Travel": 45000,
+        "Office supplies": 160000,
+        "Marketing": 29600
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-04-01",
+          "vendor": "HostBay",
+          "description": "HostBay server, monthly",
+          "amount": 9500
+        },
+        {
+          "id": 2,
+          "date": "2026-04-01",
+          "vendor": "DomainDock",
+          "description": "Domain renewal, company website",
+          "amount": 1800
+        },
+        {
+          "id": 3,
+          "date": "2026-04-03",
+          "vendor": "ByteMart",
+          "description": "Laptop with an office suite preinstalled",
+          "amount": 145000
+        },
+        {
+          "id": 4,
+          "date": "2026-04-03",
+          "vendor": "ByteMart",
+          "description": "Laptop sleeve and mouse",
+          "amount": 4200
+        },
+        {
+          "id": 5,
+          "date": "2026-04-07",
+          "vendor": "CityCab",
+          "description": "Taxi to the bank (business errand)",
+          "amount": 1900
+        },
+        {
+          "id": 6,
+          "date": "2026-04-09",
+          "vendor": "RailLink",
+          "description": "Train, sales visit to a prospective client",
+          "amount": 5400
+        },
+        {
+          "id": 7,
+          "date": "2026-04-09",
+          "vendor": "Cafe Mori",
+          "description": "Coffee meeting with a prospective client",
+          "amount": 1600
+        },
+        {
+          "id": 8,
+          "date": "2026-04-12",
+          "vendor": "PrintHub",
+          "description": "Business cards for two new hires",
+          "amount": 6000
+        },
+        {
+          "id": 9,
+          "date": "2026-04-15",
+          "vendor": "AdWave",
+          "description": "Search ads, April",
+          "amount": 28000
+        },
+        {
+          "id": 10,
+          "date": "2026-04-18",
+          "vendor": "StreamSign",
+          "description": "StreamSign e-signature plan, annual",
+          "amount": 24000
+        },
+        {
+          "id": 11,
+          "date": "2026-04-20",
+          "vendor": "PaperPort",
+          "description": "Toner cartridges",
+          "amount": 8800
+        },
+        {
+          "id": 12,
+          "date": "2026-04-22",
+          "vendor": "SkyHop Air",
+          "description": "Flight, Fukuoka client workshop",
+          "amount": 26000
+        },
+        {
+          "id": 13,
+          "date": "2026-04-22",
+          "vendor": "Inn Sakura",
+          "description": "Hotel, Fukuoka, 1 night",
+          "amount": 11000
+        },
+        {
+          "id": 14,
+          "date": "2026-04-30",
+          "vendor": "StreamSign",
+          "description": "Refund: unused StreamSign seats",
+          "amount": -6000
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "month": "2026-05",
+      "budgets": {
+        "Software": 50000,
+        "Travel": 60000,
+        "Office supplies": 45000,
+        "Marketing": 70000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-05-02",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, May",
+          "amount": 4800
+        },
+        {
+          "id": 2,
+          "date": "2026-05-02",
+          "vendor": "PixelForge",
+          "description": "PixelForge licence, 2 seats",
+          "amount": 19000
+        },
+        {
+          "id": 3,
+          "date": "2026-05-06",
+          "vendor": "TripPlan",
+          "description": "TripPlan itinerary app, annual subscription, charged to the travel card",
+          "amount": 7200
+        },
+        {
+          "id": 4,
+          "date": "2026-05-08",
+          "vendor": "RailLink",
+          "description": "Rail pass top-up for client visits",
+          "amount": 10000
+        },
+        {
+          "id": 5,
+          "date": "2026-05-10",
+          "vendor": "AdWave",
+          "description": "Video ad for the summer campaign",
+          "amount": 35000
+        },
+        {
+          "id": 6,
+          "date": "2026-05-12",
+          "vendor": "PrintHub",
+          "description": "Posters for the summer campaign",
+          "amount": 8000
+        },
+        {
+          "id": 7,
+          "date": "2026-05-14",
+          "vendor": "PaperPort",
+          "description": "Notebooks and pens",
+          "amount": 2700
+        },
+        {
+          "id": 8,
+          "date": "2026-05-16",
+          "vendor": "Lumen Desk",
+          "description": "Standing desk",
+          "amount": 42000
+        },
+        {
+          "id": 9,
+          "date": "2026-05-19",
+          "vendor": "SkyHop Air",
+          "description": "Flight, Sapporo client kickoff",
+          "amount": 31000
+        },
+        {
+          "id": 10,
+          "date": "2026-05-19",
+          "vendor": "Inn Sakura",
+          "description": "Hotel, Sapporo, 2 nights",
+          "amount": 19000
+        },
+        {
+          "id": 11,
+          "date": "2026-05-20",
+          "vendor": "Sea Grill",
+          "description": "Dinner with the client after the Sapporo kickoff",
+          "amount": 22000
+        },
+        {
+          "id": 12,
+          "date": "2026-05-20",
+          "vendor": "Ramen Kita",
+          "description": "Own dinner on the Sapporo trip (alone)",
+          "amount": 1400
+        },
+        {
+          "id": 13,
+          "date": "2026-05-23",
+          "vendor": "MailBox Courier",
+          "description": "Courier: contract documents to a client",
+          "amount": 1200
+        },
+        {
+          "id": 14,
+          "date": "2026-05-27",
+          "vendor": "Lumen Desk",
+          "description": "Refund: standing desk price adjustment",
+          "amount": -3000
+        },
+        {
+          "id": 15,
+          "date": "2026-05-30",
+          "vendor": "PixelForge",
+          "description": "PixelForge licence, 2 seats (second charge this month)",
+          "amount": 19000
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "month": "2026-06",
+      "budgets": {
+        "Software": 50000,
+        "Travel": 15000,
+        "Office supplies": 130200,
+        "Marketing": 50000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-06-01",
+          "vendor": "HostBay",
+          "description": "HostBay server, monthly",
+          "amount": 9500
+        },
+        {
+          "id": 2,
+          "date": "2026-06-01",
+          "vendor": "HostBay",
+          "description": "HostBay backup storage add-on",
+          "amount": 2000
+        },
+        {
+          "id": 3,
+          "date": "2026-06-03",
+          "vendor": "ByteMart",
+          "description": "Laptop for the accounting assistant",
+          "amount": 98000
+        },
+        {
+          "id": 4,
+          "date": "2026-06-03",
+          "vendor": "ByteMart",
+          "description": "Accounting software, 1-year licence",
+          "amount": 36000
+        },
+        {
+          "id": 5,
+          "date": "2026-06-05",
+          "vendor": "CityCab",
+          "description": "Taxi, late return from a client workshop",
+          "amount": 4800
+        },
+        {
+          "id": 6,
+          "date": "2026-06-07",
+          "vendor": "FairHall",
+          "description": "Sponsorship, local startup meetup",
+          "amount": 20000
+        },
+        {
+          "id": 7,
+          "date": "2026-06-07",
+          "vendor": "PrintHub",
+          "description": "Roll-up banner for the meetup",
+          "amount": 9000
+        },
+        {
+          "id": 8,
+          "date": "2026-06-09",
+          "vendor": "Gift Garden",
+          "description": "Branded tote bags (giveaways)",
+          "amount": 15000
+        },
+        {
+          "id": 9,
+          "date": "2026-06-12",
+          "vendor": "PaperPort",
+          "description": "Printer paper",
+          "amount": 3300
+        },
+        {
+          "id": 10,
+          "date": "2026-06-15",
+          "vendor": "Bistro Aoi",
+          "description": "Client lunch to discuss the contract renewal",
+          "amount": 7800
+        },
+        {
+          "id": 11,
+          "date": "2026-06-18",
+          "vendor": "RailLink",
+          "description": "Train, client renewal meeting",
+          "amount": 6400
+        },
+        {
+          "id": 12,
+          "date": "2026-06-21",
+          "vendor": "ParkEasy",
+          "description": "Parking, client renewal meeting",
+          "amount": 1200
+        },
+        {
+          "id": 13,
+          "date": "2026-06-24",
+          "vendor": "Lumen Desk",
+          "description": "Office chair",
+          "amount": 28000
+        },
+        {
+          "id": 14,
+          "date": "2026-06-26",
+          "vendor": "AdWave",
+          "description": "Refund: unused ad credit",
+          "amount": -5000
+        },
+        {
+          "id": 15,
+          "date": "2026-06-28",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, June",
+          "amount": 4800
+        },
+        {
+          "id": 16,
+          "date": "2026-06-30",
+          "vendor": "MailBox Courier",
+          "description": "Courier: returning a faulty keyboard to the vendor",
+          "amount": 900
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "month": "2026-07",
+      "budgets": {
+        "Software": 40000,
+        "Travel": 30000,
+        "Office supplies": 140000,
+        "Marketing": 65000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-07-01",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, July",
+          "amount": 4800
+        },
+        {
+          "id": 2,
+          "date": "2026-07-01",
+          "vendor": "PixelForge",
+          "description": "PixelForge licence, 3 seats",
+          "amount": 28500
+        },
+        {
+          "id": 3,
+          "date": "2026-07-02",
+          "vendor": "TripPlan",
+          "description": "TripPlan itinerary app, monthly (travel card)",
+          "amount": 600
+        },
+        {
+          "id": 4,
+          "date": "2026-07-04",
+          "vendor": "SkyHop Air",
+          "description": "Flight, Sendai client visit",
+          "amount": 18000
+        },
+        {
+          "id": 5,
+          "date": "2026-07-04",
+          "vendor": "Inn Sakura",
+          "description": "Hotel, Sendai, 1 night",
+          "amount": 9500
+        },
+        {
+          "id": 6,
+          "date": "2026-07-05",
+          "vendor": "Izakaya Hoshi",
+          "description": "Dinner with two clients in Sendai",
+          "amount": 14000
+        },
+        {
+          "id": 7,
+          "date": "2026-07-05",
+          "vendor": "CityCab",
+          "description": "Taxi, Sendai hotel to the client office",
+          "amount": 2200
+        },
+        {
+          "id": 8,
+          "date": "2026-07-08",
+          "vendor": "PaperPort",
+          "description": "Copy paper and envelopes",
+          "amount": 4100
+        },
+        {
+          "id": 9,
+          "date": "2026-07-10",
+          "vendor": "ByteMart",
+          "description": "Laptop docking station",
+          "amount": 21000
+        },
+        {
+          "id": 10,
+          "date": "2026-07-10",
+          "vendor": "ByteMart",
+          "description": "Laptop (replacement for a broken one)",
+          "amount": 110000
+        },
+        {
+          "id": 11,
+          "date": "2026-07-14",
+          "vendor": "AdWave",
+          "description": "Search ads, July",
+          "amount": 26000
+        },
+        {
+          "id": 12,
+          "date": "2026-07-16",
+          "vendor": "PrintHub",
+          "description": "Summer sale flyers",
+          "amount": 7000
+        },
+        {
+          "id": 13,
+          "date": "2026-07-18",
+          "vendor": "SkyHop Air",
+          "description": "Refund: cancelled Sendai return flight",
+          "amount": -9000
+        },
+        {
+          "id": 14,
+          "date": "2026-07-20",
+          "vendor": "RailLink",
+          "description": "Train back from Sendai (after the flight cancellation)",
+          "amount": 11000
+        },
+        {
+          "id": 15,
+          "date": "2026-07-22",
+          "vendor": "DomainDock",
+          "description": "SSL certificate, company website",
+          "amount": 5400
+        },
+        {
+          "id": 16,
+          "date": "2026-07-25",
+          "vendor": "Gift Garden",
+          "description": "Summer gifts for three key clients",
+          "amount": 18000
+        },
+        {
+          "id": 17,
+          "date": "2026-07-28",
+          "vendor": "MailBox Courier",
+          "description": "Postage for the summer client gifts",
+          "amount": 2400
+        },
+        {
+          "id": 18,
+          "date": "2026-07-30",
+          "vendor": "PaperPort",
+          "description": "Refund: returned envelopes",
+          "amount": -600
+        }
+      ]
+    },
+    {
+      "id": "S8",
+      "month": "2026-08",
+      "budgets": {
+        "Software": 50000,
+        "Travel": 50000,
+        "Office supplies": 120000,
+        "Marketing": 80000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-08-01",
+          "vendor": "HostBay",
+          "description": "HostBay server, monthly",
+          "amount": 9500
+        },
+        {
+          "id": 2,
+          "date": "2026-08-01",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, August",
+          "amount": 4800
+        },
+        {
+          "id": 3,
+          "date": "2026-08-02",
+          "vendor": "CloudNote",
+          "description": "CloudNote team plan, August",
+          "amount": 4800
+        },
+        {
+          "id": 4,
+          "date": "2026-08-03",
+          "vendor": "PixelForge",
+          "description": "PixelForge licence, 3 seats",
+          "amount": 28500
+        },
+        {
+          "id": 5,
+          "date": "2026-08-04",
+          "vendor": "ByteMart",
+          "description": "Laptop for the summer intern",
+          "amount": 89000
+        },
+        {
+          "id": 6,
+          "date": "2026-08-04",
+          "vendor": "ByteMart",
+          "description": "Office suite subscription for the intern's laptop, 1 year",
+          "amount": 12000
+        },
+        {
+          "id": 7,
+          "date": "2026-08-06",
+          "vendor": "PaperPort",
+          "description": "Sticky notes and markers",
+          "amount": 2300
+        },
+        {
+          "id": 8,
+          "date": "2026-08-08",
+          "vendor": "RailLink",
+          "description": "Train, Nagoya client workshop",
+          "amount": 11200
+        },
+        {
+          "id": 9,
+          "date": "2026-08-08",
+          "vendor": "Station Hotel Nagoya",
+          "description": "Hotel, Nagoya, 1 night",
+          "amount": 10500
+        },
+        {
+          "id": 10,
+          "date": "2026-08-09",
+          "vendor": "Udon Ichi",
+          "description": "Own lunch on the Nagoya trip",
+          "amount": 1100
+        },
+        {
+          "id": 11,
+          "date": "2026-08-09",
+          "vendor": "Kaiseki Tsuki",
+          "description": "Dinner hosting the client team in Nagoya",
+          "amount": 32000
+        },
+        {
+          "id": 12,
+          "date": "2026-08-12",
+          "vendor": "AdWave",
+          "description": "Search ads, August",
+          "amount": 24000
+        },
+        {
+          "id": 13,
+          "date": "2026-08-14",
+          "vendor": "FairHall",
+          "description": "Booth fee, autumn food fair (deposit)",
+          "amount": 15000
+        },
+        {
+          "id": 14,
+          "date": "2026-08-16",
+          "vendor": "PrintHub",
+          "description": "Menu cards printed for the food-fair booth",
+          "amount": 6500
+        },
+        {
+          "id": 15,
+          "date": "2026-08-18",
+          "vendor": "CityCab",
+          "description": "Taxi, client office to the station",
+          "amount": 2000
+        },
+        {
+          "id": 16,
+          "date": "2026-08-20",
+          "vendor": "Lumen Desk",
+          "description": "Bookshelf for the meeting room",
+          "amount": 16000
+        },
+        {
+          "id": 17,
+          "date": "2026-08-22",
+          "vendor": "MailBox Courier",
+          "description": "Courier: samples to the food-fair organiser",
+          "amount": 1500
+        },
+        {
+          "id": 18,
+          "date": "2026-08-25",
+          "vendor": "PixelForge",
+          "description": "Refund: one unused PixelForge seat",
+          "amount": -9500
+        },
+        {
+          "id": 19,
+          "date": "2026-08-27",
+          "vendor": "SkyHop Air",
+          "description": "Flight, Okinawa client scouting trip (paid with the marketing card)",
+          "amount": 27000
+        },
+        {
+          "id": 20,
+          "date": "2026-08-29",
+          "vendor": "PaperPort",
+          "description": "Toner",
+          "amount": 7400
+        }
+      ]
+    }
+  ]
+}
