@@ -7,7 +7,7 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 878 automated tests, 0 failures. |
+| Verdict | **All exit criteria met.** 878 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 868 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 

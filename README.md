@@ -149,11 +149,11 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI (the visual baselines are compared on Windows only) ([test report](docs/testing/TEST_REPORT.md)).
+- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 868 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.8% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
-- CI runs every suite on every push without an API key.
+- CI needs no API key.
 - Live-model quality (success rate, latency, cost per meeting, plan consistency) is not measured yet; the evaluation that measures it is ready (see [Evaluation](#evaluation-next-step)).
 
 ## Key design decisions and trade-offs
@@ -182,7 +182,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 - **Coverage:** Python **98.8%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`) runs all of it on each push and pull request.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 868 of the 878 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
