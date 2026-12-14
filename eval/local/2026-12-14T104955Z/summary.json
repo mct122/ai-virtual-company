@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-14T10:49:55+00:00",
+  "run_id": "2026-12-14T104955Z",
+  "dry_run": false,
+  "model": "qwen2.5:7b-instruct",
+  "base_url": "http://localhost:11434/v1",
+  "max_tokens": 700,
+  "timeout_s": 900.0,
+  "judge": true,
+  "repeats": 1,
+  "instructions": [
+    "Next month we want to start selling a reservation-site package for small local shops. Please decide on a plan.",
+    "We want to cut our monthly SaaS tool costs by 20%. Please decide where to start.",
+    "We want to propose adding an AI chatbot to three existing clients. Please decide how to proceed."
+  ],
+  "summary": {
+    "single": {
+      "runs": 3,
+      "ok": 3,
+      "rule_mean": 6.67,
+      "judge_mean": 2,
+      "latency_s_mean": 150.2,
+      "tokens_mean": 778,
+      "criteria_rule_mean": {
+        "actions": 2,
+        "owners": 2,
+        "numbers": 0.67,
+        "risks": 0,
+        "fit": 2
+      }
+    },
+    "board": {
+      "runs": 3,
+      "ok": 3,
+      "rule_mean": 8,
+      "judge_mean": 1.33,
+      "latency_s_mean": 1146.0,
+      "tokens_mean": 10773,
+      "criteria_rule_mean": {
+        "actions": 2,
+        "owners": 2,
+        "numbers": 1,
+        "risks": 1,
+        "fit": 2
+      }
+    }
+  }
+}

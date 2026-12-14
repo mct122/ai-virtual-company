@@ -159,7 +159,19 @@ python scripts/eval_local.py                 # real run -> eval/LOCAL_REPORT.md 
 
 If the server is not running or the model is missing, the error says so and gives the `ollama pull` command. The evaluation scores each plan with a written rubric ([docs/eval-rubric.md](docs/eval-rubric.md): concrete actions, owners, numbers, risks, fit to the instruction; 0–2 each) using both deterministic checks and the same model as judge, and records latency and tokens. Only the board meeting (`python main.py`) uses this switch; the staff agents still run on the Claude Agent SDK.
 
-**Status:** this has not been run on a real local model in this repo yet; it is tested only against a fake OpenAI-compatible server. Results will be added here after a real run.
+**Result of one real run** (2026-12-14, `qwen2.5:7b-instruct` 4-bit on a laptop CPU: Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; 3 fictional prompts × 1 run each, so n = 3). Full report: [eval/LOCAL_REPORT.md](eval/LOCAL_REPORT.md); every agent's raw output: [eval/local/2026-12-14T104955Z/](eval/local/2026-12-14T104955Z/).
+
+| Variant | Rule score (mean /10) | Judge score (mean /10) | Time per plan (mean) | Calls | Tokens (mean) |
+|---|---:|---:|---:|---:|---:|
+| Single answer | 6.67 | 2.00 | 150 s | 1 | 778 |
+| Board meeting | 8.00 | 1.33 | 1,146 s | 6 | 10,773 |
+
+What this shows, and what it doesn't:
+- The board meeting scored higher on the rule checks in all 3 prompts (+1 to +2), mainly because its plans name risks with a mitigation and include more figures. The rule checks measure structure, not quality.
+- The same small model, acting as judge, rated both low (1–3 of 10) and slightly preferred the single answers. A 7B judge is noisy, so this does not settle which plan is better.
+- The board meeting took about 7.6× longer and used about 14× more tokens.
+- Every single answer stopped at the 700-token output cap (`OLLAMA_MAX_TOKENS`), so they may be cut short.
+- This is a small local model, not Claude. With n = 3 the result is indicative only.
 
 ## Cost
 
