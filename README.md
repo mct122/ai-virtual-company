@@ -11,9 +11,7 @@
 
 [日本語版 README はこちら](README.ja.md)
 
-<!-- TODO(owner): add the live demo once it is deployed on Vercel, e.g.
-**Live demo:** https://<your-project>.vercel.app (demo mode: fictional data, no AI calls)
--->
+**Live demo:** https://ai-virtual-company-kappa.vercel.app (demo mode: fictional data, read-only, no AI calls)
 
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
