@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { markRead } from "@/lib/chat-format";
 import type { Agent, DmMessage } from "./types";
+import { useInitialAgent } from "./initial-agent";
 
 const POLL_MS = 3_000; // Polling interval (ms)
 
 /** The DM partner from the roster (null until known), and whether the URL names nobody. */
 export function useDmAgent(employee: string) {
-  const [agentInfo, setAgentInfo] = useState<Agent | null>(null);
+  const initial = useInitialAgent();
+  const [agentInfo, setAgentInfo] = useState<Agent | null>(initial?.key === employee ? initial : null);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [missingKey, setMissingKey] = useState<string | null>(null);
 

@@ -16,7 +16,9 @@ export function LanguageToggle() {
         const active = lang === o.value;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={active} title={o.title}
-            data-lang={o.value}
+            data-lang={o.value} lang={o.value}
+            // The 日本語 label uses the system font, so English pages never download Noto Sans JP for it.
+            style={o.value === "ja" ? { fontFamily: "ui-sans-serif, system-ui, sans-serif" } : undefined}
             onClick={() => setLang(o.value)}
             className={`px-2.5 py-1 rounded-full transition-colors ${
               active ? "bg-neon text-ink font-semibold" : "text-dim hover:text-fg"

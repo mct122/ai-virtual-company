@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useReducer, useRef } from "react";
-import { ChevronsRight, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Check, ChevronsRight, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { Avatar } from "@/components/avatar";
 import {
@@ -116,7 +116,7 @@ function Handoff({ roles, states, flowing }: { roles: string[]; states: HandoffS
               animate={{ scale: 1, opacity: 1 }} transition={tween(MOTION.chipMs, still, st === "sent" ? chipDelayMs(i, still) : 0)}
               className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-colors duration-200 ${tone}`}>
               {/* The tick is always there (hidden while pending) so the chip never changes width. */}
-              <span aria-hidden="true" className={st === "pending" ? "opacity-0" : undefined}>✓ </span>{role}<span className="sr-only">{`: ${label}`}</span>
+              <Check aria-hidden="true" strokeWidth={3} className={`inline w-3 h-3 mr-1 -mt-px ${st === "pending" ? "opacity-0" : ""}`} />{role}<span className="sr-only">{`: ${label}`}</span>
             </m.li>
           );
         })}
@@ -286,7 +286,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
               className={`rounded-[16px] border px-3 py-2.5 min-w-0 ${
                 s === "active" ? "border-neon bg-neon text-ink" : s === "done" ? "border-line bg-panel text-fg" : "border-line text-dim"}`}>
               <span className="text-xs font-semibold tabular-nums block">
-                {s === "done" ? "✓ " : ""}{String(i + 1).padStart(2, "0")}
+                {s === "done" && <Check aria-hidden="true" strokeWidth={3} className="inline w-3 h-3 mr-1 -mt-px" />}{String(i + 1).padStart(2, "0")}
                 <span className="sr-only">{s === "done" ? tr("（完了）", " (done)") : s === "active" ? tr("（進行中）", " (current)") : ""}</span>
               </span>
               <span className="text-sm font-semibold leading-tight block">{stepLabels[i]}</span>

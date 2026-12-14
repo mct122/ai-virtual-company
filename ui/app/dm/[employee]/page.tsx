@@ -75,7 +75,7 @@ export default function DmPage() {
       <div className="flex-shrink-0 px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4">
         <Avatar name={displayName} size="md" />
         <div className="min-w-0">
-          <h1 className="text-fg font-semibold text-xl leading-tight truncate">{displayName}</h1>
+          <h1 className="text-fg font-semibold text-2xl leading-tight truncate">{displayName}</h1>
           {/* Always there (blank until the roster has loaded), so the header keeps its height (layout shift). */}
           <p data-testid="dm-department" className="text-xs text-dim mt-0.5 min-h-[1lh]">{agentInfo?.department ? dept(agentInfo.department) : "\u00a0"}</p>
         </div>
