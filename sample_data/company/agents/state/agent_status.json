@@ -1,0 +1,8 @@
+{
+  "note": "Fictional demo data. Sidebar status lights: working | needs_you | idle (agents not listed are idle). Alex is writing the OpenAPI spec (P001-T01, in_progress), Kai started the products and inventory tables (#maple-bakery), Morgan filed the slot-size escalation and is waiting for the CEO.",
+  "statuses": {
+    "Alex": "working",
+    "Kai": "working",
+    "Morgan": "needs_you"
+  }
+}

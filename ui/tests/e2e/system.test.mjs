@@ -27,7 +27,7 @@ describe("ST-001 every page loads cleanly", () => {
       const res = await open(page, p);
       assert.equal(res.status(), 200);
       assert.ok((await h1(page)).trim().length > 0, "page has a visible h1");
-      assert.match(await page.title(), /· Company Chat$/, "page-specific <title>");
+      assert.match(await page.title(), /· AI Virtual Company$/, "page-specific <title>");
       // Let one polling round (3–5 s) happen so periodic fetches are covered too.
       await page.waitForTimeout(5500);
       assert.deepEqual(page.problems(), []);
@@ -36,11 +36,11 @@ describe("ST-001 every page loads cleanly", () => {
   }
 });
 
-test("ST-002 / redirects to #general", async () => {
+test("ST-002 / opens the 'Start here' page in the demo (a local workspace still opens #general)", async () => {
   const page = await newPage(browser);
   await open(page, "/");
-  assert.match(page.url(), /\/channels\/general$/);
-  assert.equal(await activeNav(page), "/channels/general");
+  assert.match(page.url(), /\/start$/);
+  assert.equal(await activeNav(page), "/start");
   await closeAll(page);
 });
 

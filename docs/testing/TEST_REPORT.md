@@ -7,7 +7,7 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 756 automated tests, 0 failures. |
+| Verdict | **All exit criteria met.** 834 automated tests, 0 failures. |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 113 | 149 | 149 | 0 |
 | Integration | Python `IT-PY` (fake model) | 44 | 52 | 52 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 88 | 124 | 124 | 0 |
-| Integration | API routes `IT-API` (demo + local mode) | 58 | 118 | 118 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 128 | 168 | 168 | 0 |
+| Integration | API routes `IT-API` (demo + local mode) | 67 | 129 | 129 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
-| System / E2E | `ST` incl. language switch, responsive | 46 | 46 | 46 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay | 63 | 64 | 64 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
-| Non-functional | `NF` accessibility | 26 | 26 | 26 | 0 |
+| Non-functional | `NF` accessibility (incl. start page, replay mid-play) | 31 | 31 | 31 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **756** | **756** | **0** |
+| **Total** | | | **834** | **834** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -36,10 +36,10 @@ Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The brows
 | `company/agents/company.py` (dispatch) | 10 % | 98 % | |
 | `agents/company.py` (board meeting) | 50 % | 100 % | |
 | `agent_runner.py`, `chat.py`, `scheduler.py`, `standup.py`, `watchdog.py` | 0 % | 92–99 % | |
-| UI (Vitest), lines | — (no unit tests) | **89 %** | ≥ 85 % |
+| UI (Vitest), lines | — (no unit tests) | **91 %** | ≥ 85 % |
 | `ui/lib/` | — | 100 % lines | ≥ 96 % |
 | `ui/app/api/` | — | 98 % lines | ≥ 94 % |
-| `ui/components/` | — | 73 % lines (the large sidebar is covered by the browser tests) | ≥ 67 % |
+| `ui/components/` | — | 78 % lines (the large sidebar is covered by the browser tests) | ≥ 67 % |
 
 Lines still missed in Python depend on the environment only (non-UTF-8 console re-wrap, `.env` loading at import, the Windows-only `Popen` patch). `.coveragerc` excludes nothing but `if __name__ == "__main__":` blocks.
 
@@ -65,7 +65,7 @@ Details: [lighthouse.md](lighthouse.md).
 - `pip-audit -r requirements.txt`: no known vulnerabilities.
 - Path traversal in API routes found and fixed (see D-API-1, D-API-2).
 
-## 4. Defects found and fixed (38)
+## 4. Defects found and fixed (41)
 
 ### Backend (Python)
 | ID | Severity | Defect | Fix |
@@ -101,6 +101,15 @@ Details: [lighthouse.md](lighthouse.md).
 - Fetch failures showed "Loading…" forever → error and empty states.
 - Same title on every page → per-page titles and descriptions (SEO 100).
 - Missing security headers, vulnerable production dependencies (see section 3).
+
+### UX update (start page, board meeting replay, "Ask the board", status lights)
+New features tested by UT-UI-120…169, IT-API-100…114, ST-060…079, NF-010…021 (78 tests). Found and fixed while building them:
+
+| ID | Severity | Defect | Fix |
+|---|---|---|---|
+| D-UX-1 | Medium (a11y) | axe: the Japanese Skip / End button labels did not contain their visible text (`label-content-name-mismatch`) | Labels match the visible text |
+| D-UX-3 | Low (UX) | At 1280 × 800 the executive cards and the final plan were below the fold during the replay, so the user had to scroll to watch them | Auto-scroll to them as each stage starts (smooth; stops once the user scrolls; never with reduced motion; focus not moved) |
+| D-UX-2 | Low | In Japanese, the board meeting's note under the title stayed in English (the sample transcript had no Japanese note) | Japanese `_note` + `_note_en` in the demo data |
 
 ## 5. Known limitations and open items
 

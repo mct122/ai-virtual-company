@@ -13,9 +13,9 @@ const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600"
 const mono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-space-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Company Chat · AI Virtual Company", template: "%s · Company Chat" },
+  title: { default: "AI Virtual Company", template: "%s · AI Virtual Company" },
   description: "AI Virtual Company: a Slack-style workspace where a team of AI agents (CEO, CTO, CMO, CFO and staff) discuss, plan and ship work. Demo with fictional data.",
-  applicationName: "Company Chat",
+  applicationName: "AI Virtual Company",
 };
 
 export const viewport: Viewport = {

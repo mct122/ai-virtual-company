@@ -31,6 +31,8 @@ export const PATHS = {
   escalationsUrgent: path.join(ROOT, "escalations", "urgent"),
   escalationsNormal: path.join(ROOT, "escalations", "normal"),
   companyState: path.join(ROOT, "company", "agents", "state", "company_state.json"),
+  // Demo only: fixed status lights for the sidebar (local mode derives them from the state files).
+  agentStatus: path.join(ROOT, "company", "agents", "state", "agent_status.json"),
   roster: path.join(ROOT, "company", "agents", "roster.py"),
   projects: path.join(ROOT, "projects"),
   dm: path.join(ROOT, "company", "agents", "dm"),

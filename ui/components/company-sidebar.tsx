@@ -7,6 +7,8 @@ import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
 import { apiError } from "@/components/api-error";
 import { useEscape } from "@/components/use-escape";
+import { StatusDot, StatusLegend } from "@/components/agent-status";
+import { statusOf, type AgentStatusMap } from "@/lib/agent-status";
 
 function NotificationBell() {
   const { tr } = useLang();
@@ -214,6 +216,7 @@ export function CompanySidebar() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [dmSummary, setDmSummary] = useState<DmSummary>({});
+  const [statuses, setStatuses] = useState<AgentStatusMap>({});
   const [showCreate, setShowCreate] = useState(false);
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [lastRead, setLastRead] = useState<Record<string, string>>({});
@@ -257,13 +260,15 @@ export function CompanySidebar() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    const [chs, dmS] = await Promise.all([
+    const [chs, dmS, st] = await Promise.all([
       fetch("/api/channels").then(r => r.json()).catch(() => []),
       fetch("/api/dm").then(r => r.json()).catch(() => ({})),
+      fetch("/api/agent-status").then(r => r.json()).catch(() => ({})),
     ]);
     // APIがエラーオブジェクトや非配列を返した場合の防御（TypeError防止）
     if (Array.isArray(chs)) setChannels(chs);
     if (dmS && typeof dmS === "object" && !Array.isArray(dmS)) setDmSummary(dmS);
+    if (st && typeof st === "object" && !Array.isArray(st)) setStatuses(st);
     refreshLastRead();
   }, [refreshLastRead]);
 
@@ -447,8 +452,8 @@ export function CompanySidebar() {
 
   // Plain render helpers, not components declared during render: a component type that changes
   // on every render remounts the links on each poll, which drops keyboard focus.
-  function renderNavLink({ href, icon, label, danger, unread, deletable }: {
-    href: string; icon: React.ReactNode; label: string; danger?: boolean; unread?: boolean; deletable?: string;
+  function renderNavLink({ href, icon, label, danger, unread, deletable, status }: {
+    href: string; icon: React.ReactNode; label: string; danger?: boolean; unread?: boolean; deletable?: string; status?: unknown;
   }) {
     const active = decodedPathname() === href;
     return (
@@ -464,6 +469,10 @@ export function CompanySidebar() {
             active ? "text-neon" : danger ? "text-red-400" : "text-dim"
           }`}>{icon}</span>
           <span className="truncate flex-1">{label}</span>
+          {/* Status light on the avatar's corner (after the name in reading order). */}
+          {status !== undefined && (
+            <StatusDot status={status} className="absolute left-[2.45rem] top-[1.45rem] ring-2 ring-rail" />
+          )}
           {unread && (
             <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_#c6ff00]" role="img" aria-label={tr("未読", "Unread")} />
           )}
@@ -510,7 +519,7 @@ export function CompanySidebar() {
           </svg>
         </button>
         <div className="w-7 h-7 rounded-md bg-neon flex items-center justify-center font-mono text-[10px] font-bold text-ink">VC</div>
-        <p className="text-fg font-sans font-bold text-sm tracking-tight">Company Chat</p>
+        <p className="text-fg font-sans font-bold text-sm tracking-tight">AI Virtual Company</p>
       </div>
 
       {/* Backdrop for the mobile drawer */}
@@ -527,8 +536,8 @@ export function CompanySidebar() {
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-md bg-neon flex items-center justify-center font-mono text-xs font-bold text-ink shadow-[0_0_16px_rgba(198,255,0,0.35)]">VC</div>
             <div className="min-w-0 flex-1">
-              <p className="text-fg font-sans font-bold text-sm leading-none tracking-tight">Company Chat</p>
-              <p className="font-mono text-dim text-[10px] mt-1 uppercase tracking-wider">AI Virtual Company</p>
+              <p className="text-fg font-sans font-bold text-sm leading-none tracking-tight">AI Virtual Company</p>
+              <p className="font-mono text-dim text-[10px] mt-1 uppercase tracking-wider">{tr("AIエージェントの会社", "Run by AI agents")}</p>
             </div>
             <button ref={navCloseRef} type="button" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }}
               aria-label={tr("メニューを閉じる", "Close menu")} data-testid="nav-close"
@@ -541,6 +550,8 @@ export function CompanySidebar() {
 
         {/* Nav */}
         <nav aria-label={tr("チャンネルとダイレクトメッセージ", "Channels and direct messages")} className="flex-1 overflow-auto py-2">
+          {/* Entry point for first-time visitors */}
+          {renderNavLink({ href: "/start", icon: "▶", label: tr("ここから始める", "Start here") })}
           {/* System channels */}
           {renderSectionLabel({ label: "Channels", sectionKey: "channels", action: (
             <button onClick={() => setShowCreate(true)}
@@ -581,11 +592,12 @@ export function CompanySidebar() {
             { href: "/chat", icon: "#", label: tr("チャット", "Chat") },
           ].map(item => renderNavLink(item))}
 
-          {/* DMs - 最新順 */}
-          {renderSectionLabel({ label: "Direct Messages", sectionKey: "dms" })}
+          {/* Team (DMs) with status lights - 最新順 */}
+          {renderSectionLabel({ label: agents.length ? tr(`チーム · ${agents.length}エージェント`, `Team · ${agents.length} agents`) : tr("チーム", "Team"), sectionKey: "dms" })}
+          {!collapsed["dms"] && <StatusLegend />}
           {!collapsed["dms"] && sortedAgents.map(a => renderNavLink({
             href: `/dm/${a.key}`, icon: <Avatar name={pick(a, "full_name")} size="sm" />, label: pick(a, "full_name"),
-            unread: isDmUnread(a.key),
+            unread: isDmUnread(a.key), status: statusOf(statuses, a.key),
           }))}
         </nav>
 

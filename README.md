@@ -1,7 +1,7 @@
 # AI Virtual Company
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-756%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-834%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -66,6 +66,10 @@ flowchart TD
 ```
 
 ## Screenshots
+
+| Start here | Board meeting replay (CTO, CMO, CFO writing in parallel) |
+|---|---|
+| ![Start here](docs/images/start.png) | ![Board meeting replay](docs/images/board-replay.png) |
 
 | Project channel | Board meeting (sample) | Staff roster |
 |---|---|---|
@@ -145,8 +149,8 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 756 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI ([test report](docs/testing/TEST_REPORT.md)).
-- Python line coverage 98% (was 21%), UI 89%; 0 serious accessibility issues; Lighthouse 93–100.
+- 834 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI ([test report](docs/testing/TEST_REPORT.md)).
+- Python line coverage 98% (was 21%), UI 91%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
 - CI runs every suite on every push without an API key.
@@ -167,20 +171,20 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 ## Quality: tests and CI
 
-**756 automated tests, 0 failures**, at every level. The model is always replaced by a fake, so **tests never call the paid API**. Details: [test plan](docs/testing/TEST_PLAN.md) · [test report](docs/testing/TEST_REPORT.md).
+**834 automated tests, 0 failures**, at every level. The model is always replaced by a fake, so **tests never call the paid API**. Details: [test plan](docs/testing/TEST_PLAN.md) · [test report](docs/testing/TEST_REPORT.md).
 
 | Level | What | Tool | Count |
 |---|---|---|---|
-| Unit | Python logic (routing, prompts, state, scheduler, memory, RTM…); UI components, i18n, hooks | pytest · Vitest + Testing Library | 149 + 130 |
-| Integration | Board meeting with a fake model (parallel, error, timeout, bad output); dispatch end to end; every API route in demo and local mode (validation, path traversal) | pytest · Vitest | 52 + 126 |
+| Unit | Python logic (routing, prompts, state, scheduler, memory, RTM…); UI components, i18n, hooks | pytest · Vitest + Testing Library | 149 + 174 |
+| Integration | Board meeting with a fake model (parallel, error, timeout, bad output); dispatch end to end; every API route in demo and local mode (validation, path traversal) | pytest · Vitest | 52 + 137 |
 | Earlier suites | Board meeting, routing, membership, inbox formats, RTM, memory, evaluation metrics | pytest | 209 |
-| System / E2E | Every page in Chrome, navigation, 404s, EN/JA switch, refused demo writes, keyboard, phone/tablet/desktop | Playwright | 46 |
+| System / E2E | Every page in Chrome, navigation, 404s, EN/JA switch, refused demo writes, keyboard, phone/tablet/desktop | Playwright | 64 |
 | Visual regression | Key screens vs. baselines | Playwright + pixelmatch | 10 |
-| Non-functional | Accessibility (axe: 0 serious/critical, EN + JA), security headers, CSP, no secrets in bundle, `npm audit` / `pip-audit` clean | axe-core · node:test | 34 |
+| Non-functional | Accessibility (axe: 0 serious/critical, EN + JA), security headers, CSP, no secrets in bundle, `npm audit` / `pip-audit` clean | axe-core · node:test | 39 |
 
-- **Coverage:** Python 21% → **98%** (CI gate 95%); UI 89% lines (`lib` 100%, API routes 98%).
+- **Coverage:** Python 21% → **98%** (CI gate 95%); UI 91% lines (`lib` 100%, API routes 98%).
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100.
-- **38 defects found and fixed** while testing, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable.
+- **41 defects found and fixed** while testing, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable.
 - GitHub Actions (`.github/workflows/ci.yml`) runs all of it on each push and pull request.
 
 ```bash

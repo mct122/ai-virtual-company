@@ -183,6 +183,36 @@ describe("API (local data) — reads", () => {
   });
 });
 
+describe("API (local data) — board meeting scenarios", () => {
+  it("IT-API-113 without a scenarios file the sample meeting is unchanged (scenarios: [], demo: false) and ?scenario is 404", async () => {
+    const { GET } = await route("board-meeting");
+    const { status, body } = await json(await GET(req("/api/board-meeting")));
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ instruction: "方針", instruction_en: "Plan", steps: [], scenarios: [], demo: false });
+    expect((await GET()).status).toBe(200);
+    expect((await GET(req("/api/board-meeting?scenario=hire-designer"))).status).toBe(404);
+    expect((await GET(req("/api/board-meeting?scenario=..%2F..%2Fsecret"))).status).toBe(400);
+  });
+
+  it("IT-API-114 a local scenarios file is served; invalid ids in it are hidden; a corrupt file counts as none", async () => {
+    const { GET } = await route("board-meeting");
+    fs.writeFileSync(J("board", "scenarios.json"), JSON.stringify({ _note: "注", _note_en: "Note", scenarios: [
+      { id: "ok-1", label: "良い", label_en: "OK", instruction: "指示", instruction_en: "Do", steps: [] },
+      { id: "../bad", label: "悪い", label_en: "Bad", steps: [] },
+    ] }));
+    const list = (await json(await GET(req("/api/board-meeting")))).body.scenarios;
+    expect(list).toEqual([{ id: "ok-1", label: "良い", label_en: "OK" }]);
+    const one = await json(await GET(req("/api/board-meeting?scenario=ok-1")));
+    expect(one.status).toBe(200);
+    expect(one.body).toMatchObject({ id: "ok-1", _note_en: "Note", instruction_en: "Do" });
+    fs.writeFileSync(J("board", "scenarios.json"), "{");
+    expect((await json(await GET(req("/api/board-meeting")))).body.scenarios).toEqual([]);
+    expect((await GET(req("/api/board-meeting?scenario=ok-1"))).status).toBe(404);
+    fs.writeFileSync(J("board", "scenarios.json"), JSON.stringify({ scenarios: "nope" }));
+    expect((await GET(req("/api/board-meeting?scenario=ok-1"))).status).toBe(404);
+  });
+});
+
 // ---------------------------------------------------------------- writes
 describe("API (local data) — channels", () => {
   it("IT-API-050 POST /api/channels creates a custom channel with a slug id and its folder", async () => {

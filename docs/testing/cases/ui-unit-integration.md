@@ -149,6 +149,55 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-112 | Unit | apiError | uses the server error string or the fallback | ui/tests/unit/small-components.test.tsx |
 | UT-UI-113 | Unit | SkipLinkLabel / NotFoundContent | skip link text follows the language | ui/tests/unit/small-components.test.tsx |
 | UT-UI-114 | Unit | SkipLinkLabel / NotFoundContent | 404 content shows the path and links back to #general and the roster | ui/tests/unit/small-components.test.tsx |
+| UT-UI-140 | Unit | lib/replay | the stages are CEO → agenda → parallel → final and the replay lasts 60 s | ui/tests/unit/replay.test.ts |
+| UT-UI-141 | Unit | lib/replay | toScript splits agenda / CTO·CMO·CFO / final and rejects other shapes | ui/tests/unit/replay.test.ts |
+| UT-UI-142 | Unit | lib/replay | typed() reveals a share of the text by code point and clamps the share | ui/tests/unit/replay.test.ts |
+| UT-UI-143 | Unit | lib/replay | a card goes waiting → thinking → writing (partial text) → done | ui/tests/unit/replay.test.ts |
+| UT-UI-144 | Unit | lib/replay | the three parallel cards overlap: two or more are busy at once, staggered | ui/tests/unit/replay.test.ts |
+| UT-UI-145 | Unit | lib/replay | deriveView marks done / active / pending stages and shows everything at the end | ui/tests/unit/replay.test.ts |
+| UT-UI-146 | Unit | lib/replay | starts idle, or playing with autoplay; PLAY / PAUSE / TOGGLE switch status | ui/tests/unit/replay.test.ts |
+| UT-UI-147 | Unit | lib/replay | TICK advances time only while playing, ignores bad dt and ends in done | ui/tests/unit/replay.test.ts |
+| UT-UI-148 | Unit | lib/replay | SKIP jumps to the next stage (starting from idle, keeping pause) and finally to the end | ui/tests/unit/replay.test.ts |
+| UT-UI-149 | Unit | lib/replay | RESTART and PLAY after the end replay from 0 | ui/tests/unit/replay.test.ts |
+| UT-UI-150 | Unit | lib/replay | reduced motion: starts finished and every event keeps the finished state | ui/tests/unit/replay.test.ts |
+| UT-UI-151 | Unit | BoardReplay | renders idle in English: controls, 4-step stepper, empty final box, why-parallel note | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-152 | Unit | BoardReplay | autoplay plays: agenda types, the three cards overlap (THINKING / WRITING…), all reach DONE | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-153 | Unit | BoardReplay | Pause stops progress, Play resumes, Skip jumps a stage, End and Restart work | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-154 | Unit | BoardReplay | Japanese: labels, phase chips, announcements and the meeting text switch language | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-155 | Unit | BoardReplay | prefers-reduced-motion: finished state at once, no typing, controls stay, Restart shows the end | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-156 | Unit | BoardReplay | renders nothing for a transcript without agenda / parallel / final steps | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-157 | Unit | BoardReplay | the timer stops on unmount (no ticks after) | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-158 | Unit | FullTranscript | lists the CEO instruction and every step, in the active language | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-159 | Unit | AskTheBoard | shows the heading, the sample chip plus one chip per scenario, the hint, and no text input | ui/tests/unit/ask-the-board.test.tsx |
+| UT-UI-160 | Unit | AskTheBoard | clicking or pressing Enter on a chip calls onPick with its id; disabled chips do nothing | ui/tests/unit/ask-the-board.test.tsx |
+| UT-UI-161 | Unit | AskTheBoard | Japanese labels and hint; renders nothing without scenarios | ui/tests/unit/ask-the-board.test.tsx |
+| UT-UI-162 | Unit | demo-data/board/scenarios.json | has the three chips with unique slug ids and a bilingual note | ui/tests/unit/board-scenarios.test.ts |
+| UT-UI-163 | Unit | demo-data/board/scenarios.json | every scenario has label / instruction and agenda, CTO, CMO, CFO, final steps in JA + EN | ui/tests/unit/board-scenarios.test.ts |
+| UT-UI-164 | Unit | demo-data/board/scenarios.json | the sample meeting (default scenario) also fits the replay | ui/tests/unit/board-scenarios.test.ts |
+| UT-UI-165 | Unit | lib/replay | auto-scroll target: parallel stage → executive cards, final stage → final plan; never on restart | ui/tests/unit/replay.test.ts |
+| UT-UI-166 | Unit | lib/replay | visibility rule (upper 60 % of the viewport) and page-scroll keys | ui/tests/unit/replay.test.ts |
+| UT-UI-167 | Unit | BoardReplay | while playing, scrolls to the cards then the final plan; focus unchanged | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-168 | Unit | BoardReplay | no auto-scroll after the user scrolls; resumes after Restart | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-169 | Unit | BoardReplay | no auto-scroll with prefers-reduced-motion | ui/tests/unit/board-replay.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
+| IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
+| IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |
+| IT-API-112 | Integration | API in demo mode — board meeting | an unknown scenario is 404; malformed / traversal-like ids are 400 and leak nothing | ui/tests/integration/api-demo.test.ts |
+| IT-API-113 | Integration | API (local data) — board meeting scenarios | without a scenarios file the sample meeting is unchanged (scenarios: [], demo: false) and ?scenario is 404 | ui/tests/integration/api-local.test.ts |
+| IT-API-114 | Integration | API (local data) — board meeting scenarios | a local scenarios file is served; invalid ids in it are hidden; a corrupt file counts as none | ui/tests/integration/api-local.test.ts |
+| UT-UI-120 | Unit | StartContent (/start) | English page: one h1 with the agent count, demo note, buttons and cards with their targets | ui/tests/unit/start-page.test.tsx |
+| UT-UI-121 | Unit | StartContent (/start) | Japanese page when the language is ja, without the English copy | ui/tests/unit/start-page.test.tsx |
+| UT-UI-122 | Unit | StartContent (/start) | stats show the roster counts passed in and the numbers from PROJECT_STATS; no demo note outside demo mode | ui/tests/unit/start-page.test.tsx |
+| UT-UI-123 | Unit | teamStats / PROJECT_STATS | counts agents and distinct departments; the constants match docs/testing/TEST_REPORT.md | ui/tests/unit/start-page.test.tsx |
+| UT-UI-125 | Unit | StatusDot | working / needs_you / idle / unknown / missing → role=img with the right label and colour [5 variants] | ui/tests/unit/agent-status.test.tsx |
+| UT-UI-126 | Unit | StatusLegend | lists the three states; dot and legend follow the language | ui/tests/unit/agent-status.test.tsx |
+| UT-UI-127 | Unit | lib/agent-status | normalizeStatus / statusOf / agentKeyOf map every input to a known state | ui/tests/unit/agent-status.test.tsx |
+| UT-UI-128 | Unit | CompanySidebar (smoke) | 'Start here' is the first navigation link; the product is named AI Virtual Company | ui/tests/unit/company-sidebar.test.tsx |
+| UT-UI-129 | Unit | CompanySidebar (smoke) | the team heading counts the agents; each agent has a status light from /api/agent-status | ui/tests/unit/company-sidebar.test.tsx |
+| UT-UI-130 | Unit | CompanySidebar (smoke) | an agent missing from the status map shows Idle | ui/tests/unit/company-sidebar.test.tsx |
+| IT-API-100 | Integration | API in demo mode — agent status | GET /api/agent-status: all 21 roster agents, Alex and Kai working, Morgan needs you, the rest idle | ui/tests/integration/api-agent-status.test.ts |
+| IT-API-101 | Integration | API in demo mode — agent status | unknown values → idle; missing or malformed agent_status.json → everyone idle | ui/tests/integration/api-agent-status.test.ts |
+| IT-API-102 | Integration | API (local data) — agent status | working from in_progress tasks, needs_you from escalation filer lines (wins); .en siblings ignored | ui/tests/integration/api-agent-status.test.ts |
+| IT-API-103 | Integration | API (local data) — agent status | no state / escalation folders → everyone idle; no roster → {} | ui/tests/integration/api-agent-status.test.ts |
 
-**Totals:** 88 unit case IDs (124 executed tests), 58 integration case IDs (118 executed tests).
+**Totals:** 128 unit case IDs (168 executed tests), 67 integration case IDs (129 executed tests).
