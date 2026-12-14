@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -92,6 +93,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { name, description, members }: { name: string; description: string; members: string[] } = await req.json();
   if (!name?.trim()) return NextResponse.json({ ok: false, error: "名前は必須です" }, { status: 400 });
   if (name.trim().length > 50) return NextResponse.json({ ok: false, error: "チャンネル名は50文字以内にしてください" }, { status: 400 });

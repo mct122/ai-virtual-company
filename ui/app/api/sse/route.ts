@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import fs from "fs";
 import path from "path";
+import { ROOT } from "@/lib/paths";
+import { isDemoMode } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
-// ui/ の一つ上がプロジェクトルート
-const ROOT = path.resolve(process.cwd(), "..");
 
 // 監視対象ディレクトリ
 // channels/ : channels.json + 各チャンネルフォルダ内の messages.json など
@@ -16,6 +16,8 @@ const WATCH_DIRS = [
 ];
 
 export async function GET(req: NextRequest) {
+  // Demo data never changes, so there is nothing to stream. 204 tells EventSource not to reconnect.
+  if (isDemoMode()) return new Response(null, { status: 204 });
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({

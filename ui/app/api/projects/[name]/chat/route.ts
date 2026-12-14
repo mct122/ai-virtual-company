@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -27,6 +28,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ nam
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { name } = await params;
   const { content, mentions = [] }: { content: string; mentions: string[] } = await req.json();
   if (!content?.trim()) return NextResponse.json({ ok: false }, { status: 400 });

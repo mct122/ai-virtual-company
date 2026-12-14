@@ -4,6 +4,7 @@ import "./globals.css";
 import { CompanySidebar } from "@/components/company-sidebar";
 import { ProactiveTrigger } from "@/components/proactive-trigger";
 import { NotificationManager } from "@/components/notification-manager";
+import { DemoBanner } from "@/components/demo-banner";
 
 const geist = Geist({ subsets: ["latin"] });
 
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex h-screen overflow-hidden">
           <CompanySidebar />
           <main className="flex-1 overflow-hidden flex flex-col">
+            <DemoBanner />
             {children}
           </main>
           <ProactiveTrigger />

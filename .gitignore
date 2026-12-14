@@ -63,3 +63,8 @@ company/agents/processed/
 company/agents/reflection/
 company/agents/state/
 .claude/
+
+# Coverage
+.coverage
+coverage.xml
+htmlcov/

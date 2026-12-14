@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -72,6 +73,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
 // PATCH: メッセージ編集
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   const { msgId, content }: { msgId: string; content: string } = await req.json();
   if (!msgId || content === undefined) return NextResponse.json({ ok: false }, { status: 400 });
@@ -85,6 +88,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 // DELETE: メッセージ削除
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   const { msgId }: { msgId: string } = await req.json();
   if (!msgId) return NextResponse.json({ ok: false }, { status: 400 });
@@ -101,6 +106,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   const { content, mentions = [], attachments = [] }: {
     content: string; mentions: string[]; attachments: Attachment[];

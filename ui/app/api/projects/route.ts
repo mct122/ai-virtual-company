@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -109,6 +110,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const demo = demoGuard();
+  if (demo) return demo;
   try {
     const { name, description } = await req.json();
     if (!name || typeof name !== "string") return NextResponse.json({ ok: false, error: "名前は必須です" }, { status: 400 });

@@ -1,3 +1,4 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -22,6 +23,8 @@ const ALLOWED_MIME_PREFIXES = [
 ];
 
 export async function POST(req: NextRequest) {
+  const demo = demoGuard();
+  if (demo) return demo;
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;

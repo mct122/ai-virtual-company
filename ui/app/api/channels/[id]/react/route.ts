@@ -1,9 +1,12 @@
+import { demoGuard } from "@/lib/demo";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { PATHS } from "@/lib/paths";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const demo = demoGuard();
+  if (demo) return demo;
   const { id } = await params;
   const { msgId, emoji, user = "ceo" } = await req.json();
 
