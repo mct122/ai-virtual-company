@@ -1,0 +1,451 @@
+{
+  "_note": "Holdout: 4 NEW fictional expense sets for the Finance expense-check evaluation, written after the tuned run on sets.json and committed before any model run on them. New vendors and items, same rules (docs/finance-eval-rules.md). Input only: no categories. Reference labels are in holdout-labels.json and are never sent to the model.",
+  "categories": [
+    "Software",
+    "Travel",
+    "Office supplies",
+    "Marketing"
+  ],
+  "sets": [
+    {
+      "id": "H1",
+      "month": "2026-09",
+      "budgets": {
+        "Software": 7000,
+        "Travel": 17000,
+        "Office supplies": 80000,
+        "Marketing": 45000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-09-01",
+          "vendor": "Taskwell",
+          "description": "Taskwell project board, team plan, September",
+          "amount": 6600
+        },
+        {
+          "id": 2,
+          "date": "2026-09-04",
+          "vendor": "Bluewave Ferry",
+          "description": "Ferry to the island client workshop",
+          "amount": 8400
+        },
+        {
+          "id": 3,
+          "date": "2026-09-04",
+          "vendor": "Harbor View Hotel",
+          "description": "Hotel near the island client, 1 night",
+          "amount": 12800
+        },
+        {
+          "id": 4,
+          "date": "2026-09-05",
+          "vendor": "Sushi Haru",
+          "description": "Dinner with the island client after the workshop",
+          "amount": 18500
+        },
+        {
+          "id": 5,
+          "date": "2026-09-09",
+          "vendor": "DeskDepot",
+          "description": "Whiteboard markers and erasers",
+          "amount": 1900
+        },
+        {
+          "id": 6,
+          "date": "2026-09-12",
+          "vendor": "TabletHub",
+          "description": "Drawing tablet with a sketch app preinstalled",
+          "amount": 64000
+        },
+        {
+          "id": 7,
+          "date": "2026-09-15",
+          "vendor": "BuzzReach",
+          "description": "Social ads, autumn menu launch",
+          "amount": 22000
+        },
+        {
+          "id": 8,
+          "date": "2026-09-18",
+          "vendor": "TransitMate",
+          "description": "TransitMate route-planner app, monthly, charged to the travel card",
+          "amount": 480
+        },
+        {
+          "id": 9,
+          "date": "2026-09-22",
+          "vendor": "Bluewave Ferry",
+          "description": "Refund: cancelled return ferry",
+          "amount": -4200
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "month": "2026-10",
+      "budgets": {
+        "Software": 5000,
+        "Travel": 48000,
+        "Office supplies": 12000,
+        "Marketing": 45000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-10-01",
+          "vendor": "VaultBox",
+          "description": "VaultBox cloud storage, 2 TB add-on",
+          "amount": 2400
+        },
+        {
+          "id": 2,
+          "date": "2026-10-01",
+          "vendor": "MeetLoop",
+          "description": "MeetLoop video-call plan, October",
+          "amount": 3900
+        },
+        {
+          "id": 3,
+          "date": "2026-10-03",
+          "vendor": "KeyNest",
+          "description": "Wireless keyboards, 3 units",
+          "amount": 13500
+        },
+        {
+          "id": 4,
+          "date": "2026-10-06",
+          "vendor": "AirGlide",
+          "description": "Flight to the Kanazawa craft fair",
+          "amount": 21000
+        },
+        {
+          "id": 5,
+          "date": "2026-10-06",
+          "vendor": "Pine Ryokan",
+          "description": "Lodging, 2 nights, Kanazawa craft fair",
+          "amount": 26000
+        },
+        {
+          "id": 6,
+          "date": "2026-10-07",
+          "vendor": "Expo Dome",
+          "description": "Exhibitor fee, Kanazawa craft fair",
+          "amount": 30000
+        },
+        {
+          "id": 7,
+          "date": "2026-10-07",
+          "vendor": "Promo Print Lab",
+          "description": "Banner stand for the craft-fair booth",
+          "amount": 8800
+        },
+        {
+          "id": 8,
+          "date": "2026-10-05",
+          "vendor": "Courier Hare",
+          "description": "Courier: booth materials to the craft fair",
+          "amount": 3600
+        },
+        {
+          "id": 9,
+          "date": "2026-10-07",
+          "vendor": "Soba Yuki",
+          "description": "Own dinner on the Kanazawa trip (staff only)",
+          "amount": 1600
+        },
+        {
+          "id": 10,
+          "date": "2026-10-08",
+          "vendor": "Tea House Ren",
+          "description": "Tea with a prospective buyer at the fair",
+          "amount": 2200
+        },
+        {
+          "id": 11,
+          "date": "2026-10-15",
+          "vendor": "KeyNest",
+          "description": "Refund: one returned wireless keyboard",
+          "amount": -4500
+        },
+        {
+          "id": 12,
+          "date": "2026-10-20",
+          "vendor": "MeetLoop",
+          "description": "Refund: plan downgrade credit",
+          "amount": -1300
+        }
+      ]
+    },
+    {
+      "id": "H3",
+      "month": "2026-11",
+      "budgets": {
+        "Software": 60000,
+        "Travel": 44000,
+        "Office supplies": 40000,
+        "Marketing": 25000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-11-01",
+          "vendor": "CodeCrate",
+          "description": "CodeCrate private repositories, team plan",
+          "amount": 8000
+        },
+        {
+          "id": 2,
+          "date": "2026-11-02",
+          "vendor": "LedgerLeaf",
+          "description": "LedgerLeaf bookkeeping app, annual",
+          "amount": 26400
+        },
+        {
+          "id": 3,
+          "date": "2026-11-04",
+          "vendor": "ChairCraft",
+          "description": "Ergonomic chair for the new office manager",
+          "amount": 38000
+        },
+        {
+          "id": 4,
+          "date": "2026-11-05",
+          "vendor": "CardPress",
+          "description": "Name cards for the new office manager",
+          "amount": 4400
+        },
+        {
+          "id": 5,
+          "date": "2026-11-07",
+          "vendor": "Metro Bus Lines",
+          "description": "Airport bus, Hiroshima client visit",
+          "amount": 2600
+        },
+        {
+          "id": 6,
+          "date": "2026-11-07",
+          "vendor": "AirGlide",
+          "description": "Flight, Hiroshima client visit, paid with the marketing card",
+          "amount": 24000
+        },
+        {
+          "id": 7,
+          "date": "2026-11-07",
+          "vendor": "Harbor View Hotel",
+          "description": "Hotel, Hiroshima, 1 night",
+          "amount": 11500
+        },
+        {
+          "id": 8,
+          "date": "2026-11-08",
+          "vendor": "Okonomi Hana",
+          "description": "Lunch with the Hiroshima client team",
+          "amount": 9600
+        },
+        {
+          "id": 9,
+          "date": "2026-11-08",
+          "vendor": "Harbor View Hotel",
+          "description": "Breakfast at the hotel (alone)",
+          "amount": 1500
+        },
+        {
+          "id": 10,
+          "date": "2026-11-08",
+          "vendor": "GoCar Rentals",
+          "description": "Rental car for the Hiroshima site visit",
+          "amount": 7800
+        },
+        {
+          "id": 11,
+          "date": "2026-11-12",
+          "vendor": "Bloom & Co.",
+          "description": "Flowers for a client's shop opening",
+          "amount": 11000
+        },
+        {
+          "id": 12,
+          "date": "2026-11-15",
+          "vendor": "Swag Factory",
+          "description": "Logo pens to hand out at the winter market",
+          "amount": 9000
+        },
+        {
+          "id": 13,
+          "date": "2026-11-18",
+          "vendor": "SwiftPost",
+          "description": "Postage: invoices to clients",
+          "amount": 1300
+        },
+        {
+          "id": 14,
+          "date": "2026-11-20",
+          "vendor": "ChairCraft",
+          "description": "Refund: chair delivery fee waived",
+          "amount": -2000
+        },
+        {
+          "id": 15,
+          "date": "2026-11-22",
+          "vendor": "LedgerLeaf",
+          "description": "LedgerLeaf bookkeeping app, annual (charged a second time)",
+          "amount": 26400
+        },
+        {
+          "id": 16,
+          "date": "2026-11-26",
+          "vendor": "Harbor View Hotel",
+          "description": "Refund: hotel room rate correction",
+          "amount": -1500
+        }
+      ]
+    },
+    {
+      "id": "H4",
+      "month": "2026-12",
+      "budgets": {
+        "Software": 30000,
+        "Travel": 50000,
+        "Office supplies": 30000,
+        "Marketing": 99000
+      },
+      "expenses": [
+        {
+          "id": 1,
+          "date": "2026-12-01",
+          "vendor": "SiteSpring",
+          "description": "SiteSpring website hosting, December",
+          "amount": 3300
+        },
+        {
+          "id": 2,
+          "date": "2026-12-02",
+          "vendor": "FontFoundry",
+          "description": "Font licence for the company brand, 5 seats",
+          "amount": 15000
+        },
+        {
+          "id": 3,
+          "date": "2026-12-03",
+          "vendor": "PodCast Spot",
+          "description": "Sponsorship, local food podcast episode",
+          "amount": 25000
+        },
+        {
+          "id": 4,
+          "date": "2026-12-04",
+          "vendor": "BuzzReach",
+          "description": "Social ads, holiday campaign",
+          "amount": 30000
+        },
+        {
+          "id": 5,
+          "date": "2026-12-05",
+          "vendor": "Promo Print Lab",
+          "description": "Holiday flyers",
+          "amount": 6000
+        },
+        {
+          "id": 6,
+          "date": "2026-12-06",
+          "vendor": "Bloom & Co.",
+          "description": "Year-end gift boxes for five clients",
+          "amount": 20000
+        },
+        {
+          "id": 7,
+          "date": "2026-12-08",
+          "vendor": "InkWell Supplies",
+          "description": "Colour toner for the label printer",
+          "amount": 12600
+        },
+        {
+          "id": 8,
+          "date": "2026-12-09",
+          "vendor": "DeskDepot",
+          "description": "Desk calendars and planners for staff",
+          "amount": 3800
+        },
+        {
+          "id": 9,
+          "date": "2026-12-10",
+          "vendor": "TabletHub",
+          "description": "Webcam and headset for video calls",
+          "amount": 9200
+        },
+        {
+          "id": 10,
+          "date": "2026-12-11",
+          "vendor": "MeetLoop",
+          "description": "MeetLoop webinar add-on, charged to the marketing card",
+          "amount": 6000
+        },
+        {
+          "id": 11,
+          "date": "2026-12-12",
+          "vendor": "AirGlide",
+          "description": "Flight, Sapporo client visit",
+          "amount": 29000
+        },
+        {
+          "id": 12,
+          "date": "2026-12-12",
+          "vendor": "Pine Ryokan",
+          "description": "Lodging, Sapporo, 2 nights",
+          "amount": 24000
+        },
+        {
+          "id": 13,
+          "date": "2026-12-13",
+          "vendor": "Kani Taro",
+          "description": "Crab dinner with the Sapporo client",
+          "amount": 26000
+        },
+        {
+          "id": 14,
+          "date": "2026-12-13",
+          "vendor": "Kani Taro",
+          "description": "Own lunch on the Sapporo trip (alone)",
+          "amount": 1300
+        },
+        {
+          "id": 15,
+          "date": "2026-12-12",
+          "vendor": "Metro Bus Lines",
+          "description": "Expressway bus, Sapporo airport to the city",
+          "amount": 1100
+        },
+        {
+          "id": 16,
+          "date": "2026-12-15",
+          "vendor": "Courier Hare",
+          "description": "Courier: client gift boxes",
+          "amount": 2800
+        },
+        {
+          "id": 17,
+          "date": "2026-12-20",
+          "vendor": "BuzzReach",
+          "description": "Refund: unspent holiday ad budget",
+          "amount": -8000
+        },
+        {
+          "id": 18,
+          "date": "2026-12-22",
+          "vendor": "AirGlide",
+          "description": "Refund: seat upgrade not provided",
+          "amount": -3000
+        },
+        {
+          "id": 19,
+          "date": "2026-12-26",
+          "vendor": "FontFoundry",
+          "description": "Refund: one unused font seat",
+          "amount": -3000
+        }
+      ]
+    }
+  ]
+}
