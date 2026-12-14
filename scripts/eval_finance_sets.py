@@ -110,6 +110,7 @@ def summarize(rows: list[dict]) -> dict:
 def render_summary(meta: dict, rows: list[dict], overall: dict) -> str:
     lines = [f"# Finance eval run {meta['run_id']}", "",
              f"Model: {meta['model']} (local, Ollama) · rules in prompt: {'yes' if meta['rules_in_prompt'] else 'no'}"
+             f"{' · sets: ' + meta['sets_file'] if meta.get('sets_file') else ''}"
              f"{' · DRY RUN (canned replies, no model)' if meta['dry_run'] else ''}", "",
              "| Set | Month | Items | Category accuracy | Uncategorized | Overrun calls correct | Retries | Model time | Tokens (prompt / completion) |",
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -217,7 +218,7 @@ def main(argv: list[str] | None = None) -> Path:
     meta = {"run_id": run_id, "date": started.isoformat(timespec="seconds"), "dry_run": args.dry_run,
             "model": records[0][1]["model"] if records else model, "base_url": base_url,
             "max_tokens": llm_provider.max_tokens(), "timeout_s": timeout, "agent": AGENT,
-            "department": DEPARTMENT, "rules_in_prompt": bool(rules),
+            "department": DEPARTMENT, "rules_in_prompt": bool(rules), "sets_file": Path(args.sets_file).name,
             "path": "agent_runner.run_expense_check: model returns categories as JSON, code calculates (finance_calc)",
             "prompt_shows": "expense id, vendor and description (no date, amount, budget or label)"}
     overall = summarize(rows)
