@@ -48,4 +48,17 @@ describe("AskTheBoard", () => {
     const { container } = render(<AskTheBoard scenarios={[]} selected="" onPick={() => {}} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("UT-UI-221 a recorded scenario's chip is marked REAL RUN and the hint says what it is (EN + JA)", () => {
+    const rec = { id: "recorded-x", label: "実録の会議", label_en: "A recorded meeting", recorded: true };
+    render(<AskTheBoard scenarios={[...SCENARIOS, rec]} selected="recorded-x" onPick={() => {}} />);
+    const chip = screen.getByRole("button", { name: "REAL RUN A recorded meeting" });
+    expect(chip).toHaveAttribute("data-recorded", "true");
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Hire a part-time designer?" })).not.toHaveAttribute("data-recorded");
+    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/the one marked REAL RUN: a meeting recorded from a real model run, unedited/);
+    act(() => setLang("ja"));
+    expect(screen.getByRole("button", { name: "実録 実録の会議" })).toBeInTheDocument();
+    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/実際のモデル実行の記録（無編集）/);
+  });
 });

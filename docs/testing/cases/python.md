@@ -1,6 +1,6 @@
 # Python test cases (new)
 
-181 case IDs: 125 unit (UT-PY), 56 integration (IT-PY). Parametrized cases share one ID; pytest collects 229 new test items (165 unit, 64 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
+182 case IDs: 126 unit (UT-PY), 56 integration (IT-PY). Parametrized cases share one ID; pytest collects 230 new test items (166 unit, 64 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
 
 | ID | Level | Module | What it checks | Test function |
 |---|---|---|---|---|
@@ -129,6 +129,7 @@
 | UT-PY-123 | unit | `scripts/eval_local.py` | `fit` drops to 1 when a number from the instruction (e.g. 20%) is missing from the plan. | `tests/test_local_model.py::test_rule_score_fit_requires_prompt_numbers` |
 | UT-PY-124 | unit | `scripts/eval_local.py` | judge JSON is found inside extra text and clamped to 0-2; missing keys or junk → no score. | `tests/test_local_model.py::test_parse_judge_variants` |
 | UT-PY-125 | unit | `docs/eval-rubric.md` · `scripts/eval_local.py` | the rubric document lists every criterion key the code scores. | `tests/test_local_model.py::test_rubric_doc_matches_code` |
+| UT-PY-126 | unit | `scripts/build_demo_data.py` | the recorded meeting copies a real eval_local.py run's six outputs verbatim (JA fields = the English original), with the run's model, date, latency, calls, tokens and token cap; the build writes it as `board/recorded.json`. | `tests/test_unit_context_roster_scripts.py::test_build_demo_data_recorded_meeting_is_verbatim` |
 | IT-PY-001 | integration | `company/agents/` (split from company.py) | empty inbox → friendly message, no client created, no heartbeat written. | `tests/test_it_company_dispatch.py::test_dispatch_empty_inbox` |
 | IT-PY-002 | integration | `company/agents/` (split from company.py) | PM picks a channel member → chat reply posted → @mention queued and processed in the same run (depth-limited). | `tests/test_it_company_dispatch.py::test_dispatch_pm_routes_channel_message_and_chains_mention` |
 | IT-PY-003 | integration | `company/agents/` (split from company.py) | PM picks a non-member (or garbage) → falls back to the first channel member. | `tests/test_it_company_dispatch.py::test_dispatch_pm_pick_outside_channel_falls_back_to_member` |

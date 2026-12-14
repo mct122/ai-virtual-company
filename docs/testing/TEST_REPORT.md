@@ -7,24 +7,24 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 913 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 903 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 927 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 917 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 125 | 165 | 165 | 0 |
+| Unit | Python `UT-PY` | 126 | 166 | 166 | 0 |
 | Integration | Python `IT-PY` (fake model) | 56 | 64 | 64 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 174 | 214 | 214 | 0 |
-| Integration | API routes `IT-API` (demo + local mode) | 67 | 129 | 129 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 182 | 222 | 222 | 0 |
+| Integration | API routes `IT-API` (demo + local mode) | 69 | 131 | 131 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 68 | 69 | 69 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 70 | 71 | 71 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
-| Non-functional | `NF` accessibility (incl. start page, replay mid-play) | 31 | 31 | 31 | 0 |
+| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meeting) | 32 | 32 | 32 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **913** | **913** | **0** |
+| **Total** | | | **927** | **927** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -66,7 +66,24 @@ Details: [lighthouse.md](lighthouse.md).
 | /start | 100 → **100** (100 ×5 both) | 210 → 208 ms | 0 → 0 ms | 0.0045 → 0.0045 |
 | /board-meeting | 100 → **99** (after: 99, 100, 99, 100, 99) | 757 → 837 ms | 0 → 0 ms | 0.0045 → 0.0045 |
 
-JavaScript (gzip, measured in Chrome): /start unchanged (150.3 KB first load); /board-meeting 154.4 → 170.8 KB first load (+16.4 KB, the `m` components) plus a 21 KB animation-features chunk requested once the page is idle; channel pages +16.1 KB likewise. CLS on load stays under 0.01 on /start and /board-meeting (ST-083). Channel / DM pages already had a sidebar layout shift on load before this change (about 0.01–0.05, same before and after); it is listed as an open item.
+JavaScript (gzip, measured in Chrome): /start unchanged (150.3 KB first load); /board-meeting 154.4 → 170.8 KB first load (+16.4 KB, the `m` components) plus a 21 KB animation-features chunk requested once the page is idle; channel pages +16.1 KB likewise. CLS on load stays under 0.01 on /start and /board-meeting (ST-083). Channel / DM pages already had a sidebar layout shift on load before this change (about 0.01–0.05, same before and after); fixed in round 7, below.
+
+**Layout shift on channel and DM pages (round 7).** Measured with a `PerformanceObserver` on `layout-shift` entries (sources listed per entry) in Chrome against the local `DEMO_MODE` production build, 2.5 s after load; before: one run per page, after: two runs (range). Causes: (1) the sidebar's channel and project lists arrive after hydration, so the Projects / Workspace / Team sections below them jumped down by 84 px (2 system channels + 1 project × 28 px); this shift was on every page (0.0054 on /start), and on top of the page's own content it went over 0.01; (2) the DM header grew from 32 to 56.5 px when the roster arrived and added the department line, pushing the message area down; (3) the channel header's description line appeared late (title moved 10 px on phones). Fix: fixed-height (28 px, `h-7`) placeholder rows in the sidebar until the channel list arrives (`SidebarSkeletonRow`, 2 under Channels, 1 under Projects, the default workspace), and the DM department line and channel description line are always rendered (a blank line until loaded).
+
+| Page (viewport) | CLS before | CLS after |
+|---|---:|---:|
+| /start (1280) | 0.0054 | 0 |
+| /board-meeting (1280) | 0.0054 | 0 |
+| /channels/general (1280) | 0.0064 | 0.0002 |
+| /channels/maple-bakery (1280) | 0.0108 | 0.0012 |
+| /dm/Morgan (1280) | 0.0484 | 0 – 0.0003 |
+| /channels/general (390) | 0.0016 | 0.0005 – 0.0011 |
+| /channels/maple-bakery (390) | 0.0015 | 0.0006 |
+| /dm/Morgan (390) | 0.0088 | 0.0017 |
+
+What is left (all under 0.002) is the header's right-hand group moving sideways when the member count, project avatars and settings button arrive. ST-083 now also checks /channels/maple-bakery and /dm/Morgan at 1280 px and /channels/general and /dm/Morgan at 390 px (CLS < 0.01).
+
+**A recorded real meeting in the replay (round 7).** Next to the pre-written, fictional scenarios, the board-meeting replay offers one meeting recorded from the real local-model run in `eval/local/2026-12-14T104955Z/` (prompt p1, SaaS costs; `qwen2.5:7b-instruct` via Ollama; 1,037.9 s, 6 calls, 10,355 tokens). `scripts/build_demo_data.py` copies the six outputs verbatim into `ui/demo-data/board/recorded.json`; the UI labels it "Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited", shows the real duration and that the replay is sped up. Tested by UT-PY-126, UT-UI-219…223, IT-API-115/116, ST-085/086 and NF-022 (axe, EN + JA).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
@@ -130,7 +147,6 @@ New features tested by UT-UI-120…169, IT-API-100…114, ST-060…079, NF-010�
 - Visual baselines exist for Windows only; on Linux CI the 10 visual cases are skipped until Linux baselines are committed.
 - The Vercel preview is behind Vercel authentication, so the browser suites ran against a local production build. They can run against the preview with `E2E_BASE_URL` and a `VERCEL_BYPASS_TOKEN`.
 - `/board-meeting` on mobile: LCP about 3 s because the transcript renders on the client; server rendering would fix it.
-- Channel and DM pages shift by about 0.01–0.05 (CLS) on load while the sidebar lists load (already so before the motion change); reserving the sidebar sections' height would fix it.
 - CSP keeps `'unsafe-inline'` for scripts and styles (Next.js without nonces).
 - Outside the demo, the notification manager asks for permission on page load; asking from the bell button would be better.
 

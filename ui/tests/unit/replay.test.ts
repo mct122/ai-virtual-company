@@ -40,6 +40,15 @@ describe("lib/replay — timeline", () => {
     expect(toScript({ steps: [step("COO"), step("CTO")] })).toBeNull();
   });
 
+  it("UT-UI-219 toScript: the plan is the agenda speaker's last step, so a later step (a recorded PM WBS) stays out of the replay", () => {
+    const withWbs = { steps: [...MEETING.steps, step("PM", "wbs")] };
+    const s = toScript(withWbs)!;
+    expect(s.agenda.content).toBe("agenda");
+    expect(s.final.content).toBe("final");
+    // Without a second step by the agenda's speaker the last other step is still the plan.
+    expect(toScript({ steps: [step("COO", "agenda"), step("CTO"), step("PM", "plan")] })!.final.content).toBe("plan");
+  });
+
   it("UT-UI-142 typed() reveals a share of the text by code point and clamps the share", () => {
     expect(typed("abcd", 0)).toBe("");
     expect(typed("abcd", 0.5)).toBe("ab");

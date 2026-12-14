@@ -6,6 +6,7 @@ import type { Meeting } from "@/lib/replay";
 import { BoardReplay } from "@/components/board-replay/board-replay";
 import { AskTheBoard, DEFAULT_SCENARIO, type ScenarioChip } from "@/components/board-replay/ask-the-board";
 import { FullTranscript } from "@/components/board-replay/full-transcript";
+import { RecordedNote, type Recorded } from "@/components/board-replay/recorded-note";
 
 type SampleMeeting = Meeting & { _note?: string; scenarios?: ScenarioChip[]; demo?: boolean };
 
@@ -18,7 +19,7 @@ export default function BoardMeetingPage() {
   // The scenario on screen ("" = the sample meeting), its transcript and a counter that remounts
   // the replay so picking a chip (even the same one again) plays it from the start.
   const [scenario, setScenario] = useState(DEFAULT_SCENARIO);
-  const [current, setCurrent] = useState<Meeting | null>(null);
+  const [current, setCurrent] = useState<(Meeting & { recorded?: Recorded }) | null>(null);
   const [run, setRun] = useState(0);
   const [loading, setLoading] = useState(false);
   const [scenarioFailed, setScenarioFailed] = useState(false);
@@ -67,6 +68,7 @@ export default function BoardMeetingPage() {
           <p role="alert" className="text-sm text-soft -mt-5 mb-8">{tr("この質問の回答を読み込めませんでした。もう一度お試しください。", "Couldn't load the answer to that question. Please try again.")}</p>
         )}
 
+        {current.recorded && <RecordedNote recorded={current.recorded} />}
         <BoardReplay key={`${scenario}-${run}`} meeting={current} autoplay={autoplay} />
         <FullTranscript meeting={current} />
       </div>

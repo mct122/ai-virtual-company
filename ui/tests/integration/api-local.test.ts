@@ -211,6 +211,24 @@ describe("API (local data) — board meeting scenarios", () => {
     fs.writeFileSync(J("board", "scenarios.json"), JSON.stringify({ scenarios: "nope" }));
     expect((await GET(req("/api/board-meeting?scenario=ok-1"))).status).toBe(404);
   });
+
+  it("IT-API-116 recorded meetings (board/recorded.json) follow the pre-written ones, flagged, with their own note; alone they still work", async () => {
+    const { GET } = await route("board-meeting");
+    fs.writeFileSync(J("board", "scenarios.json"), JSON.stringify({ _note: "注", _note_en: "Note", scenarios: [
+      { id: "ok-1", label: "良い", label_en: "OK", steps: [] },
+    ] }));
+    fs.writeFileSync(J("board", "recorded.json"), JSON.stringify({ _note: "記録", _note_en: "Recorded file", scenarios: [
+      { id: "rec-1", label: "実録", label_en: "Rec", _note_en: "Recorded from a real run", recorded: { model: "m" }, steps: [] },
+    ] }));
+    const list = (await json(await GET(req("/api/board-meeting")))).body.scenarios;
+    expect(list).toEqual([{ id: "ok-1", label: "良い", label_en: "OK" }, { id: "rec-1", label: "実録", label_en: "Rec", recorded: true }]);
+    const one = await json(await GET(req("/api/board-meeting?scenario=rec-1")));
+    expect(one.body).toMatchObject({ id: "rec-1", _note: "記録", _note_en: "Recorded from a real run", recorded: { model: "m" } });
+    fs.rmSync(J("board", "scenarios.json"));
+    expect((await json(await GET(req("/api/board-meeting")))).body.scenarios.map((s: { id: string }) => s.id)).toEqual(["rec-1"]);
+    expect((await GET(req("/api/board-meeting?scenario=ok-1"))).status).toBe(404);
+    fs.rmSync(J("board", "recorded.json"));
+  });
 });
 
 // ---------------------------------------------------------------- writes

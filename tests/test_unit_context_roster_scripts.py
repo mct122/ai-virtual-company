@@ -184,6 +184,41 @@ def test_build_demo_data_rebuilds_cleanly(tmp_path):
     assert Path("company/agents/roster.py") in files and (out / "inbox" / "processed" / ".gitkeep").exists()
 
 
+def test_build_demo_data_recorded_meeting_is_verbatim(tmp_path):
+    """UT-PY-126: the recorded meeting copies a real eval_local.py run's text unchanged, with its run facts."""
+    import json
+    import build_demo_data
+    run_dir = tmp_path / "eval" / "local" / "run1"
+    run_dir.mkdir(parents=True)
+    keys = ["coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs"]
+    outputs = {k: f"**{k}**\n  text that stops mid-" for k in keys}
+    (run_dir / "p0-r0-board.json").write_text(json.dumps({
+        "instruction": "Do X.", "model": "m:7b", "date": "2026-12-14T10:49:55+00:00", "latency_s": 61.4,
+        "calls": 6, "prompt_tokens": 10, "completion_tokens": 20, "outputs": outputs}), encoding="utf-8")
+    (run_dir / "summary.json").write_text(json.dumps({"max_tokens": 700}), encoding="utf-8")
+    orig_root = build_demo_data.ROOT
+    build_demo_data.ROOT = tmp_path
+    try:
+        s = build_demo_data.recorded_scenario("rec-x", run_dir / "p0-r0-board.json")
+    finally:
+        build_demo_data.ROOT = orig_root
+    assert [st["role"] for st in s["steps"]] == ["COO", "CTO", "CMO", "CFO", "COO", "PM"]
+    assert [st["content_en"] for st in s["steps"]] == [outputs[k] for k in keys]
+    assert all(st["content"] == st["content_en"] for st in s["steps"])
+    assert s["instruction_en"] == s["instruction"] == "Do X."
+    assert s["_note_en"] == "Recorded from a real run on m:7b (local, 2026-12-14) — unedited."
+    assert s["recorded"] == {
+        "model": "m:7b", "provider": "Ollama", "date": "2026-12-14",
+        "hardware": build_demo_data.RECORDED_HARDWARE[0], "hardware_en": build_demo_data.RECORDED_HARDWARE[1],
+        "latency_s": 61.4, "calls": 6, "prompt_tokens": 10, "completion_tokens": 20, "max_tokens": 700,
+        "source": "eval/local/run1/p0-r0-board.json"}
+    # The real build writes it as board/recorded.json.
+    out = tmp_path / "demo"
+    assert Path("board/recorded.json") in build_demo_data.build(out)
+    data = json.loads((out / "board" / "recorded.json").read_text(encoding="utf-8"))
+    assert [sc["id"] for sc in data["scenarios"]] == ["recorded-saas-costs"]
+
+
 # eval_board_meeting: real-call adapter with a mocked SDK, env-file loader, failure capture, CLI
 
 def test_eval_real_call_agent_with_mocked_sdk(monkeypatch):

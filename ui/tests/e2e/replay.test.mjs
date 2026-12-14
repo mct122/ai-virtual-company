@@ -1,6 +1,7 @@
-// System tests (ST-07x) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
+// System tests (ST-07x, ST-085/086) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
 // autoplay, pause, skip, restart, "Ask the board" chips, EN + JA, mobile 390 px, reduced motion,
-// and axe-core while the replay is running. All content is fictional demo data; no AI is called.
+// axe-core while the replay is running, and the one meeting recorded from a real local-model run.
+// Everything else is fictional demo data; no AI is called.
 //
 //   Local (after `DEMO_MODE=true npm run build`):  node --test tests/e2e/replay.test.mjs
 //   (also part of `npm run test:e2e` and `npm run test:system-all`)
@@ -270,4 +271,67 @@ test("ST-079 reduced motion: no auto-scroll, the page stays at the top", async (
   const y = await page.evaluate(() => [window.scrollY, ...[...document.querySelectorAll("main *")].filter(e => e.scrollTop > 0).map(e => e.scrollTop)]);
   assert.ok(y.every(v => v === 0), `scroll positions ${JSON.stringify(y)}`);
   await closeAll(page);
+});
+
+// One real, unedited meeting (qwen2.5:7b-instruct via Ollama, 2026-12-14; built into the demo data from
+// eval/local/ by scripts/build_demo_data.py) is offered next to the pre-written ones.
+const REC = '[data-scenario="recorded-saas-costs"]';
+const recordedSteps = page => page.evaluate(() =>
+  fetch("/api/board-meeting?scenario=recorded-saas-costs").then(r => r.json()).then(m => m.steps.map(s => s.content_en)));
+
+test("ST-085 the recorded meeting: labelled as a real run, real timing shown, every answer verbatim, WBS in the transcript", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  assert.match(await page.innerText(REC), /REAL RUN\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
+  assert.match(await page.innerText('[data-testid="ask-hint"]'), /REAL RUN: a meeting recorded from a real model run, unedited/);
+  assert.equal(await page.locator('[data-testid="recorded-note"]').count(), 0, "no note on the scripted sample");
+  await page.click(REC);
+  await page.waitForSelector('[data-testid="recorded-note"]');
+  assert.equal(await page.getAttribute(REC, "aria-pressed"), "true");
+  assert.ok(await page.getByText("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.").isVisible());
+  assert.equal(await page.innerText('[data-testid="recorded-timing"]'),
+    "The meeting took 17 min 18 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 10,355 tokens. The replay is sped up to 1 minute.");
+  assert.match(await page.textContent('[data-testid="ceo-card"]'), /We want to cut our monthly SaaS tool costs by 20%/);
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  const steps = await recordedSteps(page);
+  const text = sel => page.$$eval(`${sel} [data-testid="card-text"]`, els => els.map(e => e.textContent));
+  assert.deepEqual(await text('[data-testid="agenda-card"]'), [steps[0]]);
+  assert.deepEqual(await text('[data-testid="agent-card"]'), steps.slice(1, 4));
+  assert.deepEqual(await text('[data-testid="final-plan"]'), [steps[4]]);
+  assert.match(steps[4], /^### Final Execution Plan for SaaS Tool Cost Reduction/);
+  const transcript = await page.textContent('[data-testid="full-transcript"]');
+  for (const s of steps) assert.ok(transcript.includes(s), "every step, the PM's WBS included, is in the full transcript");
+  assert.match(transcript, /Daisuke Takahashi \(PM\)/);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels, original English text, no overflow", async () => {
+  const page = await newPage(browser, { lang: "ja", viewport: VIEWPORTS.mobile });
+  await openReplay(page);
+  assert.match(await page.innerText(REC), /実録\s*SaaS の費用を 20% 削る/);
+  await page.click(REC);
+  await page.waitForSelector('[data-testid="recorded-note"]');
+  assert.ok(await page.getByText("qwen2.5:7b-instruct（ローカル、2026-12-14）による実際の実行の記録です。無編集。").isVisible());
+  assert.match(await page.innerText('[data-testid="recorded-note"]'), /17 分 18 秒.*1 分に早送り[\s\S]*英語の原文/);
+  await page.getByRole("button", { name: "最後へ飛ばす" }).click();
+  const steps = await recordedSteps(page);
+  assert.equal(await page.textContent('[data-testid="final-plan"] [data-testid="card-text"]'), steps[4]);
+  const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]')]
+    .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`));
+  assert.deepEqual(overflow, []);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("NF-022 axe: the recorded meeting, finished, in EN and JA: no serious/critical violations", async () => {
+  for (const lang of ["en", "ja"]) {
+    const page = await newPage(browser, { lang });
+    await openReplay(page);
+    await page.click(REC);
+    await page.waitForSelector('[data-testid="recorded-note"]');
+    await page.locator('[data-testid="replay-end"]').click();
+    assert.deepEqual(await axe(page), [], lang);
+    await closeAll(page);
+  }
 });
