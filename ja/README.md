@@ -1,7 +1,7 @@
 # ja/ — 日本語版の社内ルール（オリジナル）
 
 このフォルダには、英語化する前の **日本語のオリジナル文書** をそのまま保存しています。
-リポジトリ本体（`CLAUDE.md`、`company/**`、`docs/`、`projects/_template/` など）は英語がデフォルトになりました。
+リポジトリ本体（`company/CLAUDE.md`、`company/**`、`docs/`、`projects/_template/` など）は英語がデフォルトになりました。
 日本語で運用したい場合は、ここにあるファイルを使ってください。
 
 ## 構成
@@ -10,7 +10,7 @@
 
 | 日本語版 | 英語版（本体） |
 |---|---|
-| `ja/CLAUDE.md` | `CLAUDE.md`（会社全体ルール） |
+| `ja/company/CLAUDE.md` | `company/CLAUDE.md`（会社全体ルール） |
 | `ja/company/ESCALATION_FLOW.md` | `company/ESCALATION_FLOW.md` |
 | `ja/company/<部署>/CLAUDE.md` / `SKILL.md` / `README.md` | `company/<部署>/...`（各部署のルール・スキル） |
 | `ja/docs/development_workflow.md` | `docs/development_workflow.md` |
@@ -18,7 +18,7 @@
 | `ja/projects/README.md`, `ja/projects/_template/**` | `projects/README.md`, `projects/_template/**` |
 
 部署フォルダ（`company/<部署>/`）の中にはコピーを置いていません。
-エージェントはそのフォルダを作業ディレクトリにして動き、Claude Code は作業ツリー上の `CLAUDE.md` を読み込むため、
+Claude Code は作業フォルダとその親フォルダの `CLAUDE.md` を読み込むため、
 同じフォルダに日英2つのルールがあると両方が読み込まれてしまうからです。
 
 ## 使い方
@@ -36,12 +36,11 @@ $env:COMPANY_LANG = "ja"
 
 ### 2. ルール文書も日本語にする
 
-`COMPANY_LANG` はペルソナだけを切り替えます。`CLAUDE.md` などのルール文書は自動では切り替わりません。
+`COMPANY_LANG` はペルソナだけを切り替えます。`company/CLAUDE.md` などのルール文書は自動では切り替わりません。
 日本語のルールで動かしたい場合は、`ja/` の中身を本体に上書きコピーしてください。
 
 ```bash
 # リポジトリのルートで実行（英語版は上書きされます。git で戻せます）
-cp ja/CLAUDE.md CLAUDE.md
 cp -r ja/company/. company/
 cp -r ja/docs/. docs/
 cp -r ja/projects/. projects/
@@ -50,7 +49,6 @@ cp -r ja/projects/. projects/
 PowerShell の場合:
 
 ```powershell
-Copy-Item ja\CLAUDE.md . -Force
 Copy-Item ja\company\* company\ -Recurse -Force
 Copy-Item ja\docs\* docs\ -Recurse -Force
 Copy-Item ja\projects\* projects\ -Recurse -Force
@@ -58,7 +56,7 @@ Copy-Item ja\projects\* projects\ -Recurse -Force
 
 （`ja/README.md` はこの説明書なので、コピーしないでください。）
 
-英語版に戻すときは `git checkout -- CLAUDE.md company docs projects` を実行します。
+英語版に戻すときは `git checkout -- company docs projects` を実行します。
 
 ## 注意
 
