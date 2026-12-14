@@ -10,7 +10,7 @@ export function isDemoMode(): boolean {
 }
 
 export const DEMO_NOTICE =
-  "Demo mode: data is read-only and AI agents are not called. / デモモードのため、書き込みとAIエージェントの実行は無効です。";
+  "Demo mode: data is read-only and AI agents are not called. / デモモードのため、書き込みとAIエージェントの実行は無効です。"; // i18n-ignore: API message, already bilingual
 
 /** Return a 403 response for write/agent actions in demo mode, otherwise null. */
 export function demoGuard(): NextResponse | null {

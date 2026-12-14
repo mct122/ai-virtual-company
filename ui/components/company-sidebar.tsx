@@ -2,6 +2,8 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useLang } from "@/lib/i18n";
 
 function NotificationBell() {
   const [permission, setPermission] = useState<NotificationPermission>("default");
@@ -469,6 +471,9 @@ export function CompanySidebar() {
               <h1 className="text-white font-bold text-sm leading-none">Company Chat</h1>
               <p className="text-[#5d6270] text-xs mt-0.5">AI Virtual Company</p>
             </div>
+          </div>
+          <div className="mt-3">
+            <LanguageToggle />
           </div>
         </div>
 
