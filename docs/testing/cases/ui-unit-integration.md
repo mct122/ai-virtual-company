@@ -91,9 +91,9 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-035 | Unit | LanguageToggle | two toggles on the page stay in sync | ui/tests/unit/language-toggle.test.tsx |
 | UT-UI-036 | Unit | LanguageToggle | uses type=button so it never submits a surrounding form | ui/tests/unit/language-toggle.test.tsx |
 | UT-UI-039 | Unit | DemoWriteNotice | renders nothing and leaves fetch alone when demo mode is off | ui/tests/unit/demo-banner.test.tsx |
-| UT-UI-040 | Unit | DemoBanner | renders nothing when demo mode is off | ui/tests/unit/demo-banner.test.tsx |
-| UT-UI-041 | Unit | DemoBanner | shows the DEMO badge and English text by default | ui/tests/unit/demo-banner.test.tsx |
-| UT-UI-042 | Unit | DemoBanner | switches to Japanese text with the language | ui/tests/unit/demo-banner.test.tsx |
+| UT-UI-040 | Unit | DemoBadge | renders nothing when demo mode is off | ui/tests/unit/demo-banner.test.tsx |
+| UT-UI-041 | Unit | DemoBadge | shows a small "Demo" badge; the details ("read-only, fictional data, no AI calls") are its tooltip and screen-reader text | ui/tests/unit/demo-banner.test.tsx |
+| UT-UI-042 | Unit | DemoBadge | switches to Japanese with the language | ui/tests/unit/demo-banner.test.tsx |
 | UT-UI-043 | Unit | DemoWriteNotice | shows a toast when a non-GET request is refused with { demo: true } and hides it after 6 s | ui/tests/unit/demo-banner.test.tsx |
 | UT-UI-044 | Unit | DemoWriteNotice | ignores GETs, other 403s and non-JSON bodies; can be dismissed; restores fetch on unmount | ui/tests/unit/demo-banner.test.tsx |
 | UT-UI-045 | Unit | initials | uses the first two letters of a single name | ui/tests/unit/avatar.test.tsx |
@@ -230,7 +230,7 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-218 | Unit | DmPage | the header keeps its department line (blank) while the roster loads, so it does not grow later | ui/tests/unit/dm-page.test.tsx |
 | UT-UI-219 | Unit | lib/replay — timeline | toScript: the plan is the agenda speaker's last step, so a later step (a recorded PM WBS) stays out of the replay | ui/tests/unit/replay.test.ts |
 | UT-UI-220 | Unit | demo-data/board/recorded.json | each recorded meeting is the real run's text verbatim (compared with eval/local/…/p1-r0-board.json), with the run's own numbers, token cap, bilingual cap note and the replay shape [2 variants] | ui/tests/unit/board-scenarios.test.ts |
-| UT-UI-221 | Unit | AskTheBoard | a recorded scenario's chip is marked REAL RUN and the hint says what the recordings are (EN + JA) | ui/tests/unit/ask-the-board.test.tsx |
+| UT-UI-221 | Unit | AskTheBoard | a recorded scenario's chip is marked "Real run" and the hint says what the recordings are (EN + JA) | ui/tests/unit/ask-the-board.test.tsx |
 | UT-UI-222 | Unit | RecordedNote | states the real duration (replay sped up), calls, tokens, the token cap and links the raw output | ui/tests/unit/recorded-note.test.tsx |
 | UT-UI-223 | Unit | RecordedNote | Japanese; without hardware, cap or source those parts are left out | ui/tests/unit/recorded-note.test.tsx |
 | UT-UI-224 | Unit | lib/route-suggest | every shared example in tests/fixtures/routing_cases.json gets the route, functions and signals the Python rules give it | ui/tests/unit/route-suggest.test.ts |
@@ -240,11 +240,14 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-228 | Unit | RouteHint | single answer; three functions read 'a, b and c'; Japanese labels; empty and long instructions | ui/tests/unit/route-hint.test.tsx |
 | UT-UI-229 | Unit | demo-data/board/recorded.json | the main recording is the 1,500-token run (21 min 32 s, 13,094 tokens); the 700-token one says some answers are cut off | ui/tests/unit/board-scenarios.test.ts |
 | UT-UI-230 | Unit | RecordedNote | a recording's own cap note (EN / JA) replaces the generic 'capped' sentence | ui/tests/unit/recorded-note.test.tsx |
-| UT-UI-231 | Unit | StaffRun | the recorded Finance staff run: REAL RUN label, "qwen2.5:7b-instruct (Ollama, local) — not Claude", real timing and tokens, the model reply verbatim, the code's table (over / within / exactly at budget, -¥ differences), reconciliation line, Markdown report, link to the raw JSON | ui/tests/unit/staff-run.test.tsx |
+| UT-UI-231 | Unit | StaffRun | the recorded Finance staff run: "Real run" label, "qwen2.5:7b-instruct (Ollama, local, not Claude)", real timing and tokens, the model reply verbatim, the code's table (over / within / exactly at budget, -¥ differences), reconciliation line, Markdown report, link to the raw JSON | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-232 | Unit | StaffRun | Japanese labels around the verbatim reply; several attempts are numbered; without hardware or source those parts are left out | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-233 | Unit | StaffRun | renders nothing when the recording is missing (404) or malformed; yen() formats like the code's report | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-234 | Unit | StaffRun · ReviewFlags | "Needs review (flagged by code)" lists near-budget categories (±5%, the rule stated), uncategorized items and low-confidence labels in English | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-235 | Unit | StaffRun · ReviewFlags | Japanese "要確認" box with nothing flagged and the note that an older recording has no confidence marks; without review data no box is shown | ui/tests/unit/staff-run.test.tsx |
+| UT-UI-236 | Unit | BoardMeetingView | The sample meeting passed from the server renders at once (heading, note, Ask the board, route hint, idle replay, full transcript) without fetching /api/board-meeting | ui/tests/unit/board-meeting-view.test.tsx |
+| UT-UI-237 | Unit | BoardMeetingView | Picking a scenario fetches and shows it; a failed fetch shows an alert; the sample chip returns to the server-provided meeting without a fetch | ui/tests/unit/board-meeting-view.test.tsx |
+| UT-UI-238 | Unit | BoardMeetingView | No sample from the server shows the reload message; `?autoplay=1` (initialAutoplay) starts the replay playing | ui/tests/unit/board-meeting-view.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |

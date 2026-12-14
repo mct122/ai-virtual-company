@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1013%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1016%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -143,6 +143,15 @@ All of these are runtime data and are git-ignored (`.gitignore`), except the rep
 
 Screenshots were taken in **demo mode** (fictional data, no API key, no Python process).
 
+### Design
+
+Black with one neon-lime accent, kept calm and readable:
+
+- **Type:** [Outfit](https://fonts.google.com/specimen/Outfit) for all Latin text, self-hosted through `next/font` (one 31 KiB file, no request to Google at runtime). Japanese uses the system's Japanese font (Hiragino, Yu Gothic, Noto Sans CJK): a Japanese web font would cost 390–670 KiB per page. There is no monospace UI font: numbers that must line up (clock, tables, counts) use `font-variant-numeric: tabular-nums`, and only verbatim model output and code blocks use the system monospace.
+- **Shape:** cards have a 22 px radius and a faint top-lit gradient; buttons, chips and badges are fully rounded; inputs use 14 px; the sidebar is lifted slightly (`#0b0b0d`) from the black page.
+- **Words:** labels are in sentence case (no all-caps, no letter-spaced mono labels). The demo is marked by one small **Demo** badge (sidebar, or the top bar on a phone) instead of a banner on every page; the start page says once that the data is fictional and read-only. Honest labels stay, short: "Real run" chips for recorded model runs, "qwen2.5:7b-instruct (Ollama, local, not Claude)" on the staff run.
+- **Checks:** text contrast meets WCAG AA (`npm run test:a11y`, axe 0 serious/critical in EN and JA), and every transition ends within 300 ms and is skipped with reduced motion.
+
 The replay moves a little: each executive shows a thinking state (pulsing dots, shimmering lines) before their answer fades in, and the three answers are handed to the COO before the merged plan arrives. New chat messages slide in. Every transition ends within 300 ms; with "reduce motion" turned on in the OS, the finished state is shown at once.
 
 ## Quick start
@@ -247,7 +256,7 @@ Why there are two runs: the first run used the default cap of 700 tokens per cal
 | Single answer | 6.67 | 2.00 | 150 s | 778 |
 | Board meeting | 8.00 | 1.33 | 1,146 s | 10,773 |
 
-**Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
+**Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **Real run · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
 
 ### One staff department on the local model
 
@@ -284,7 +293,7 @@ The script now runs the expense check described under "The model judges, code ca
 
 After the change the report shows all three overruns (Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000), because the sums are no longer the model's job. With one run each this shows the design removes the arithmetic and omission errors on this task; it does not measure how often the model picks a wrong category, which would now show up as a wrong total or an uncategorized line, never as a silently missing expense.
 
-**See it in the demo:** the after run is shown under the board-meeting replay, [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting), section **Staff task · Finance expense check · REAL RUN**: the model's reply verbatim (the JSON with one category per expense), the table and report computed by code, and the timing (98.8 s, 1 call, 2,946 tokens). It is labelled as qwen2.5:7b-instruct running locally, not Claude. `scripts/build_demo_data.py` copies it from the recording into `ui/demo-data/board/staff-runs.json`; it sits below the replay, so the screens above it are unchanged.
+**See it in the demo:** the after run is shown under the board-meeting replay, [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting), section **Real run · Staff task · finance expense check**: the model's reply verbatim (the JSON with one category per expense), the table and report computed by code, and the timing (98.8 s, 1 call, 2,946 tokens). It is labelled as qwen2.5:7b-instruct running locally, not Claude. `scripts/build_demo_data.py` copies it from the recording into `ui/demo-data/board/staff-runs.json`; it sits below the replay, so the screens above it are unchanged.
 
 #### Measured on 8 expense sets (round 11)
 
@@ -436,7 +445,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 1013 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 1003 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 1016 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 1006 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -460,18 +469,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-1013 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+1016 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
 | Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry, refunds, needs-review flags incl. the exact 5% edge and the optional confidence field), Finance evaluation and holdout sets and scoring | pytest | 500 |
-| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 370 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 373 |
 | Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (76); visual regression (10); accessibility with axe, EN + JA (34); security headers, CSP, no secrets in the bundle (8) | Playwright | 128 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (9) | node:test | 15 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 1003 of the 1013 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 1006 of the 1016 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

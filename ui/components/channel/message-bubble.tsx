@@ -30,9 +30,9 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
           <span className="font-sans font-semibold text-fg text-sm">{isCeo ? "CEO" : msg.author}</span>
-          {msg.department && <span className="font-mono text-[11px] text-dim uppercase tracking-wide">{dept(msg.department)}</span>}
-          <span className="font-mono text-[11px] text-dim">{formatTime(msg.createdAt, locale)}</span>
-          {msg.editedAt && <span className="font-mono text-[11px] text-dim italic">{tr("（編集済み）", "(edited)")}</span>}
+          {msg.department && <span className="tabular-nums text-xs text-dim">{dept(msg.department)}</span>}
+          <span className="tabular-nums text-xs text-dim">{formatTime(msg.createdAt, locale)}</span>
+          {msg.editedAt && <span className="tabular-nums text-xs text-dim italic">{tr("（編集済み）", "(edited)")}</span>}
           {isPinned && <Pin className="w-3 h-3 text-neon self-center" aria-hidden="true" />}
           {isBookmarked && <Star className="w-3 h-3 text-neon fill-neon self-center" aria-hidden="true" />}
         </div>
@@ -49,13 +49,13 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
       {hovered && (
         <div className="absolute top-1.5 right-2">
           <button onClick={() => setMenuOpen(p => !p)} aria-label={tr("メッセージの操作", "Message actions")}
-            className={`w-7 h-7 flex items-center justify-center rounded-lg border transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${
+            className={`w-7 h-7 flex items-center justify-center rounded-full border transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${
               menuOpen ? "bg-neon/10 border-neon text-neon" : "bg-panel border-line text-dim hover:text-neon hover:border-neon"
             }`}>
             <Ellipsis className="w-4 h-4" aria-hidden="true" />
           </button>
           {menuOpen && (
-            <div className="absolute top-8 right-0 bg-panel border border-line rounded-[14px] shadow-2xl shadow-black/60 z-40 min-w-[180px] py-1.5">
+            <div className="absolute top-8 right-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/60 z-40 min-w-[180px] py-1.5">
               <button onClick={() => { onPin(msg.id, isPinned); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon transition-colors flex items-center gap-2.5">
                 {isPinned ? <PinOff className="w-4 h-4" aria-hidden="true" /> : <Pin className="w-4 h-4" aria-hidden="true" />}

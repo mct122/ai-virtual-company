@@ -51,19 +51,19 @@ export function WorkspacePanel({ projectName }: { projectName: string }) {
       <p className="text-dim text-sm mb-5">{tr("ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。", "Register a local project folder so agents can see its file list.")}</p>
 
       {current ? (
-        <div className="bg-panel border border-neon rounded-[14px] p-4 mb-4">
+        <div className="bg-panel border border-neon rounded-[22px] p-4 mb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="label-mono text-[11px] text-dim mb-1">{tr("登録済みパス", "Registered path")}</p>
-              <p className="text-neon text-sm font-mono break-all">{current}</p>
+              <p className="text-xs text-dim mb-1">{tr("登録済みパス", "Registered path")}</p>
+              <p className="text-neon text-sm tabular-nums break-all">{current}</p>
             </div>
-            <button onClick={remove} className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim hover:text-red-400 flex-shrink-0 mt-1 transition-colors">
+            <button onClick={remove} className="tabular-nums text-xs text-dim hover:text-red-400 flex-shrink-0 mt-1 transition-colors">
               {tr("解除", "Remove")}
             </button>
           </div>
         </div>
       ) : (
-        <p className="label-mono text-xs text-dim mb-4">{tr("未登録", "Not registered")}</p>
+        <p className="text-xs text-dim mb-4">{tr("未登録", "Not registered")}</p>
       )}
 
       <div className="flex gap-2">
@@ -73,12 +73,12 @@ export function WorkspacePanel({ projectName }: { projectName: string }) {
           onKeyDown={e => e.key === "Enter" && save()}
           placeholder="/path/to/your/project"
           aria-label={tr("ワークスペースのパス", "Workspace path")}
-          className="flex-1 bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon font-mono transition-colors"
+          className="flex-1 bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon tabular-nums transition-colors"
         />
         <button
           onClick={save}
           disabled={saving || !input.trim()}
-          className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0"
+          className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-full text-sm font-semibold transition-colors flex-shrink-0"
         >
           {saving ? "…" : current ? tr("更新", "Update") : tr("登録", "Register")}
         </button>

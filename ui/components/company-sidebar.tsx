@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { AlertCircle, Folder, Hash, Inbox, LayoutGrid, MessagesSquare, Play, Presentation, Users } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
+import { DemoBadge } from "@/components/demo-banner";
 import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
 import { apiError } from "@/components/api-error";
@@ -20,11 +22,15 @@ const SKELETON_ROWS = { channels: 2, projects: 1 };
 const skeletonRows = (n: number, key: string) =>
   Array.from({ length: n }, (_, i) => <SidebarSkeletonRow key={`${key}-${i}`} />);
 
-const CH_ICON: Record<string, string> = {
-  general: "#", escalation: "!", project: "/", custom: "#",
+const ICON = "w-4 h-4";
+const CH_ICON: Record<string, React.ReactNode> = {
+  general: <Hash className={ICON} aria-hidden="true" />,
+  escalation: <AlertCircle className={ICON} aria-hidden="true" />,
+  project: <Folder className={ICON} aria-hidden="true" />,
+  custom: <Hash className={ICON} aria-hidden="true" />,
 };
 
-export function CompanySidebar() {
+export function CompanySidebar({ demo = false }: { demo?: boolean }) {
   const { tr, pick } = useLang();
   const router = useRouter();
   const pathname = usePathname();
@@ -95,13 +101,14 @@ export function CompanySidebar() {
       <div className="md:hidden flex items-center gap-3 px-3 h-12 border-b border-line bg-rail flex-shrink-0">
         <button ref={navToggleRef} type="button" onClick={() => setNavOpen(true)} data-testid="nav-toggle"
           aria-label={tr("メニューを開く", "Open menu")} aria-expanded={navOpen} aria-controls="app-sidebar"
-          className="w-9 h-9 flex items-center justify-center rounded-lg border border-line text-soft hover:text-neon hover:border-neon transition-colors">
+          className="w-9 h-9 flex items-center justify-center rounded-full border border-line text-soft hover:text-neon hover:border-neon transition-colors">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <div className="w-7 h-7 rounded-md bg-neon flex items-center justify-center font-mono text-[10px] font-bold text-ink">VC</div>
-        <p className="text-fg font-sans font-bold text-sm tracking-tight">AI Virtual Company</p>
+        <div className="w-7 h-7 rounded-[9px] bg-neon flex items-center justify-center text-xs font-bold text-ink">VC</div>
+        <p className="text-fg font-semibold text-sm">AI Virtual Company</p>
+        <DemoBadge enabled={demo} className="ml-auto" />
       </div>
 
       {/* Backdrop for the mobile drawer */}
@@ -116,35 +123,36 @@ export function CompanySidebar() {
         {/* Header */}
         <div className="px-4 py-4 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-neon flex items-center justify-center font-mono text-xs font-bold text-ink shadow-[0_0_16px_rgba(198,255,0,0.35)]">VC</div>
+            <div className="w-9 h-9 rounded-[11px] bg-neon flex items-center justify-center text-sm font-bold text-ink shadow-[0_0_16px_rgba(198,255,0,0.3)]">VC</div>
             <div className="min-w-0 flex-1">
-              <p className="text-fg font-sans font-bold text-sm leading-none tracking-tight">AI Virtual Company</p>
-              <p className="font-mono text-dim text-[10px] mt-1 uppercase tracking-wider">{tr("AIエージェントの会社", "Run by AI agents")}</p>
+              <p className="text-fg font-semibold text-sm leading-none truncate">AI Virtual Company</p>
+              <p className="text-dim text-xs mt-1">{tr("AIエージェントの会社", "Run by AI agents")}</p>
             </div>
             <button ref={navCloseRef} type="button" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }}
               aria-label={tr("メニューを閉じる", "Close menu")} data-testid="nav-close"
-              className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-neon hover:bg-hover font-mono text-lg leading-none transition-colors">×</button>
+              className="md:hidden w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon hover:bg-hover text-lg leading-none transition-colors">×</button>
           </div>
-          <div className="mt-3">
+          <div className="mt-3 flex items-center justify-between gap-2">
             <LanguageToggle />
+            <DemoBadge enabled={demo} className="max-md:hidden" />
           </div>
         </div>
 
         {/* Nav */}
         <nav aria-label={tr("チャンネルとダイレクトメッセージ", "Channels and direct messages")} className="flex-1 overflow-auto py-2">
           {/* Entry point for first-time visitors */}
-          {navLink({ href: "/start", icon: "▶", label: tr("ここから始める", "Start here") })}
+          {navLink({ href: "/start", icon: <Play className={ICON} aria-hidden="true" />, label: tr("ここから始める", "Start here") })}
           {/* System channels */}
-          {sectionLabel("Channels", "channels", <AddButton label={tr("チャンネルを作成", "Create channel")} onClick={() => setShowCreate(true)} />)}
+          {sectionLabel(tr("チャンネル", "Channels"), "channels", <AddButton label={tr("チャンネルを作成", "Create channel")} onClick={() => setShowCreate(true)} />)}
           {!collapsed["channels"] && !channelsLoaded && skeletonRows(SKELETON_ROWS.channels, "ch")}
           {!collapsed["channels"] && systemChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON[ch.type], label: ch.name,
             danger: ch.type === "escalation", unread: isChannelUnread(ch, pathname),
           }))}
-          {!collapsed["channels"] && navLink({ href: "/board-meeting", icon: "◆", label: "board-meeting" })}
+          {!collapsed["channels"] && navLink({ href: "/board-meeting", icon: <Presentation className={ICON} aria-hidden="true" />, label: "board-meeting" })}
 
           {/* Project channels - newest first */}
-          {sectionLabel("Projects", "projects", <AddButton label={tr("プロジェクトを作成", "Create project")} onClick={() => setShowCreateProject(true)} />)}
+          {sectionLabel(tr("プロジェクト", "Projects"), "projects", <AddButton label={tr("プロジェクトを作成", "Create project")} onClick={() => setShowCreateProject(true)} />)}
           {!collapsed["projects"] && !channelsLoaded && skeletonRows(SKELETON_ROWS.projects, "pr")}
           {!collapsed["projects"] && projectChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON.project, label: pick(ch, "name"), unread: isChannelUnread(ch, pathname), deletable: ch.id,
@@ -153,21 +161,21 @@ export function CompanySidebar() {
           {/* Custom channels - newest first */}
           {customChannels.length > 0 && (
             <>
-              {sectionLabel("Custom", "custom")}
+              {sectionLabel(tr("カスタム", "Custom"), "custom")}
               {!collapsed["custom"] && customChannels.map(ch => navLink({
-                href: `/channels/${ch.id}`, icon: "#", label: ch.name, unread: isChannelUnread(ch, pathname), deletable: ch.id,
+                href: `/channels/${ch.id}`, icon: CH_ICON.custom, label: ch.name, unread: isChannelUnread(ch, pathname), deletable: ch.id,
               }))}
             </>
           )}
 
           {/* Company pages (otherwise only reachable by typing the URL) */}
-          {sectionLabel("Workspace", "workspace")}
+          {sectionLabel(tr("ワークスペース", "Workspace"), "workspace")}
           {!collapsed["workspace"] && [
-            { href: "/roster", icon: "@", label: tr("社員名簿", "Roster") },
-            { href: "/projects", icon: "/", label: tr("プロジェクト", "Projects") },
-            { href: "/escalations", icon: "!", label: tr("エスカレーション", "Escalations") },
-            { href: "/inbox", icon: ">", label: tr("受信箱", "Inbox") },
-            { href: "/chat", icon: "#", label: tr("チャット", "Chat") },
+            { href: "/roster", icon: <Users className={ICON} aria-hidden="true" />, label: tr("社員名簿", "Roster") },
+            { href: "/projects", icon: <LayoutGrid className={ICON} aria-hidden="true" />, label: tr("プロジェクト", "Projects") },
+            { href: "/escalations", icon: CH_ICON.escalation, label: tr("エスカレーション", "Escalations") },
+            { href: "/inbox", icon: <Inbox className={ICON} aria-hidden="true" />, label: tr("受信箱", "Inbox") },
+            { href: "/chat", icon: <MessagesSquare className={ICON} aria-hidden="true" />, label: tr("チャット", "Chat") },
           ].map(item => navLink(item))}
 
           {/* Team (DMs) with status lights - newest first */}
@@ -183,8 +191,8 @@ export function CompanySidebar() {
         <div className="px-4 py-3 border-t border-line flex items-center gap-2">
           <Avatar name="CEO" size="sm" highlight />
           <div className="flex-1 min-w-0">
-            <p className="font-mono text-fg text-xs font-bold leading-tight">CEO</p>
-            <p className="label-mono text-dim text-[10px] leading-tight mt-0.5">CEO</p>
+            <p className="text-fg text-sm font-semibold leading-tight">CEO</p>
+            <p className="text-dim text-xs leading-tight mt-0.5">{tr("あなた", "You")}</p>
           </div>
           <NotificationBell />
         </div>

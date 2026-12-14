@@ -95,9 +95,9 @@ export function DmComposer({ employee, displayName, onSent }: {
           {pendingFiles.map(pf => (
             <div key={pf.id} className="relative group flex-shrink-0">
               {pf.preview ? (
-                <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-[10px] border border-line" />
+                <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-[14px] border border-line" />
               ) : (
-                <div className="flex items-center gap-1.5 bg-panel border border-line rounded-[10px] px-2.5 py-2 max-w-[160px]">
+                <div className="flex items-center gap-1.5 bg-panel border border-line rounded-[14px] px-2.5 py-2 max-w-[160px]">
                   <FileIcon type={pf.file.type} className="w-3.5 h-3.5" />
                   <span className="text-soft text-xs truncate">{pf.file.name}</span>
                 </div>
@@ -128,7 +128,7 @@ export function DmComposer({ employee, displayName, onSent }: {
           onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
         />
         <button onClick={send} disabled={busy || (!input.trim() && pendingFiles.length === 0)} data-testid="send-button"
-          className="flex-shrink-0 bg-neon hover:bg-neon-hover disabled:opacity-30 text-ink px-4 py-1.5 rounded-[10px] text-sm font-semibold transition-colors">
+          className="flex-shrink-0 bg-neon hover:bg-neon-hover disabled:opacity-30 text-ink px-4 py-1.5 rounded-full text-sm font-semibold transition-colors">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : tr("送信", "Send")}
         </button>
       </div>
@@ -137,8 +137,8 @@ export function DmComposer({ employee, displayName, onSent }: {
         accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.tsx,.js,.jsx"
         onChange={e => e.target.files && addFiles(e.target.files)} />
 
-      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[10px] px-3 py-2 mt-2">{uploadError}</p>}
-      {sending && <p className="label-mono text-[11px] text-dim mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
+      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
+      {sending && <p className="text-xs text-dim mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
     </div>
   );
 }

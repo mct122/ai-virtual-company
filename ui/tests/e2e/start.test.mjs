@@ -45,7 +45,7 @@ describe("ST-06x Start here page", () => {
     assert.equal(await page.locator('#app-sidebar a[aria-current="page"]').getAttribute("href"), "/start");
     // "Start here" is the first link of the sidebar navigation.
     assert.equal(await page.locator("#app-sidebar nav a").first().getAttribute("href"), "/start");
-    assert.match(await page.getByTestId("start-demo-note").innerText(), /Read-only replay with fictional data\. No API key needed/);
+    assert.equal(await page.getByTestId("start-demo-note").innerText(), "Fictional data · read-only · no API key needed");
     await page.waitForTimeout(5500); // one sidebar polling round
     assert.deepEqual(page.problems(), []);
     await closeAll(page);
@@ -117,7 +117,7 @@ describe("ST-06x Start here page", () => {
     const stat = id => page.getByTestId(id).locator("dd").innerText();
     assert.equal(await stat("stat-agents"), String(roster.length));
     assert.equal(await stat("stat-departments"), String(depts));
-    assert.equal(await stat("stat-tests"), "1013");
+    assert.equal(await stat("stat-tests"), "1016");
     assert.equal(await stat("stat-coverage"), "98.9%");
     await closeAll(page);
   });
@@ -152,7 +152,7 @@ describe("ST-06x Start here page", () => {
     const statuses = await (await appFetch("/api/agent-status")).json();
     assert.equal(Object.keys(statuses).length, roster.length);
     const heading = page.locator("#app-sidebar button", { hasText: /Team · \d+ agents/ });
-    assert.match(await heading.innerText(), new RegExp(`TEAM · ${roster.length} AGENTS$`));
+    assert.match(await heading.innerText(), new RegExp(`Team · ${roster.length} agents$`));
     assert.deepEqual(await page.getByTestId("status-legend").locator("li").allInnerTexts(), ["Working", "Needs you", "Idle"]);
     const label = { working: "Working", needs_you: "Needs you", idle: "Idle" };
     for (const a of roster) {

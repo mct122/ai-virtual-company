@@ -11,10 +11,10 @@ describe("RouteHint", () => {
     render(<RouteHint instruction="Next month we want to start selling a reservation-site package for small local shops. Please decide on a plan." />);
     const hint = screen.getByRole("complementary", { name: "Suggested route" });
     expect(hint).toHaveAttribute("data-route", "board");
-    expect(hint).toHaveTextContent("SUGGESTED ROUTE · RULE-BASED");
+    expect(hint).toHaveTextContent("Suggested route Rule-based");
     expect(screen.getByTestId("route-hint-text")).toHaveTextContent(
       "Suggested: board meeting — mentions engineering and marketing / sales; client (shops); launch (start selling).");
-    expect(hint).toHaveTextContent(/No AI call, and the meeting you picked plays either way/);
+    expect(hint).toHaveTextContent(/no AI call\. Your pick plays either way/);
   });
 
   it("UT-UI-228 suggests a single answer; three functions read 'a, b and c'; Japanese labels", () => {
@@ -26,7 +26,7 @@ describe("RouteHint", () => {
     act(() => setLang("ja"));
     rerender(<RouteHint instruction="来月から小さなお店向けに予約サイトのパッケージを販売したい。" />);
     expect(screen.getByTestId("route-hint-text")).toHaveTextContent("おすすめ: 取締役会議 — 関わる部門: 開発、マーケ・営業。顧客（店）。");
-    expect(screen.getByRole("complementary", { name: "進め方の提案" })).toHaveTextContent(/AI は使わず/);
+    expect(screen.getByRole("complementary", { name: "進め方の提案" })).toHaveTextContent(/AI は不使用/);
     rerender(<RouteHint instruction="" />);
     expect(screen.getByTestId("route-hint-text")).toHaveTextContent("おすすめ: 1 回の回答 — 指示が空です。");
     rerender(<RouteHint instruction={"要約して".repeat(50)} />);

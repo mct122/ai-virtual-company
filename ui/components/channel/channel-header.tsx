@@ -13,7 +13,7 @@ export function ChannelGlyph({ channel, className }: { channel: Channel | null; 
 }
 
 const iconBtn = (active: boolean) =>
-  `relative w-8 h-8 flex items-center justify-center rounded-lg border transition-colors ${
+  `relative w-8 h-8 flex items-center justify-center rounded-full border transition-colors ${
     active ? "bg-neon/10 text-neon border-neon" : "text-dim border-transparent hover:text-neon hover:bg-raised"
   }`;
 
@@ -27,11 +27,11 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
 
   return (
     <div className="flex-shrink-0 h-16 px-4 md:px-6 border-b border-line flex items-center gap-3">
-      <span className="w-9 h-9 shrink-0 rounded-[10px] border border-line bg-panel flex items-center justify-center text-neon">
+      <span className="w-9 h-9 shrink-0 rounded-[14px] border border-line bg-panel flex items-center justify-center text-neon">
         <ChannelGlyph channel={channel} className="w-4 h-4" />
       </span>
       <div className="min-w-0">
-        <h1 className="font-sans font-bold tracking-tight text-fg text-xl leading-none truncate">{channel?.name ?? id}</h1>
+        <h1 className="font-semibold text-fg text-xl leading-none truncate">{channel?.name ?? id}</h1>
         {/* The description line is always there (blank while loading or when there is none), so the
             title does not move when the channel arrives (layout shift). */}
         <p data-testid="channel-description" className="text-dim text-xs mt-1 truncate max-w-md min-h-4">{channel?.description ? pick(channel, "description") : "\u00a0"}</p>
@@ -49,7 +49,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
             })}
           </div>
         )}
-        <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wide text-dim mr-2">{memberCount}</span>
+        <span className="hidden sm:inline tabular-nums text-xs text-dim mr-2">{memberCount}</span>
 
         {/* Members button (project channels only) */}
         {channel?.type === "project" && (
@@ -60,7 +60,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
             className={iconBtn(membersOpen)}>
             <Users className="w-4 h-4" aria-hidden="true" />
             {channel.projectMembers && channel.projectMembers.length > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-neon rounded-full font-mono text-[9px] text-ink font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-neon rounded-full tabular-nums text-[9px] text-ink font-bold flex items-center justify-center">
                 {channel.projectMembers.length}
               </span>
             )}
@@ -75,7 +75,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
           className={iconBtn(pinsOpen)}>
           <Pin className="w-4 h-4" aria-hidden="true" />
           {pinnedCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-neon rounded-full font-mono text-[9px] text-ink font-bold flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-neon rounded-full tabular-nums text-[9px] text-ink font-bold flex items-center justify-center">
               {pinnedCount}
             </span>
           )}
@@ -109,7 +109,7 @@ export function ChannelSearchBar({ inputRef, query, resultCount, onChange, onClo
   const { tr } = useLang();
   return (
     <div className="flex-shrink-0 px-6 py-2.5 border-b border-line">
-      <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-1.5">
+      <div className="flex items-center gap-2 bg-panel border border-neon rounded-[16px] px-3 py-1.5">
         <Search className="w-4 h-4 text-dim shrink-0" aria-hidden="true" />
         <input ref={inputRef} type="search" value={query} onChange={e => onChange(e.target.value)}
           aria-label={tr("メッセージを検索", "Search messages")}
@@ -118,11 +118,11 @@ export function ChannelSearchBar({ inputRef, query, resultCount, onChange, onClo
           onKeyDown={e => { if (e.key === "Escape") onClose(); }}
         />
         {query && (
-          <span className="font-mono text-[11px] text-neon">{tr(`${resultCount}件`, `${resultCount} results`)}</span>
+          <span className="tabular-nums text-xs text-neon">{tr(`${resultCount}件`, `${resultCount} results`)}</span>
         )}
         {query && (
           <button onClick={() => onChange("")} aria-label={tr("検索をクリア", "Clear search")}
-            className="w-6 h-6 flex items-center justify-center rounded-md text-dim hover:text-neon transition-colors">
+            className="w-6 h-6 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}

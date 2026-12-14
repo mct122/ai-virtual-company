@@ -16,7 +16,7 @@ export function Sidebar() {
   return (
     <aside className="w-56 min-h-screen bg-rail border-r border-line flex flex-col">
       <div className="px-6 py-5 border-b border-line">
-        <p className="label-mono text-[10px] text-dim">AI Virtual Company</p>
+        <p className="text-xs text-dim">AI Virtual Company</p>
         <h1 className="text-fg font-bold text-lg tracking-tight mt-0.5">Company HQ</h1>
       </div>
       <nav className="flex-1 pr-3 py-4 space-y-1">
@@ -32,14 +32,14 @@ export function Sidebar() {
                   : "border-transparent text-soft hover:bg-hover hover:text-fg"
               }`}
             >
-              <span className={`w-4 text-center font-mono text-xs ${active ? "text-neon" : "text-dim"}`}>{icon}</span>
+              <span className={`w-4 text-center tabular-nums text-xs ${active ? "text-neon" : "text-dim"}`}>{icon}</span>
               {label}
             </Link>
           );
         })}
       </nav>
       <div className="px-6 py-4 border-t border-line">
-        <p className="font-mono text-xs text-dim">CEO: CEO</p>
+        <p className="tabular-nums text-xs text-dim">CEO: CEO</p>
       </div>
     </aside>
   );

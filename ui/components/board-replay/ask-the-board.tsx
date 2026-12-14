@@ -8,7 +8,7 @@ export const DEFAULT_SCENARIO = "";
 
 /**
  * "Ask the board" suggestion chips. The demo has no free-text question box: each chip plays a
- * pre-written, fictional answer through the same replay, or (chips marked "REAL RUN") a meeting
+ * pre-written, fictional answer through the same replay, or (chips marked "Real run") a meeting
  * recorded from a real model run. Renders nothing without scenarios.
  */
 export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
@@ -20,12 +20,12 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
   const { tr, pick } = useLang();
   if (!scenarios.length) return null;
   const chip = (active: boolean) =>
-    `rounded-full border px-4 py-2 text-sm font-semibold text-left disabled:opacity-60 disabled:cursor-wait ${
+    `rounded-full border px-4 py-2 text-sm font-medium text-left disabled:opacity-60 disabled:cursor-wait ${
       active ? "bg-neon text-ink border-neon" : "bg-panel text-fg border-line-strong hover:border-neon"}`;
   return (
     <section data-testid="ask-the-board" aria-labelledby="ask-heading"
-      className="bg-panel border border-line rounded-[14px] p-5 mb-8">
-      <h2 id="ask-heading" className="label-mono text-xs text-neon font-bold mb-3">{tr("取締役会に聞く >", "ASK THE BOARD >")}</h2>
+      className="bg-panel border border-line rounded-[22px] p-5 mb-8">
+      <h2 id="ask-heading" className="text-base text-fg font-semibold mb-3">{tr("取締役会に聞く", "Ask the board")}</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-label={tr("質問の候補", "Suggested questions")}>
         <button type="button" data-testid="scenario-chip" data-scenario="default" aria-pressed={selected === DEFAULT_SCENARIO}
           disabled={disabled} onClick={() => onPick(DEFAULT_SCENARIO)} className={chip(selected === DEFAULT_SCENARIO)}>
@@ -35,8 +35,8 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
           <button key={s.id} type="button" data-testid="scenario-chip" data-scenario={s.id} data-recorded={s.recorded ? "true" : undefined}
             aria-pressed={selected === s.id} disabled={disabled} onClick={() => onPick(s.id)} className={chip(selected === s.id)}>
             {s.recorded && (
-              <span className={`label-mono text-[10px] font-bold mr-2 px-1.5 py-0.5 rounded border ${selected === s.id ? "border-ink" : "border-neon text-neon"}`}>
-                {tr("実録", "REAL RUN")}
+              <span className={`pill mr-1.5 ${selected === s.id ? "bg-ink/15" : "bg-neon/10 text-neon"}`}>
+                {tr("実録", "Real run")}
               </span>
             )}
             {s.recorded && " "}
@@ -44,12 +44,12 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
           </button>
         ))}
       </div>
-      <p data-testid="ask-hint" className="text-xs text-dim mt-3 leading-relaxed">{scenarios.some(s => s.recorded) ? tr(
-        "デモでは、あらかじめ書いた架空の回答と、「実録」の印がある実際のモデル実行の記録（無編集）を再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
-        "The demo plays pre-written, fictional answers, and the ones marked REAL RUN: meetings recorded from real model runs, unedited. In the live version (python main.py with an API key) you can ask the board any question.",
+      <p data-testid="ask-hint" className="text-xs text-dim mt-3">{scenarios.some(s => s.recorded) ? tr(
+        "サンプルは架空の回答、「実録」は実際のモデル実行の記録（無編集）。本番版（python main.py）ならどんな質問でも聞けます。",
+        "Samples are fictional; Real run chips replay recorded model runs, unedited. The live version (python main.py) takes any question.",
       ) : tr(
-        "デモでは、あらかじめ書いた架空の回答だけを再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
-        "The demo only plays these pre-written, fictional answers. In the live version (python main.py with an API key) you can ask the board any question.",
+        "架空のサンプル回答です。本番版（python main.py）ならどんな質問でも聞けます。",
+        "Fictional sample answers. The live version (python main.py) takes any question.",
       )}</p>
     </section>
   );

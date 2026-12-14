@@ -2,18 +2,19 @@
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
 
-// Shown on every page when DEMO_MODE=true (the flag is read on the server and passed in).
-export function DemoBanner({ enabled }: { enabled: boolean }) {
+/**
+ * The small "Demo" badge (DEMO_MODE=true; the flag is read on the server and passed in). It sits in
+ * the sidebar header and in the mobile top bar, so it is on screen on every page; the details are in
+ * its tooltip and for screen readers. The start page explains the demo once in full.
+ */
+export function DemoBadge({ enabled, className = "" }: { enabled: boolean; className?: string }) {
   const { tr } = useLang();
   if (!enabled) return null;
+  const detail = tr("読み取り専用・架空のデータ・AI の呼び出しなし", "read-only, fictional data, no AI calls");
   return (
-    <div data-testid="demo-banner" className="flex-shrink-0 bg-panel border-b border-line text-soft text-xs px-4 py-1.5 flex items-center gap-2">
-      <span className="bg-neon text-ink font-mono font-bold text-[10px] px-1.5 rounded leading-4 shrink-0">DEMO</span>
-      <span>{tr(
-        "デモモード：データは読み取り専用で、AIエージェントは呼び出されません。社員と取引先はすべて架空です。",
-        "Demo mode: data is read-only and AI agents are not called. All staff and clients are fictional.",
-      )}</span>
-    </div>
+    <span data-testid="demo-badge" title={detail} className={`pill bg-neon text-ink shrink-0 ${className}`}>
+      {tr("デモ", "Demo")}<span className="sr-only">{`: ${detail}`}</span>
+    </span>
   );
 }
 
@@ -55,14 +56,14 @@ export function DemoWriteNotice({ enabled }: { enabled: boolean }) {
   return (
     <div role="status" aria-live="polite" className="fixed bottom-4 right-4 left-4 md:left-auto z-[55] flex justify-end pointer-events-none">
       {shownAt !== null && (
-        <div data-testid="demo-notice" className="pointer-events-auto max-w-md bg-panel border border-neon text-soft text-sm px-4 py-3 rounded-[14px] shadow-[0_0_24px_rgba(198,255,0,0.25)] flex items-start gap-3">
-          <span className="bg-neon text-ink font-mono font-bold text-[10px] px-1.5 rounded leading-4 mt-0.5 shrink-0">DEMO</span>
+        <div data-testid="demo-notice" className="pointer-events-auto max-w-md bg-panel border border-neon text-soft text-sm px-4 py-3 rounded-[16px] shadow-[0_0_24px_rgba(198,255,0,0.25)] flex items-start gap-3">
+          <span className="pill bg-neon text-ink mt-0.5 shrink-0">{tr("デモ", "Demo")}</span>
           <span className="flex-1">{tr(
-            "デモモードのため、この操作は保存されません（読み取り専用・AIエージェントは呼び出されません）。",
-            "This is a read-only demo, so this action was not saved and no AI agent was called.",
+            "読み取り専用のデモのため、保存されていません。",
+            "Read-only demo: nothing was saved.",
           )}</span>
           <button type="button" onClick={() => setShownAt(null)} aria-label={tr("閉じる", "Dismiss")}
-            className="text-dim hover:text-neon leading-none font-mono text-base transition-colors">×</button>
+            className="text-dim hover:text-neon leading-none tabular-nums text-base transition-colors">×</button>
         </div>
       )}
     </div>

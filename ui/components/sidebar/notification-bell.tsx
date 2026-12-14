@@ -24,7 +24,7 @@ export function NotificationBell() {
     <button
       onClick={requestPermission}
       title={permission === "denied" ? tr("通知がブロックされています（ブラウザ設定から変更してください）", "Notifications are blocked (change this in your browser settings)") : tr("通知を有効にする", "Enable notifications")}
-      className={`w-7 h-7 flex items-center justify-center rounded-md border transition-colors ${
+      className={`w-7 h-7 flex items-center justify-center rounded-full border transition-colors ${
         permission === "denied"
           ? "text-dim border-line cursor-not-allowed"
           : "text-dim border-line hover:text-neon hover:border-neon"

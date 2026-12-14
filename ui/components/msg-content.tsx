@@ -21,7 +21,7 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
     } else if (m[4] !== undefined) {
       parts.push(
         <code key={`${baseKey}-c${i++}`}
-          className="bg-raised text-neon px-1.5 py-0.5 rounded-md text-[0.85em] font-mono border border-line">
+          className="bg-raised text-neon px-1.5 py-0.5 rounded-[6px] text-[0.85em] font-mono border border-line">
           {m[4]}
         </code>
       );
@@ -31,7 +31,7 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
       parts.push(
         <span key={`${baseKey}-m${i++}`}
           className={known
-            ? "inline-flex items-center gap-0.5 bg-neon/10 text-neon text-xs font-semibold rounded-md px-1.5 py-0.5 mx-0.5 border border-neon/40"
+            ? "inline-flex items-center gap-0.5 bg-neon/10 text-neon text-xs font-semibold rounded-full px-1.5 py-0.5 mx-0.5 border border-neon/40"
             : "text-neon font-medium"
           }>
           @{name}
@@ -53,7 +53,7 @@ function highlight(text: string, query: string, key: string): React.ReactNode {
   return (
     <span key={key}>
       {text.slice(0, idx)}
-      <mark className="bg-neon text-ink rounded px-0.5">
+      <mark className="bg-neon text-ink rounded-full px-0.5">
         {text.slice(idx, idx + query.length)}
       </mark>
       {text.slice(idx + query.length)}

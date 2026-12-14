@@ -15,12 +15,12 @@ beforeEach(() => localStorage.clear());
 describe("AskTheBoard", () => {
   it("UT-UI-159 shows the heading, the sample chip plus one chip per scenario, the hint, and no text input", () => {
     render(<AskTheBoard scenarios={SCENARIOS} selected={DEFAULT_SCENARIO} onPick={() => {}} />);
-    expect(screen.getByRole("heading", { name: "ASK THE BOARD >" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask the board" })).toBeInTheDocument();
     const chips = screen.getAllByRole("button");
     expect(chips.map(c => c.textContent)).toEqual(["Reservation-site package (sample)", "Hire a part-time designer?", "Cut costs by 10%"]);
     expect(chips[0]).toHaveAttribute("aria-pressed", "true");
     expect(chips[1]).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/In the live version .* you can ask the board any question/);
+    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/The live version \(python main\.py\) takes any question/);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -42,21 +42,21 @@ describe("AskTheBoard", () => {
   it("UT-UI-161 Japanese labels and hint; renders nothing without scenarios", () => {
     render(<AskTheBoard scenarios={SCENARIOS} selected="" onPick={() => {}} />);
     act(() => setLang("ja"));
-    expect(screen.getByRole("heading", { name: "取締役会に聞く >" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "取締役会に聞く" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "パートのデザイナーを雇う？" })).toBeInTheDocument();
     expect(screen.getByTestId("ask-hint")).toHaveTextContent(/どんな質問でも/);
     const { container } = render(<AskTheBoard scenarios={[]} selected="" onPick={() => {}} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("UT-UI-221 a recorded scenario's chip is marked REAL RUN and the hint says what it is (EN + JA)", () => {
+  it("UT-UI-221 a recorded scenario's chip is marked Real run and the hint says what it is (EN + JA)", () => {
     const rec = { id: "recorded-x", label: "実録の会議", label_en: "A recorded meeting", recorded: true };
     render(<AskTheBoard scenarios={[...SCENARIOS, rec]} selected="recorded-x" onPick={() => {}} />);
-    const chip = screen.getByRole("button", { name: "REAL RUN A recorded meeting" });
+    const chip = screen.getByRole("button", { name: "Real run A recorded meeting" });
     expect(chip).toHaveAttribute("data-recorded", "true");
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Hire a part-time designer?" })).not.toHaveAttribute("data-recorded");
-    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/the ones marked REAL RUN: meetings recorded from real model runs, unedited/);
+    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/Real run chips replay recorded model runs, unedited/);
     act(() => setLang("ja"));
     expect(screen.getByRole("button", { name: "実録 実録の会議" })).toBeInTheDocument();
     expect(screen.getByTestId("ask-hint")).toHaveTextContent(/実際のモデル実行の記録（無編集）/);

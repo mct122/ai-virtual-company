@@ -30,7 +30,7 @@ export function StatusDot({ status, className = "" }: { status: unknown; classNa
 export function StatusLegend() {
   const label = useStatusLabel();
   return (
-    <ul data-testid="status-legend" className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-1.5 font-mono text-[10px] text-dim">
+    <ul data-testid="status-legend" className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-1.5 text-xs text-dim">
       {AGENT_STATUSES.map(s => (
         <li key={s} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`inline-block w-2 h-2 rounded-full ${DOT_CLASS[s]}`} />

@@ -21,9 +21,8 @@ describe("Start page", () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]).toHaveTextContent("A company run by 21 AI agents. You are the CEO.");
     expect(h1s[0]).toHaveClass("page-title");
-    expect(screen.getByText("// START HERE")).toBeInTheDocument();
-    expect(screen.getByTestId("start-demo-note")).toHaveTextContent(
-      "Read-only replay with fictional data. No API key needed — nothing you click can break it.");
+    expect(screen.getByText("Start here")).toBeInTheDocument();
+    expect(screen.getByTestId("start-demo-note")).toHaveTextContent("Fictional data · read-only · no API key needed");
     expect(screen.getByRole("link", { name: /Watch a board meeting · 60s/ })).toHaveAttribute("href", "/board-meeting?autoplay=1");
     expect(BOARD_REPLAY_HREF).toBe("/board-meeting?autoplay=1");
     expect(screen.getByRole("link", { name: "Meet the team" })).toHaveAttribute("href", "/roster");
@@ -33,16 +32,16 @@ describe("Start page", () => {
     expect(screen.getByTestId("try-board")).toHaveAttribute("href", "/board-meeting?autoplay=1");
     expect(screen.getByTestId("try-delegation")).toHaveAttribute("href", "/channels/maple-bakery");
     expect(screen.getByTestId("try-escalation")).toHaveAttribute("href", "/escalations");
-    expect(screen.getByTestId("try-board")).toHaveTextContent("01 · BOARD");
-    expect(screen.getByTestId("try-delegation")).toHaveTextContent("02 · DELEGATION");
-    expect(screen.getByTestId("try-escalation")).toHaveTextContent("03 · ESCALATION");
+    expect(screen.getByTestId("try-board")).toHaveTextContent(/^Board/);
+    expect(screen.getByTestId("try-delegation")).toHaveTextContent(/^Delegation/);
+    expect(screen.getByTestId("try-escalation")).toHaveTextContent(/^Escalation/);
   });
 
   it("UT-UI-121 renders Japanese when the language is ja, without the English copy", () => {
     render(<StartContent agents={21} departments={11} demo />);
     act(() => setLang("ja"));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("21人のAIエージェントが動かす会社。あなたがCEOです。");
-    expect(screen.getByTestId("start-demo-note")).toHaveTextContent(/架空のデータによる読み取り専用のリプレイです/);
+    expect(screen.getByTestId("start-demo-note")).toHaveTextContent("架空のデータ・読み取り専用・APIキー不要");
     expect(screen.getByRole("link", { name: /役員会議を見る/ })).toHaveAttribute("href", "/board-meeting?autoplay=1");
     expect(screen.getByRole("link", { name: "チームを見る" })).toHaveAttribute("href", "/roster");
     expect(screen.queryByText(/You are the CEO/)).not.toBeInTheDocument();

@@ -18,19 +18,19 @@ export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
     <div role="complementary" aria-label={tr("ピン留めメッセージ", "Pinned messages")} className="absolute top-16 bottom-0 right-0 w-80 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("📌 ピン留めメッセージ", "📌 Pinned messages")}</h3>
-        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors">
+        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {pinned.length === 0
-          ? <p className="label-mono text-dim text-[11px] text-center mt-8">{tr("ピン留めはありません", "No pinned messages")}</p>
+          ? <p className="text-dim text-xs text-center mt-8">{tr("ピン留めはありません", "No pinned messages")}</p>
           : pinned.map(msg => (
-            <div key={msg.id} className="bg-raised border border-line rounded-[14px] p-3 group hover:border-line-strong transition-colors">
+            <div key={msg.id} className="bg-raised border border-line rounded-[16px] p-3 group hover:border-line-strong transition-colors">
               <div className="flex items-center gap-2 mb-1.5">
                 <Avatar name={msg.role === "ceo" ? "CEO" : msg.author} size="sm" highlight={msg.role === "ceo"} />
                 <span className="font-sans font-semibold text-fg text-xs truncate">{msg.role === "ceo" ? "CEO" : msg.author}</span>
-                <span className="font-mono text-[11px] text-dim ml-auto shrink-0">{formatTime(msg.createdAt, locale)}</span>
+                <span className="tabular-nums text-xs text-dim ml-auto shrink-0">{formatTime(msg.createdAt, locale)}</span>
               </div>
               <p className="text-fg/90 text-xs leading-relaxed whitespace-pre-wrap break-words line-clamp-4">{pick(msg, "content")}</p>
               <button onClick={() => onUnpin(msg.id)}
@@ -86,22 +86,22 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
     <div role="complementary" aria-label={tr("プロジェクトメンバー", "Project members")} className="absolute top-16 bottom-0 right-0 w-72 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("👥 プロジェクトメンバー", "👥 Project members")}</h3>
-        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors">
+        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
       <div className="flex-1 overflow-y-auto p-4">
-        <p className="label-mono text-dim text-[11px] mb-3">{tr(`アサイン済み (${members.length}名)`, `Assigned (${members.length})`)}</p>
+        <p className="text-dim text-xs mb-3">{tr(`アサイン済み (${members.length}名)`, `Assigned (${members.length})`)}</p>
         <div className="space-y-1.5 mb-6">
           {members.length === 0 && <p className="text-dim text-xs">{tr("メンバーなし", "No members")}</p>}
           {members.map(k => {
             const a = agents.find(ag => ag.key === k);
             return a ? (
-              <div key={k} className="flex items-center gap-2.5 bg-raised border border-line rounded-[14px] px-3 py-2 group">
+              <div key={k} className="flex items-center gap-2.5 bg-raised border border-line rounded-[16px] px-3 py-2 group">
                 <Avatar name={a.full_name} size="sm" />
                 <div className="flex-1 min-w-0">
                   <p className="text-fg text-xs font-semibold truncate">{pick(a, "full_name")}</p>
-                  <p className="font-mono text-[11px] text-dim uppercase">{dept(a.department)}</p>
+                  <p className="tabular-nums text-xs text-dim">{dept(a.department)}</p>
                 </div>
                 <button onClick={() => remove(k)}
                   className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-red-400 hover:text-red-300 text-xs transition-all">
@@ -112,15 +112,15 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
           })}
         </div>
 
-        <p className="label-mono text-dim text-[11px] mb-3">{tr("追加できるメンバー", "Available members")}</p>
+        <p className="text-dim text-xs mb-3">{tr("追加できるメンバー", "Available members")}</p>
         <div className="space-y-1">
           {available.map(a => (
             <button key={a.key} onClick={() => add(a.key)}
-              className="w-full flex items-center gap-2.5 border border-transparent hover:border-line hover:bg-hover rounded-[14px] px-3 py-2 transition-colors group">
+              className="w-full flex items-center gap-2.5 border border-transparent hover:border-line hover:bg-hover rounded-[16px] px-3 py-2 transition-colors group">
               <Avatar name={a.full_name} size="sm" />
               <div className="flex-1 min-w-0 text-left">
                 <p className="text-soft text-xs font-medium truncate">{pick(a, "full_name")}</p>
-                <p className="font-mono text-[11px] text-dim uppercase">{dept(a.department)}</p>
+                <p className="tabular-nums text-xs text-dim">{dept(a.department)}</p>
               </div>
               <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 text-neon text-xs font-semibold transition-all">{tr("追加", "Add")}</span>
             </button>

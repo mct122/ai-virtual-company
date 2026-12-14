@@ -52,7 +52,7 @@ describe("BoardReplay", () => {
     expect(screen.getByTestId("replay-clock").textContent).toBe("0:00 / 1:00");
   });
 
-  it("UT-UI-152 autoplay plays: agenda types, the three cards overlap (THINKING / WRITING…), all reach DONE", () => {
+  it("UT-UI-152 autoplay plays: agenda types, the three cards overlap (Thinking / Writing…), all reach Done", () => {
     render(<BoardReplay meeting={MEETING} autoplay />);
     expect(screen.getByRole("button", { name: "Pause replay" })).toBeInTheDocument();
     expect(live()).toBe("Step 1 of 4: The CEO gives the instruction");
@@ -67,12 +67,12 @@ describe("BoardReplay", () => {
     advance(STAGE_START.parallel + 1000 - (STAGE_START.agenda + 3000));
     expect(phases()).toEqual(["thinking", "thinking", "thinking"]);
     expect(screen.getAllByTestId("thinking-skeleton")).toHaveLength(3);
-    expect(screen.getAllByText("THINKING")).toHaveLength(3);
+    expect(screen.getAllByText("Thinking")).toHaveLength(3);
     expect(live()).toBe("Step 3 of 4: CTO, CMO and CFO answer in parallel");
 
     advance(21500 - (STAGE_START.parallel + 1000));
     expect(phases()).toEqual(["writing", "writing", "thinking"]);
-    expect(screen.getAllByText("WRITING…")).toHaveLength(2);
+    expect(screen.getAllByText("Writing…")).toHaveLength(2);
 
     advance(STAGE_START.final + 500 - 21500);
     expect(phases()).toEqual(["done", "done", "done"]);
@@ -121,7 +121,6 @@ describe("BoardReplay", () => {
     localStorage.setItem("vc_lang", "ja");
     render(<BoardReplay meeting={MEETING} autoplay />);
     expect(screen.getByRole("button", { name: "リプレイを一時停止" })).toBeInTheDocument();
-    expect(screen.getByText("リプレイ")).toBeInTheDocument();
     expect(screen.getByText(MEETING.instruction)).toBeInTheDocument();
     expect(screen.getByText("最終方針はここに表示されます")).toBeInTheDocument();
     expect(screen.getByText("なぜ並列？")).toBeInTheDocument();

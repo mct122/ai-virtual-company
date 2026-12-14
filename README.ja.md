@@ -9,7 +9,7 @@
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1013%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1016%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -142,6 +142,15 @@ flowchart TD
 | ![Channel](docs/images/channel.png) | ![Board meeting](docs/images/board-meeting.png) | ![Roster](docs/images/roster.png) |
 
 **デモモード**（架空データ、API キーなし、Python なし）で撮影しています。
+
+### デザイン
+
+黒地にネオンライムのアクセント 1 色。落ち着いて読みやすいことを優先しています。
+
+- **書体:** 欧文はすべて [Outfit](https://fonts.google.com/specimen/Outfit)（`next/font` でセルフホストした 31 KiB のファイル 1 つ。実行時に Google へは問い合わせません）。日本語は OS の日本語フォント（ヒラギノ・游ゴシック・Noto Sans CJK）を使います。日本語の Web フォントは 1 ページあたり 390〜670 KiB かかるためです。UI に等幅フォントは使いません。桁をそろえたい数字（時計・表・件数）は `font-variant-numeric: tabular-nums`、モデルの出力そのものとコードブロックだけがシステムの等幅フォントです。
+- **形:** カードは角丸 22 px と上からのごく薄いグラデーション、ボタン・チップ・バッジは完全な丸、入力欄は 14 px。サイドバーは黒いページから少しだけ明るい `#0b0b0d`。
+- **言葉:** ラベルは文頭だけ大文字（英語）にし、全部大文字・字間を空けた等幅ラベルはやめました。デモであることは全ページのバナーではなく、小さな **デモ** バッジ 1 つ（サイドバー、スマホでは上部バー）で示し、データが架空で読み取り専用であることはスタートページで 1 度だけ説明します。正直さのためのラベルは短くして残しています（記録したモデル実行の「実録」チップ、スタッフ作業の「qwen2.5:7b-instruct（Ollama、ローカル、Claude ではありません）」）。
+- **確認:** 文字のコントラストは WCAG AA（`npm run test:a11y`、axe の重大・深刻な違反 0、EN と JA）。どの遷移も 300 ms 以内で、「視差効果を減らす」設定では動きません。
 
 再生には控えめな動きがあります。各役員は回答の前に「考え中」（点滅するドットと光る行）を表示し、回答はフェードインします。3人の回答が COO に引き継がれてから、まとめた方針が現れます。チャットの新着メッセージはスライドインします。どの遷移も 300 ms 以内に終わり、OS で「視差効果を減らす」を有効にすると最終状態をすぐに表示します。
 
@@ -284,7 +293,7 @@ python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff
 
 変更後の報告には予算超過の 3 区分（Software +¥3,300、Office supplies +¥1,100、Marketing +¥3,000）がすべて出ます。合計がモデルの仕事ではなくなったためです。それぞれ 1 回なので、言えるのは「このタスクでは、この設計で計算の誤りと抜けがなくなった」ことまでです。モデルが区分を間違える頻度は測っていません。間違えた場合も、合計の違いか未分類の行として表に出て、経費が黙って消えることはありません。
 
-**デモで見る：** 変更後の実行を、取締役会議のリプレイの下に載せました。[/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting) の **スタッフの作業 · 経費チェック · 実録** の欄です。モデルの返答（経費ごとの区分を書いた JSON）をそのまま、コードが計算した表と報告、所要時間（98.8 秒、呼び出し 1 回、2,946 トークン）を表示し、Claude ではなくローカルの qwen2.5:7b-instruct で動かしたことを明記しています。`scripts/build_demo_data.py` が記録から `ui/demo-data/board/staff-runs.json` にコピーします。リプレイより下に置いたので、その上の画面は変わりません。
+**デモで見る：** 変更後の実行を、取締役会議のリプレイの下に載せました。[/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting) の **実録 · スタッフの作業 · 経費チェック** の欄です。モデルの返答（経費ごとの区分を書いた JSON）をそのまま、コードが計算した表と報告、所要時間（98.8 秒、呼び出し 1 回、2,946 トークン）を表示し、Claude ではなくローカルの qwen2.5:7b-instruct で動かしたことを明記しています。`scripts/build_demo_data.py` が記録から `ui/demo-data/board/staff-runs.json` にコピーします。リプレイより下に置いたので、その上の画面は変わりません。
 
 #### 経費 8 セットでの測定（ラウンド 11）
 
@@ -436,7 +445,7 @@ python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 1013 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 1003 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
+- 自動テスト 1016 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 1006 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
 - Python の行カバレッジ 98.9%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
@@ -460,18 +469,18 @@ python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff
 
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-自動テスト 1013 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+自動テスト 1016 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
 
 | スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
 | Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標、役員会議か単発かの提案、偽のローカルモデルサーバーでの社員 1 部門、経費の計算（抜け・重複・知らない区分・予算ちょうど・出し直し・返金、ちょうど 5% の境目と任意の確信度を含む要確認の印）、経理の評価セット・ホールドアウトと採点 | pytest | 500 |
-| UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 370 |
+| UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 373 |
 | ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC、動きと動きを減らす設定（76）。見た目の回帰（10）。axe でのアクセシビリティ、日英（34）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 128 |
 | 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（9） | node:test | 15 |
 
 - **カバレッジ：** Python **98.9%**（CI の基準 95%）、UI は行 98.9%。
 - **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
-- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 1013 件のうち 1003 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
+- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 1016 件のうち 1006 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

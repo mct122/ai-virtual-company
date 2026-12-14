@@ -2,28 +2,29 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DemoBanner, DemoWriteNotice } from "@/components/demo-banner";
+import { DemoBadge, DemoWriteNotice } from "@/components/demo-banner";
 import { setLang } from "@/lib/i18n";
 
 beforeEach(() => localStorage.clear());
 
-describe("DemoBanner", () => {
+describe("DemoBadge", () => {
   it("UT-UI-040 renders nothing when demo mode is off", () => {
-    const { container } = render(<DemoBanner enabled={false} />);
+    const { container } = render(<DemoBadge enabled={false} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("UT-UI-041 shows the DEMO badge and English text by default", () => {
-    render(<DemoBanner enabled />);
-    expect(screen.getByText("DEMO")).toBeInTheDocument();
-    expect(screen.getByText(/Demo mode: data is read-only and AI agents are not called\./)).toBeInTheDocument();
+  it("UT-UI-041 shows a small Demo badge with the details in its tooltip and for screen readers", () => {
+    render(<DemoBadge enabled />);
+    const badge = screen.getByTestId("demo-badge");
+    expect(badge).toHaveTextContent(/^Demo: read-only, fictional data, no AI calls$/);
+    expect(badge).toHaveAttribute("title", "read-only, fictional data, no AI calls");
   });
 
-  it("UT-UI-042 switches to Japanese text with the language", () => {
-    render(<DemoBanner enabled />);
+  it("UT-UI-042 switches to Japanese with the language", () => {
+    render(<DemoBadge enabled />);
     act(() => setLang("ja"));
-    expect(screen.getByText(/デモモード：データは読み取り専用/)).toBeInTheDocument();
-    expect(screen.queryByText(/Demo mode:/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("demo-badge")).toHaveTextContent(/^デモ: 読み取り専用・架空のデータ・AI の呼び出しなし$/);
+    expect(screen.queryByText(/Demo/)).not.toBeInTheDocument();
   });
 });
 
@@ -39,7 +40,7 @@ describe("DemoWriteNotice", () => {
     expect(screen.queryByTestId("demo-notice")).not.toBeInTheDocument();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await act(async () => { await window.fetch("/api/channels", { method: "POST" }); });
-    expect(await screen.findByTestId("demo-notice")).toHaveTextContent("read-only demo");
+    expect(await screen.findByTestId("demo-notice")).toHaveTextContent("Read-only demo: nothing was saved.");
     act(() => { vi.advanceTimersByTime(6_000); });
     expect(screen.queryByTestId("demo-notice")).not.toBeInTheDocument();
   });

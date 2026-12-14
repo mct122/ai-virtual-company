@@ -53,16 +53,16 @@ export function ChatPanel({ projectName }: { projectName: string }) {
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="font-sans font-semibold text-sm text-fg">{msg.role === "ceo" ? "CEO" : msg.agent}</span>
                 {msg.role === "agent" && (
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">
+                  <span className="tabular-nums text-xs text-dim">
                     {tr("（", " (")}{dept(msg.department)}{tr("）", ")")}
                   </span>
                 )}
-                <span className="font-mono text-[11px] text-dim ml-auto">
+                <span className="tabular-nums text-xs text-dim ml-auto">
                   {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
               {msg.mentions && msg.mentions.length > 0 && (
-                <p className="font-mono text-xs text-neon mt-0.5">
+                <p className="tabular-nums text-xs text-neon mt-0.5">
                   {msg.mentions.map(m => `@${m}`).join(" ")}
                 </p>
               )}
@@ -79,7 +79,7 @@ export function ChatPanel({ projectName }: { projectName: string }) {
             placeholder={tr("@名前 でメンション、@all で全員 / Enter で送信", "@name to mention, @all for everyone / Enter to send")} />
           <button onClick={() => send([...[...input.matchAll(/@(\S+)/g)].map(m => m[1])])}
             disabled={sending || !input.trim()}
-            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0 flex items-center gap-1.5">
+            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-full text-sm font-semibold transition-colors flex-shrink-0 flex items-center gap-1.5">
             <Send size={14} aria-hidden="true" />
             {sending ? "…" : tr("送信", "Send")}
           </button>

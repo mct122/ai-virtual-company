@@ -85,12 +85,12 @@ function MentionInput({
   return (
     <div className="relative flex-1">
       {suggestions.length > 0 && (
-        <div className="absolute bottom-full left-0 mb-2 w-64 max-h-72 overflow-auto bg-raised border border-line rounded-[14px] shadow-2xl p-1 z-10">
+        <div className="absolute bottom-full left-0 mb-2 w-64 max-h-72 overflow-auto bg-raised border border-line rounded-[16px] shadow-2xl p-1 z-10">
           {suggestions.map((s, i) => (
             <button
               key={s.key}
               onMouseDown={e => { e.preventDefault(); insertMention(s); }}
-              className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-sm transition-colors ${
+              className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-[14px] text-sm transition-colors ${
                 i === sugIdx ? "bg-neon text-ink" : "text-soft hover:bg-hover hover:text-fg"
               }`}
             >
@@ -103,7 +103,7 @@ function MentionInput({
               )}
               <span className="font-semibold truncate">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
               {s.department && (
-                <span className={`font-mono text-[10px] uppercase tracking-[0.08em] ml-auto shrink-0 ${i === sugIdx ? "text-ink/70" : "text-dim"}`}>{dept(s.department)}</span>
+                <span className={`tabular-nums text-xs ml-auto shrink-0 ${i === sugIdx ? "text-ink/70" : "text-dim"}`}>{dept(s.department)}</span>
               )}
             </button>
           ))}
@@ -158,13 +158,13 @@ function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[
     <div className="flex flex-col h-full">
       <div className="px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4 flex-shrink-0">
         <button type="button" onClick={onBack} aria-label={tr("社員一覧に戻る", "Back to employees")} data-testid="mobile-back"
-          className="md:hidden w-8 h-8 -ml-1 flex items-center justify-center rounded-lg text-soft hover:text-neon transition-colors">
+          className="md:hidden w-8 h-8 -ml-1 flex items-center justify-center rounded-[12px] text-soft hover:text-neon transition-colors">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
         <Avatar name={agent.full_name} size="lg" />
         <div className="min-w-0">
           <p className="text-fg font-bold text-2xl tracking-tight leading-none truncate">{pick(agent, "full_name")}</p>
-          <p className="label-mono text-[11px] text-dim mt-2">{dept(agent.department)}</p>
+          <p className="text-xs text-dim mt-2">{dept(agent.department)}</p>
         </div>
       </div>
 
@@ -181,15 +181,15 @@ function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[
             const name = isCeo ? "CEO" : (msg.agent || pick(agent, "full_name"));
             const msgDept = isCeo ? "" : (msg.department || agent.department);
             return (
-              <div key={msg.id} className={`flex gap-3 py-2 pl-3 pr-3 rounded-[10px] border-l-2 transition-colors hover:bg-hover ${
+              <div key={msg.id} className={`flex gap-3 py-2 pl-3 pr-3 rounded-[14px] border-l-2 transition-colors hover:bg-hover ${
                 isCeo ? "border-neon" : "border-transparent"
               }`}>
                 <Avatar name={isCeo ? "CEO" : (msg.agent || agent.full_name)} highlight={isCeo} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-sm font-semibold text-fg">{name}</span>
-                    {msgDept && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">{dept(msgDept)}</span>}
-                    <span className="font-mono text-[11px] text-dim">
+                    {msgDept && <span className="tabular-nums text-xs text-dim">{dept(msgDept)}</span>}
+                    <span className="tabular-nums text-xs text-dim">
                       {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
@@ -214,7 +214,7 @@ function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[
           <button
             onClick={send}
             disabled={sending || !input.trim()}
-            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-5 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0"
+            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-5 py-2.5 rounded-full text-sm font-semibold transition-colors flex-shrink-0"
           >
             {sending ? "…" : tr("送信", "Send")}
           </button>
@@ -249,7 +249,7 @@ export default function ChatPage() {
       {/* Employee list (on mobile it gives way to the conversation once someone is picked) */}
       <div className={`w-full md:w-72 flex-shrink-0 md:border-r border-line flex flex-col min-h-0 ${selected ? "max-md:hidden" : ""}`}>
         <div className="px-5 pt-6 pb-4 border-b border-line">
-          <h1 className="page-title text-[40px] font-bold tracking-tight text-fg mb-5">{tr("チャット", "Chat")}</h1>
+          <h1 className="page-title text-[32px] text-fg mb-5">{tr("チャット", "Chat")}</h1>
           <div className="flex items-center gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
             <Search className="w-4 h-4 text-dim shrink-0" aria-hidden="true" />
             <input
@@ -263,8 +263,8 @@ export default function ChatPage() {
           </div>
         </div>
         <div className="flex-1 overflow-auto p-3 space-y-2">
-          {loading && <p role="status" className="label-mono text-[11px] text-dim p-2">{tr("読み込み中...", "Loading...")}</p>}
-          {failed && <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("社員一覧を読み込めませんでした。", "Couldn't load employees.")}</p>}
+          {loading && <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>}
+          {failed && <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("社員一覧を読み込めませんでした。", "Couldn't load employees.")}</p>}
           {!loading && !failed && filtered.length === 0 && (
             <p className="text-dim text-sm p-2">{tr(`「${search}」に一致する社員はいません`, `No employees match "${search}"`)}</p>
           )}
@@ -273,12 +273,12 @@ export default function ChatPage() {
               key={agent.key}
               onClick={() => setSelected(agent)}
               data-active={selected?.key === agent.key ? "true" : undefined}
-              className="w-full text-left px-3 py-2.5 bg-panel border border-line rounded-[14px] card-glow flex items-center gap-3"
+              className="w-full text-left px-3 py-2.5 bg-panel border border-line rounded-[22px] card-glow flex items-center gap-3"
             >
               <Avatar name={agent.full_name} highlight={selected?.key === agent.key} />
               <div className="min-w-0">
                 <p className="text-fg text-sm font-semibold truncate">{pick(agent, "full_name")}</p>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim truncate">{dept(agent.department)}</p>
+                <p className="tabular-nums text-xs text-dim truncate">{dept(agent.department)}</p>
               </div>
             </button>
           ))}
