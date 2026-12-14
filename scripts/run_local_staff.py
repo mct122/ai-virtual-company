@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> Path:
     out = Path(args.out_dir) / run_id
     out.mkdir(parents=True, exist_ok=True)
     path = out / ("run-dry.json" if args.dry_run else "run.json")
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Saved {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path.name}")
     return path
 
