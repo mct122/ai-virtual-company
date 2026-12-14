@@ -10,6 +10,7 @@ type ActivityItem = {
   emoji: string;
   department?: string;
   content: string;
+  content_en?: string;  // English variant when the message has one (demo data)
   createdAt: string;
 };
 
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
       try {
         const msgs = JSON.parse(fs.readFileSync(msgFile, "utf-8")) as {
           role: string; author: string; emoji: string; department?: string;
-          content: string; createdAt: string;
+          content: string; content_en?: string; createdAt: string;
         }[];
         for (const m of msgs) {
           if (m.role === "agent") {
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
               emoji: m.emoji,
               department: m.department,
               content: m.content.slice(0, 120),
+              content_en: typeof m.content_en === "string" ? m.content_en.slice(0, 120) : undefined,
               createdAt: m.createdAt,
             });
           }

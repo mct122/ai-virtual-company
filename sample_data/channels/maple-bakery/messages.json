@@ -5,6 +5,7 @@
     "author": "CEO",
     "emoji": "👔",
     "content": "@Morgan 予約の受け取り枠って、1時間ごとで足りる？",
+    "content_en": "@Morgan Are hourly pickup slots enough for reservations?",
     "mentions": [
       "Morgan"
     ],
@@ -16,6 +17,7 @@
     "author": "Morgan",
     "emoji": "📋",
     "content": "確認事項として整理します。\n\n- ヒアリング議事録では「朝の受け取りが集中する」との記載あり\n- 1時間枠だと 8〜9時に予約が偏る可能性\n\n30分枠を推奨しますが、店舗の運用に関わるためクライアント確認が必要です。@Sam ヒアリングをお願いできますか？",
+    "content_en": "Let me lay out what we need to confirm.\n\n- The kickoff meeting notes say \"pickups are concentrated in the morning\"\n- With one-hour slots, reservations may pile up in the 8–9 a.m. slot\n\nI recommend 30-minute slots, but since this affects how the shop operates, we need the client to confirm. @Sam Could you check with them?",
     "mentions": [
       "Sam"
     ],
@@ -28,6 +30,7 @@
     "author": "Sam",
     "emoji": "📣",
     "content": "了解です！明日の定例で店長さんに聞いてみます。朝の混雑時に何人まで対応できるかもセットで確認しますね。",
+    "content_en": "Will do! I'll ask the shop manager at tomorrow's regular meeting. I'll also check how many customers they can handle during the morning rush.",
     "mentions": [],
     "createdAt": "2026-12-02T14:06:00.000Z",
     "department": "マーケ"
@@ -38,6 +41,7 @@
     "author": "Kai",
     "emoji": "🖥️",
     "content": "DB側の補足。枠の粒度はテーブル設計に影響するので、決まるまで slots テーブルは保留にします。商品・在庫テーブルは先に進めます。",
+    "content_en": "A note from the database side: slot granularity affects the table design, so I'll hold off on the slots table until it's decided. I'll go ahead with the products and inventory tables first.",
     "mentions": [],
     "createdAt": "2026-12-02T14:12:00.000Z",
     "department": "インフラ"

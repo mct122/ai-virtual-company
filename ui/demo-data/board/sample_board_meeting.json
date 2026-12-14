@@ -1,36 +1,52 @@
 {
   "_note": "Sample transcript written for the demo (fictional). It is not a recorded model output. Run `python main.py` with an API key to produce a real one.",
   "instruction": "来月、Maple Bakery のような地元の小規模店舗向けに、予約サイト制作のパッケージを売り出したい。方針を決めてほしい。",
+  "instruction_en": "Next month, we want to start selling a reservation-site package for small local shops like Maple Bakery. Please decide on a plan.",
   "steps": [
     {
       "role": "COO",
       "name": "田中 誠一（COO）",
+      "name_en": "Seiichi Tanaka (COO)",
       "phase": "議題設定",
-      "content": "議題を3つに絞ります。\n1. パッケージの範囲と価格（何を標準にして、何をオプションにするか）\n2. 最初の3社をどう獲得するか\n3. 1案件あたりの工数とリスク\nCTOは1と3、CMOは2、CFOは1の価格を中心に意見をください。"
+      "phase_en": "Agenda",
+      "content": "議題を3つに絞ります。\n1. パッケージの範囲と価格（何を標準にして、何をオプションにするか）\n2. 最初の3社をどう獲得するか\n3. 1案件あたりの工数とリスク\nCTOは1と3、CMOは2、CFOは1の価格を中心に意見をください。",
+      "content_en": "Let's narrow it down to three topics.\n1. Package scope and pricing (what's standard and what's an add-on)\n2. How to win our first three clients\n3. Effort and risk per project\nCTO, please focus on 1 and 3; CMO on 2; CFO on pricing in 1."
     },
     {
       "role": "CTO",
       "name": "鈴木 拓也（CTO）",
+      "name_en": "Takuya Suzuki (CTO)",
       "phase": "意見（並列）",
-      "content": "Maple Bakery の実装を土台にすれば、標準機能（商品一覧・受け取り枠予約・スタッフ用一覧）は再利用できます。\n・標準：上記3機能、メール通知、管理画面\n・オプション：オンライン決済、LINE通知、多店舗\n工数は標準で約40h。決済を入れると審査対応で+15h、リスクも上がるので標準からは外すべきです。"
+      "phase_en": "Opinions (in parallel)",
+      "content": "Maple Bakery の実装を土台にすれば、標準機能（商品一覧・受け取り枠予約・スタッフ用一覧）は再利用できます。\n・標準：上記3機能、メール通知、管理画面\n・オプション：オンライン決済、LINE通知、多店舗\n工数は標準で約40h。決済を入れると審査対応で+15h、リスクも上がるので標準からは外すべきです。",
+      "content_en": "If we build on the Maple Bakery implementation, we can reuse the standard features (product list, pickup slot booking, staff list view).\n- Standard: the three features above, email notifications, admin panel\n- Add-ons: online payments, LINE notifications, multiple locations\nThe standard package takes about 40 hours. Payments add roughly 15 hours for the provider review process and raise the risk, so they should stay out of the standard package."
     },
     {
       "role": "CMO",
       "name": "佐藤 美咲（CMO）",
+      "name_en": "Misaki Sato (CMO)",
       "phase": "意見（並列）",
-      "content": "最初の3社は「売り切れで機会損失している店」に絞ります。\n・Maple Bakery の事例を1ページのケーススタディにする（導入前後の電話予約数）\n・商店街の組合経由で紹介を依頼\n・訴求は「電話対応が減る」。技術の話はしない。"
+      "phase_en": "Opinions (in parallel)",
+      "content": "最初の3社は「売り切れで機会損失している店」に絞ります。\n・Maple Bakery の事例を1ページのケーススタディにする（導入前後の電話予約数）\n・商店街の組合経由で紹介を依頼\n・訴求は「電話対応が減る」。技術の話はしない。",
+      "content_en": "For the first three clients, we target shops that lose sales because items sell out.\n- Turn Maple Bakery into a one-page case study (phone reservations before and after)\n- Ask for referrals through the local shopping street association\n- Pitch it as \"fewer phone calls.\" No technical talk."
     },
     {
       "role": "CFO",
       "name": "山田 健一（CFO）",
+      "name_en": "Kenichi Yamada (CFO)",
       "phase": "意見（並列）",
-      "content": "標準40h・目標利益率40%なら、初期費用 ¥350,000 前後が下限です。\n・保守を月額 ¥8,000 にすると、3社で年 ¥288,000 の固定収入\n・決済オプションは +¥120,000（審査工数込み）\n値引きは最初の1社だけ、事例掲載を条件にします。"
+      "phase_en": "Opinions (in parallel)",
+      "content": "標準40h・目標利益率40%なら、初期費用 ¥350,000 前後が下限です。\n・保守を月額 ¥8,000 にすると、3社で年 ¥288,000 の固定収入\n・決済オプションは +¥120,000（審査工数込み）\n値引きは最初の1社だけ、事例掲載を条件にします。",
+      "content_en": "At 40 standard hours and a 40% target margin, the setup fee floor is around ¥350,000.\n- With maintenance at ¥8,000/month, three clients bring in ¥288,000 a year in recurring revenue\n- The payment add-on is +¥120,000 (including review work)\nDiscounts go only to the first client, on the condition that we can publish their case study."
     },
     {
       "role": "COO",
       "name": "田中 誠一（COO）",
+      "name_en": "Seiichi Tanaka (COO)",
       "phase": "最終方針",
-      "content": "【方針】小規模店舗向け「取り置き予約パッケージ」を来月から販売する。\n1. 範囲：標準3機能＋メール通知。決済はオプション（CTO・CFO合意）\n2. 価格：初期 ¥350,000、保守 月 ¥8,000、決済オプション ¥120,000\n3. 獲得：Maple Bakery の事例ページを作り、商店街経由で3社に提案（CMO）\n4. リスク：決済は審査期間をスケジュールに必ず入れる\n各部署への指示：開発＝テンプレート化、マーケ＝事例ページ、経理＝見積もりテンプレート、QA＝標準テストケース作成。"
+      "phase_en": "Final decision",
+      "content": "【方針】小規模店舗向け「取り置き予約パッケージ」を来月から販売する。\n1. 範囲：標準3機能＋メール通知。決済はオプション（CTO・CFO合意）\n2. 価格：初期 ¥350,000、保守 月 ¥8,000、決済オプション ¥120,000\n3. 獲得：Maple Bakery の事例ページを作り、商店街経由で3社に提案（CMO）\n4. リスク：決済は審査期間をスケジュールに必ず入れる\n各部署への指示：開発＝テンプレート化、マーケ＝事例ページ、経理＝見積もりテンプレート、QA＝標準テストケース作成。",
+      "content_en": "[Decision] Starting next month, we will sell a \"pickup reservation package\" for small shops.\n1. Scope: the three standard features plus email notifications. Payments are an add-on (agreed by CTO and CFO)\n2. Pricing: ¥350,000 setup, ¥8,000/month maintenance, ¥120,000 payment add-on\n3. Sales: build a Maple Bakery case study page and pitch three shops through the shopping street association (CMO)\n4. Risk: always build the payment review period into the schedule\nAssignments: Engineering - turn it into a template; Marketing - case study page; Finance - quote template; QA - standard test cases."
     }
   ]
 }

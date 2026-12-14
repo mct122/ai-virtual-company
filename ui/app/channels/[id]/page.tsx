@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { MsgContent } from "@/components/msg-content";
+import { useLang } from "@/lib/i18n";
 
 type Attachment = { url: string; name: string; type: string; size: number };
 type PendingFile = { id: string; file: File; preview: string | null };
@@ -14,6 +15,7 @@ type Message = {
   emoji: string;
   department?: string;
   content: string;
+  content_en?: string;
   mentions: string[];
   attachments?: Attachment[];
   reactions?: Reaction[];
@@ -22,7 +24,7 @@ type Message = {
 };
 
 type Channel = {
-  id: string; name: string; type: string; description: string;
+  id: string; name: string; type: string; description: string; description_en?: string;
   members: string[]; projectMembers?: string[]; lastMessageAt?: string;
 };
 type Agent = { key: string; full_name: string; emoji: string; department: string };
@@ -32,11 +34,11 @@ const POLL_MS = 3_000; // ポーリング間隔（ms）
 const JP_RE = /[\w\u3040-\u9FFF\u30A0-\u30FF]/;
 const MENTION_RE = /@([\w\u3040-\u9FFF\u30A0-\u30FF]+)/g;
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric", weekday: "short" });
 }
 function isSameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -103,6 +105,7 @@ function AttachmentView({ attachments }: { attachments?: Attachment[] }) {
 function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
   reactions?: Reaction[]; msgId: string; channelId: string; onUpdate: () => void;
 }) {
+  const { tr } = useLang();
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
 
@@ -141,7 +144,7 @@ function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
         </button>
       ))}
       <div className="relative" ref={pickerRef}>
-        <button onClick={() => setShowPicker(p => !p)}
+        <button onClick={() => setShowPicker(p => !p)} title={tr("リアクションを追加", "Add reaction")} aria-label={tr("リアクションを追加", "Add reaction")}
           className="w-6 h-6 flex items-center justify-center rounded-full text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33] text-xs transition-colors">
           +
         </button>
@@ -167,6 +170,7 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
   isBookmarked: boolean; onBookmark: (msgId: string) => void;
   searchQuery: string;
 }) {
+  const { tr, pick, dept, locale } = useLang();
   const isCeo = msg.role === "ceo";
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -182,9 +186,9 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
       <div className={`max-w-[70%] flex flex-col gap-0.5 ${isCeo ? "items-end" : "items-start"}`}>
         <div className={`flex items-baseline gap-2 ${isCeo ? "flex-row-reverse" : ""}`}>
           <span className="text-[#9ea3b0] text-xs font-medium">{isCeo ? "CEO" : msg.author}</span>
-          {msg.department && <span className="text-[#5d6270] text-xs">{msg.department}</span>}
-          {hovered && <span className="text-[#3d4048] text-xs">{formatTime(msg.createdAt)}</span>}
-          {msg.editedAt && <span className="text-[#3d4048] text-xs italic">（編集済み）</span>}
+          {msg.department && <span className="text-[#5d6270] text-xs">{dept(msg.department)}</span>}
+          {hovered && <span className="text-[#3d4048] text-xs">{formatTime(msg.createdAt, locale)}</span>}
+          {msg.editedAt && <span className="text-[#3d4048] text-xs italic">{tr("（編集済み）", "(edited)")}</span>}
           {isPinned && <span className="text-yellow-500 text-xs">📌</span>}
           {isBookmarked && <span className="text-yellow-400 text-xs">⭐</span>}
         </div>
@@ -192,7 +196,7 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
           <div className={`px-3 py-2 rounded-2xl text-sm ${
             isCeo ? "bg-indigo-600 text-white rounded-tr-sm" : "bg-[#1a1d21] text-[#d4d8e0] rounded-tl-sm"
           }`}>
-            <MsgContent content={msg.content} query={searchQuery} agents={agents} />
+            <MsgContent content={pick(msg, "content")} query={searchQuery} agents={agents} />
           </div>
         )}
         <AttachmentView attachments={msg.attachments} />
@@ -202,7 +206,7 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
       {/* アクションメニュー */}
       {hovered && (
         <div className={`flex-shrink-0 self-start mt-1 relative ${isCeo ? "order-first" : ""}`}>
-          <button onClick={() => setMenuOpen(p => !p)}
+          <button onClick={() => setMenuOpen(p => !p)} aria-label={tr("メッセージの操作", "Message actions")}
             className="w-6 h-6 flex items-center justify-center rounded text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33] text-xs transition-colors opacity-0 group-hover:opacity-100">
             ⋯
           </button>
@@ -210,21 +214,21 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
             <div className={`absolute top-7 ${isCeo ? "right-0" : "left-0"} bg-[#1a1d21] border border-[#2d2f33] rounded-xl shadow-2xl z-40 min-w-[140px] py-1`}>
               <button onClick={() => { onPin(msg.id, isPinned); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-[#9ea3b0] hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>📌</span> {isPinned ? "ピン解除" : "ピン留め"}
+                <span>📌</span> {isPinned ? tr("ピン解除", "Unpin") : tr("ピン留め", "Pin")}
               </button>
               <button onClick={() => { onBookmark(msg.id); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-[#9ea3b0] hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>{isBookmarked ? "⭐" : "☆"}</span> {isBookmarked ? "ブックマーク解除" : "ブックマーク"}
+                <span>{isBookmarked ? "⭐" : "☆"}</span> {isBookmarked ? tr("ブックマーク解除", "Remove bookmark") : tr("ブックマーク", "Bookmark")}
               </button>
               {isCeo && (
                 <>
                   <button onClick={() => { onEdit(msg); setMenuOpen(false); }}
                     className="w-full text-left px-3 py-1.5 text-sm text-[#9ea3b0] hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                    <span>✏️</span> 編集
+                    <span>✏️</span> {tr("編集", "Edit")}
                   </button>
                   <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
                     className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                    <span>🗑️</span> 削除
+                    <span>🗑️</span> {tr("削除", "Delete")}
                   </button>
                 </>
               )}
@@ -242,6 +246,7 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
   disabled: boolean;
   channelMembers?: string[];
 }) {
+  const { tr, dept, pick } = useLang();
   const [value, setValue] = useState("");
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -253,7 +258,7 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allOptions = [
-    { key: "all", full_name: "all（全員）", emoji: "📢", department: "" },
+    { key: "all", full_name: tr("all（全員）", "all (everyone)"), emoji: "📢", department: "" },
     ...agents,
   ];
 
@@ -328,7 +333,7 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
         attachments.push({ url: data.url, name: data.name, type: data.type, size: data.size });
         if (pf.preview) URL.revokeObjectURL(pf.preview);
       } else {
-        setUploadError(data.error || `${pf.file.name} のアップロードに失敗しました`);
+        setUploadError(data.error || tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`));
         setUploading(false);
         return;
       }
@@ -361,8 +366,8 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
             <button key={a.key} onMouseDown={() => insertMention(a)}
               className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors ${i === mentionIdx ? "bg-indigo-600 text-white" : "text-[#9ea3b0] hover:bg-[#2d2f33]"}`}>
               <span>{a.emoji}</span>
-              <span className="font-medium">{a.key === "all" ? "@all" : a.full_name}</span>
-              {a.department && <span className="text-xs opacity-60 ml-auto">{a.department}</span>}
+              <span className="font-medium">{a.key === "all" ? "@all" : pick(a, "full_name")}</span>
+              {a.department && <span className="text-xs opacity-60 ml-auto">{dept(a.department)}</span>}
             </button>
           ))}
         </div>
@@ -390,21 +395,21 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 
       <div className="flex items-end gap-2 bg-[#1a1d21] border border-[#2d2f33] rounded-xl px-3 py-2 focus-within:border-indigo-500 transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 text-[#5d6270] hover:text-[#9ea3b0] transition-colors pb-1.5 disabled:opacity-40" title="ファイルを添付">
+          className="flex-shrink-0 text-[#5d6270] hover:text-[#9ea3b0] transition-colors pb-1.5 disabled:opacity-40" title={tr("ファイルを添付", "Attach files")}>
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
           </svg>
         </button>
         <textarea
           ref={textareaRef} value={value} onChange={handleChange} onKeyDown={handleKeyDown}
-          placeholder="メッセージを入力… (@でメンション、Shift+Enterで送信)" rows={1} disabled={busy}
+          placeholder={tr("メッセージを入力… (@でメンション、Shift+Enterで送信)", "Type a message… (@ to mention, Shift+Enter to send)")} rows={1} disabled={busy}
           className="flex-1 bg-transparent text-white text-sm placeholder-[#5d6270] resize-none focus:outline-none leading-6 max-h-40 overflow-auto"
           style={{ minHeight: "24px" }}
           onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
         />
         <button onClick={handleSubmit} disabled={busy || (!value.trim() && pendingFiles.length === 0)}
           className="flex-shrink-0 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg text-sm transition-colors font-medium">
-          {uploading ? "⏳" : "送信"}
+          {uploading ? "⏳" : tr("送信", "Send")}
         </button>
       </div>
 
@@ -420,13 +425,14 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 function ConfirmModal({ message, onConfirm, onCancel }: {
   message: string; onConfirm: () => void; onCancel: () => void;
 }) {
+  const { tr } = useLang();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
         <p className="text-white text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
-          <button onClick={onConfirm} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">削除</button>
+          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
+          <button onClick={onConfirm} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">{tr("削除", "Delete")}</button>
         </div>
       </div>
     </div>
@@ -437,6 +443,7 @@ function ConfirmModal({ message, onConfirm, onCancel }: {
 function EditModal({ msg, channelId, onClose, onSaved }: {
   msg: Message; channelId: string; onClose: () => void; onSaved: () => void;
 }) {
+  const { tr } = useLang();
   const [text, setText] = useState(msg.content);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -451,7 +458,7 @@ function EditModal({ msg, channelId, onClose, onSaved }: {
     });
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
-    if (!data.ok) { setError(data.error || "保存できませんでした"); return; }
+    if (!data.ok) { setError(data.error || tr("保存できませんでした", "Could not save")); return; }
     onSaved();
     onClose();
   }
@@ -459,17 +466,17 @@ function EditModal({ msg, channelId, onClose, onSaved }: {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-white font-semibold mb-3 text-sm">メッセージを編集</h3>
+        <h3 className="text-white font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-[#0d1117] border border-[#2d2f33] rounded-xl px-3 py-2 text-sm text-white placeholder-[#5d6270] resize-none focus:outline-none focus:border-indigo-500"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
           autoFocus />
         {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-3">
-          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
+          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !text.trim()}
             className="px-4 py-1.5 text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg transition-colors">
-            {saving ? "保存中…" : "保存"}
+            {saving ? tr("保存中…", "Saving…") : tr("保存", "Save")}
           </button>
         </div>
       </div>
@@ -481,6 +488,7 @@ function EditModal({ msg, channelId, onClose, onSaved }: {
 function ChannelSettingsModal({ channel, onClose, onSaved }: {
   channel: Channel; onClose: () => void; onSaved: (updated: Channel) => void;
 }) {
+  const { tr } = useLang();
   const [name, setName] = useState(channel.name);
   const [desc, setDesc] = useState(channel.description);
   const [saving, setSaving] = useState(false);
@@ -488,7 +496,7 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
 
   async function save() {
     if (!name.trim()) return;
-    if (name.trim().length > 50) { setError("チャンネル名は50文字以内にしてください"); return; }
+    if (name.trim().length > 50) { setError(tr("チャンネル名は50文字以内にしてください", "Channel name must be 50 characters or fewer")); return; }
     setError("");
     setSaving(true);
     const res = await fetch(`/api/channels/${channel.id}`, {
@@ -499,23 +507,23 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
     if (data.ok) { onSaved(data.channel); onClose(); }
-    else setError(data.error || "保存できませんでした");
+    else setError(data.error || tr("保存できませんでした", "Could not save"));
   }
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-[480px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-white font-semibold mb-4 text-sm">チャンネル設定</h3>
+        <h3 className="text-white font-semibold mb-4 text-sm">{tr("チャンネル設定", "Channel settings")}</h3>
         <div className="space-y-3">
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">チャンネル名</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("チャンネル名", "Channel name")}</label>
             <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
               className={`w-full bg-[#0d1117] border text-white text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 ${error ? "border-red-500/70" : "border-[#2d2f33]"}`}
               onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") onClose(); }}
               autoFocus />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">説明</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("説明", "Description")}</label>
             <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={3}
               className="w-full bg-[#0d1117] border border-[#2d2f33] text-white text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 resize-none"
               onKeyDown={e => { if (e.key === "Escape") onClose(); }} />
@@ -523,10 +531,10 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
           {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</p>}
         </div>
         <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
+          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !name.trim()}
             className="px-4 py-1.5 text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg transition-colors">
-            {saving ? "保存中…" : "保存"}
+            {saving ? tr("保存中…", "Saving…") : tr("保存", "Save")}
           </button>
         </div>
       </div>
@@ -538,27 +546,28 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
 function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
   pinnedIds: string[]; messages: Message[]; onClose: () => void; onUnpin: (id: string) => void;
 }) {
+  const { tr, pick, locale } = useLang();
   const pinned = pinnedIds.map(id => messages.find(m => m.id === id)).filter(Boolean) as Message[];
   return (
     <div className="absolute top-0 right-0 h-full w-80 bg-[#0f1117] border-l border-[#1e2028] z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#1e2028]">
-        <h3 className="text-white font-semibold text-sm">📌 ピン留めメッセージ</h3>
+        <h3 className="text-white font-semibold text-sm">{tr("📌 ピン留めメッセージ", "📌 Pinned messages")}</h3>
         <button onClick={onClose} className="text-[#5d6270] hover:text-white transition-colors text-lg leading-none">×</button>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {pinned.length === 0
-          ? <p className="text-[#5d6270] text-sm text-center mt-8">ピン留めはありません</p>
+          ? <p className="text-[#5d6270] text-sm text-center mt-8">{tr("ピン留めはありません", "No pinned messages")}</p>
           : pinned.map(msg => (
             <div key={msg.id} className="bg-[#1a1d21] border border-[#2d2f33] rounded-xl p-3 group">
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="text-base">{msg.role === "ceo" ? "👔" : msg.emoji}</span>
                 <span className="text-[#9ea3b0] text-xs font-medium">{msg.role === "ceo" ? "CEO" : msg.author}</span>
-                <span className="text-[#3d4048] text-xs ml-auto">{formatTime(msg.createdAt)}</span>
+                <span className="text-[#3d4048] text-xs ml-auto">{formatTime(msg.createdAt, locale)}</span>
               </div>
-              <p className="text-[#d4d8e0] text-xs leading-relaxed whitespace-pre-wrap break-words line-clamp-4">{msg.content}</p>
+              <p className="text-[#d4d8e0] text-xs leading-relaxed whitespace-pre-wrap break-words line-clamp-4">{pick(msg, "content")}</p>
               <button onClick={() => onUnpin(msg.id)}
                 className="mt-2 text-xs text-[#5d6270] hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
-                📌 解除
+                {tr("📌 解除", "📌 Unpin")}
               </button>
             </div>
           ))
@@ -573,6 +582,7 @@ function MembersPanel({ channelId, agents, projectMembers, onClose, onUpdate }: 
   channelId: string; agents: Agent[]; projectMembers: string[];
   onClose: () => void; onUpdate: (m: string[]) => void;
 }) {
+  const { tr, dept, pick } = useLang();
   const [members, setMembers] = useState<string[]>(projectMembers);
   const [saving, setSaving] = useState(false);
 
@@ -602,42 +612,42 @@ function MembersPanel({ channelId, agents, projectMembers, onClose, onUpdate }: 
   return (
     <div className="absolute top-0 right-0 h-full w-72 bg-[#0f1117] border-l border-[#1e2028] z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#1e2028]">
-        <h3 className="text-white font-semibold text-sm">👥 プロジェクトメンバー</h3>
+        <h3 className="text-white font-semibold text-sm">{tr("👥 プロジェクトメンバー", "👥 Project members")}</h3>
         <button onClick={onClose} className="text-[#5d6270] hover:text-white text-lg leading-none">×</button>
       </div>
       <div className="flex-1 overflow-y-auto p-4">
-        <p className="text-[#5d6270] text-xs mb-3">アサイン済み ({members.length}名)</p>
+        <p className="text-[#5d6270] text-xs mb-3">{tr(`アサイン済み (${members.length}名)`, `Assigned (${members.length})`)}</p>
         <div className="space-y-1.5 mb-5">
-          {members.length === 0 && <p className="text-[#3d4048] text-xs">メンバーなし</p>}
+          {members.length === 0 && <p className="text-[#3d4048] text-xs">{tr("メンバーなし", "No members")}</p>}
           {members.map(k => {
             const a = agents.find(ag => ag.key === k);
             return a ? (
               <div key={k} className="flex items-center gap-2 bg-[#1a1d21] rounded-xl px-3 py-2 group">
                 <span className="text-base">{a.emoji}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[#d4d8e0] text-xs font-medium truncate">{a.full_name}</p>
-                  <p className="text-[#5d6270] text-xs">{a.department}</p>
+                  <p className="text-[#d4d8e0] text-xs font-medium truncate">{pick(a, "full_name")}</p>
+                  <p className="text-[#5d6270] text-xs">{dept(a.department)}</p>
                 </div>
                 <button onClick={() => remove(k)}
                   className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 text-xs transition-all">
-                  外す
+                  {tr("外す", "Remove")}
                 </button>
               </div>
             ) : null;
           })}
         </div>
 
-        <p className="text-[#5d6270] text-xs mb-3">追加できるメンバー</p>
+        <p className="text-[#5d6270] text-xs mb-3">{tr("追加できるメンバー", "Available members")}</p>
         <div className="space-y-1.5">
           {available.map(a => (
             <button key={a.key} onClick={() => add(a.key)}
               className="w-full flex items-center gap-2 hover:bg-[#1a1d21] rounded-xl px-3 py-2 transition-colors group">
               <span className="text-base">{a.emoji}</span>
               <div className="flex-1 min-w-0 text-left">
-                <p className="text-[#9ea3b0] text-xs font-medium">{a.full_name}</p>
-                <p className="text-[#5d6270] text-xs">{a.department}</p>
+                <p className="text-[#9ea3b0] text-xs font-medium">{pick(a, "full_name")}</p>
+                <p className="text-[#5d6270] text-xs">{dept(a.department)}</p>
               </div>
-              <span className="opacity-0 group-hover:opacity-100 text-indigo-400 text-xs transition-all">追加</span>
+              <span className="opacity-0 group-hover:opacity-100 text-indigo-400 text-xs transition-all">{tr("追加", "Add")}</span>
             </button>
           ))}
         </div>
@@ -648,6 +658,7 @@ function MembersPanel({ channelId, agents, projectMembers, onClose, onUpdate }: 
 
 export default function ChannelPage() {
   const { id } = useParams<{ id: string }>();
+  const { tr, pick, locale } = useLang();
   const [messages, setMessages] = useState<Message[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -784,7 +795,7 @@ export default function ChannelPage() {
 
   const CH_ICON: Record<string, string> = { general: "🌐", escalation: "🚨", project: "📁", custom: "#" };
   const icon = channel ? (CH_ICON[channel.type] || "#") : "#";
-  const memberCount = channel?.members?.includes("all") ? "全員" : `${channel?.members?.length ?? 0}名`;
+  const memberCount = channel?.members?.includes("all") ? tr("全員", "Everyone") : tr(`${channel?.members?.length ?? 0}名`, `${channel?.members?.length ?? 0} members`);
 
   return (
     <div className="flex flex-col h-full relative">
@@ -793,7 +804,7 @@ export default function ChannelPage() {
         <span className="text-xl">{icon}</span>
         <div className="min-w-0">
           <h1 className="text-white font-bold text-sm leading-none">{channel?.name ?? id}</h1>
-          {channel?.description && <p className="text-[#5d6270] text-xs mt-0.5 truncate max-w-md">{channel.description}</p>}
+          {channel?.description && <p className="text-[#5d6270] text-xs mt-0.5 truncate max-w-md">{pick(channel, "description")}</p>}
         </div>
         <div className="ml-auto flex items-center gap-2">
           {channel?.projectMembers && (
@@ -801,7 +812,7 @@ export default function ChannelPage() {
               {channel.projectMembers.slice(0, 5).map(k => {
                 const a = agents.find(ag => ag.key === k);
                 return a ? (
-                  <div key={k} title={a.full_name}
+                  <div key={k} title={pick(a, "full_name")}
                     className="w-6 h-6 rounded-full bg-[#1e2028] border border-[#0f1117] flex items-center justify-center text-xs">
                     {a.emoji}
                   </div>
@@ -814,7 +825,7 @@ export default function ChannelPage() {
           {/* メンバーボタン（プロジェクトチャンネルのみ） */}
           {channel?.type === "project" && (
             <button onClick={() => { setMembersOpen(p => !p); if (pinsOpen) setPinsOpen(false); }}
-              title="メンバー管理"
+              title={tr("メンバー管理", "Manage members")}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm relative ${
                 membersOpen ? "bg-indigo-600/20 text-indigo-400" : "text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]"
               }`}>
@@ -828,7 +839,7 @@ export default function ChannelPage() {
           )}
 
           {/* ピン留めボタン */}
-          <button onClick={() => { setPinsOpen(p => !p); if (membersOpen) setMembersOpen(false); }} title="ピン留めメッセージ"
+          <button onClick={() => { setPinsOpen(p => !p); if (membersOpen) setMembersOpen(false); }} title={tr("ピン留めメッセージ", "Pinned messages")}
             className={`relative w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm ${
               pinsOpen ? "bg-yellow-500/20 text-yellow-400" : "text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]"
             }`}>
@@ -842,7 +853,7 @@ export default function ChannelPage() {
 
           {/* 検索ボタン */}
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
-            title="メッセージを検索"
+            title={tr("メッセージを検索", "Search messages")}
             className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm ${
               searchOpen ? "bg-indigo-600/20 text-indigo-400" : "text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]"
             }`}>
@@ -851,7 +862,7 @@ export default function ChannelPage() {
 
           {/* 設定ボタン（escalation以外） */}
           {channel?.type !== "general" && channel?.type !== "escalation" && (
-            <button onClick={() => setSettingsOpen(true)} title="チャンネル設定"
+            <button onClick={() => setSettingsOpen(true)} title={tr("チャンネル設定", "Channel settings")}
               className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]">
               ⚙️
             </button>
@@ -865,12 +876,12 @@ export default function ChannelPage() {
           <div className="flex items-center gap-2 bg-[#1a1d21] border border-indigo-500/50 rounded-xl px-3 py-1.5">
             <span className="text-[#5d6270] text-sm">🔍</span>
             <input ref={searchInputRef} type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="メッセージを検索…"
+              placeholder={tr("メッセージを検索…", "Search messages…")}
               className="flex-1 bg-transparent text-sm text-white placeholder-[#5d6270] focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
             />
             {searchQuery && (
-              <span className="text-[#5d6270] text-xs">{displayMessages.length}件</span>
+              <span className="text-[#5d6270] text-xs">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>
             )}
             {searchQuery && (
               <button onClick={() => setSearchQuery("")} className="text-[#5d6270] hover:text-white transition-colors text-sm">×</button>
@@ -896,10 +907,10 @@ export default function ChannelPage() {
         ) : displayMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-[#5d6270]">
             {searchQuery
-              ? <><div className="text-4xl mb-3">🔍</div><p className="text-[#9ea3b0]">「{searchQuery}」に一致するメッセージはありません</p></>
+              ? <><div className="text-4xl mb-3">🔍</div><p className="text-[#9ea3b0]">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
               : <><div className="text-5xl mb-4">{icon}</div>
-                  <p className="font-semibold text-[#9ea3b0] text-lg"># {channel?.name ?? id} へようこそ</p>
-                  <p className="text-sm mt-2">{channel?.description || "メッセージを送って会話を始めましょう"}</p></>
+                  <p className="font-semibold text-[#9ea3b0] text-lg">{tr(`# ${channel?.name ?? id} へようこそ`, `Welcome to # ${channel?.name ?? id}`)}</p>
+                  <p className="text-sm mt-2">{pick(channel, "description") || tr("メッセージを送って会話を始めましょう", "Send a message to start the conversation")}</p></>
             }
           </div>
         ) : (
@@ -911,7 +922,7 @@ export default function ChannelPage() {
                 {showDate && (
                   <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-px bg-[#1e2028]" />
-                    <span className="text-[#5d6270] text-xs px-2">{formatDate(msg.createdAt)}</span>
+                    <span className="text-[#5d6270] text-xs px-2">{formatDate(msg.createdAt, locale)}</span>
                     <div className="flex-1 h-px bg-[#1e2028]" />
                   </div>
                 )}
@@ -937,7 +948,7 @@ export default function ChannelPage() {
 
       {/* Jump to bottom */}
       {showScrollBtn && !pinsOpen && (
-        <button onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+        <button onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })} aria-label={tr("最新メッセージへ移動", "Jump to latest")}
           className="absolute bottom-28 right-8 w-9 h-9 bg-indigo-600 hover:bg-indigo-500 rounded-full shadow-lg flex items-center justify-center text-white text-sm transition-all z-10">
           ↓
         </button>
@@ -951,7 +962,7 @@ export default function ChannelPage() {
           disabled={sending}
           channelMembers={channel?.projectMembers ?? (channel?.members?.includes("all") ? undefined : channel?.members)}
         />
-        {sending && <p className="text-[#5d6270] text-xs mt-1.5 text-center">送信中... エージェントが対応します</p>}
+        {sending && <p className="text-[#5d6270] text-xs mt-1.5 text-center">{tr("送信中... エージェントが対応します", "Sending… the agents will respond")}</p>}
       </div>
 
       {/* メンバーパネル */}
@@ -997,7 +1008,7 @@ export default function ChannelPage() {
       {/* 削除確認モーダル */}
       {deleteConfirmId && (
         <ConfirmModal
-          message="このメッセージを削除しますか？"
+          message={tr("このメッセージを削除しますか？", "Delete this message?")}
           onConfirm={() => confirmDelete(deleteConfirmId)}
           onCancel={() => setDeleteConfirmId(null)}
         />

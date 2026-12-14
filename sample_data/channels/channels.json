@@ -1,5 +1,5 @@
 [
-  {"id": "general", "name": "general", "type": "general", "description": "全社アナウンス・雑談", "members": ["all"], "createdAt": "2026-11-01T09:00:00.000Z", "lastMessageAt": "2026-12-01T09:06:00.000Z"},
-  {"id": "escalations", "name": "escalations", "type": "escalation", "description": "緊急アラート", "members": ["all"], "createdAt": "2026-11-01T09:00:00.000Z"},
-  {"id": "maple-bakery", "name": "maple-bakery", "type": "project", "description": "Maple Bakery 予約サイト（サンプル案件）", "members": ["Morgan", "Alex", "Kai", "Riley", "Sam", "Blake", "Parker"], "createdAt": "2026-11-02T10:00:00.000Z", "lastMessageAt": "2026-12-02T14:12:00.000Z"}
+  {"id": "general", "name": "general", "type": "general", "description": "全社アナウンス・雑談", "description_en": "Company-wide announcements and casual chat", "members": ["all"], "createdAt": "2026-11-01T09:00:00.000Z", "lastMessageAt": "2026-12-01T09:06:00.000Z"},
+  {"id": "escalations", "name": "escalations", "type": "escalation", "description": "緊急アラート", "description_en": "Urgent alerts", "members": ["all"], "createdAt": "2026-11-01T09:00:00.000Z"},
+  {"id": "maple-bakery", "name": "maple-bakery", "type": "project", "description": "Maple Bakery 予約サイト（サンプル案件）", "description_en": "Maple Bakery reservation site (sample project)", "members": ["Morgan", "Alex", "Kai", "Riley", "Sam", "Blake", "Parker"], "createdAt": "2026-11-02T10:00:00.000Z", "lastMessageAt": "2026-12-02T14:12:00.000Z"}
 ]

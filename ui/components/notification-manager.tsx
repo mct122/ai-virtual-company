@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
+import { useLang } from "@/lib/i18n";
 
 type Channel = { id: string; name: string; type: string; lastMessageAt?: string };
 type DmSummary = Record<string, { lastMessageAt: string }>;
@@ -12,6 +13,7 @@ type DmSummary = Record<string, { lastMessageAt: string }>;
  */
 export function NotificationManager() {
   const pathname = usePathname();
+  const { tr, pick } = useLang();
   // 通知済みタイムスタンプを記録（セッション内での重複通知防止）
   const notifiedRef = useRef<Record<string, string>>({});
   const permissionRef = useRef<NotificationPermission>("default");
@@ -48,8 +50,8 @@ export function NotificationManager() {
         // lastReadより新しく、かつ通知済みより新しいときのみ通知
         if ((!lr || ch.lastMessageAt > lr) && (!notified || ch.lastMessageAt > notified)) {
           notifiedRef.current[ch.id] = ch.lastMessageAt;
-          new Notification(`# ${ch.name} — 新着メッセージ`, {
-            body: "チャンネルに新しいメッセージがあります",
+          new Notification(tr(`# ${pick(ch, "name")} — 新着メッセージ`, `# ${pick(ch, "name")} — New message`), {
+            body: tr("チャンネルに新しいメッセージがあります", "There is a new message in this channel"),
             icon: "/favicon.ico",
             tag: `ch-${ch.id}`,
           });
@@ -65,7 +67,7 @@ export function NotificationManager() {
         if ((!lr || summary.lastMessageAt > lr) && (!notified || summary.lastMessageAt > notified)) {
           notifiedRef.current[`dm_${agentKey}`] = summary.lastMessageAt;
           new Notification(`DM — ${agentKey}`, {
-            body: "新しいダイレクトメッセージがあります",
+            body: tr("新しいダイレクトメッセージがあります", "You have a new direct message"),
             icon: "/favicon.ico",
             tag: `dm-${agentKey}`,
           });
@@ -74,7 +76,7 @@ export function NotificationManager() {
     } catch {
       // ネットワークエラーなどは無視
     }
-  }, [pathname]);
+  }, [pathname, tr, pick]);
 
   useEffect(() => {
     const timer = setInterval(check, 3000);

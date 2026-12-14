@@ -3,12 +3,15 @@ import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { PATHS } from "@/lib/paths";
+import { isEnSibling, readEnSibling } from "@/lib/en-sibling";
 
-type Task = { text: string; done: boolean };
-type FileItem = { name: string; content: string; updatedAt: string };
+// *_en fields: English text from an ".en." sibling file (demo data only), for the JA/EN switch.
+type Task = { text: string; text_en?: string; done: boolean };
+type FileItem = { name: string; content: string; content_en?: string; updatedAt: string };
 type Project = {
   name: string;
   brief: string;
+  brief_en?: string;
   tasks: Task[];
   totalTasks: number;
   doneTasks: number;
@@ -63,24 +66,40 @@ export async function GET() {
 
       const dir = path.join(projectsDir, entry.name);
       let brief = "";
+      let briefEn: string | undefined;
       let tasks: Task[] = [];
 
-      const briefFile = readFile(path.join(dir, "brief.md"));
-      if (briefFile) brief = parseBrief(briefFile.content);
+      const briefPath = path.join(dir, "brief.md");
+      const briefFile = readFile(briefPath);
+      if (briefFile) {
+        brief = parseBrief(briefFile.content);
+        const en = readEnSibling(briefPath);
+        if (en !== undefined) briefEn = parseBrief(en) || undefined;
+      }
 
-      const tasksFile = readFile(path.join(dir, "tasks.md"));
-      if (tasksFile) tasks = parseTasks(tasksFile.content);
+      const tasksPath = path.join(dir, "tasks.md");
+      const tasksFile = readFile(tasksPath);
+      if (tasksFile) {
+        tasks = parseTasks(tasksFile.content);
+        // English task lines pair up with the Japanese ones by position (only when the counts match).
+        const en = readEnSibling(tasksPath);
+        const enTasks = en !== undefined ? parseTasks(en) : [];
+        if (enTasks.length === tasks.length) {
+          tasks = tasks.map((t, i) => ({ ...t, text_en: enTasks[i].text }));
+        }
+      }
 
       // 成果物: deliverables/ 内のファイル（社員がプログラムで作ったアウトプット）
       const deliverables: FileItem[] = [];
       const deliverablesDir = path.join(dir, "deliverables");
       try {
         const files = fs.readdirSync(deliverablesDir).filter(f =>
-          !f.startsWith(".") && (f.endsWith(".md") || f.endsWith(".txt"))
+          !f.startsWith(".") && !isEnSibling(f) && (f.endsWith(".md") || f.endsWith(".txt"))
         );
         for (const f of files) {
-          const r = readFile(path.join(deliverablesDir, f));
-          if (r) deliverables.push({ name: f, content: r.content, updatedAt: r.updatedAt });
+          const fp = path.join(deliverablesDir, f);
+          const r = readFile(fp);
+          if (r) deliverables.push({ name: f, content: r.content, content_en: readEnSibling(fp), updatedAt: r.updatedAt });
         }
         deliverables.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       } catch { /* no deliverables dir */ }
@@ -88,13 +107,15 @@ export async function GET() {
       // ドキュメント: 固定MDファイル群
       const docs: FileItem[] = [];
       for (const docName of DOC_FILES) {
-        const r = readFile(path.join(dir, docName));
-        if (r) docs.push({ name: docName, content: r.content, updatedAt: r.updatedAt });
+        const fp = path.join(dir, docName);
+        const r = readFile(fp);
+        if (r) docs.push({ name: docName, content: r.content, content_en: readEnSibling(fp), updatedAt: r.updatedAt });
       }
 
       projects.push({
         name: entry.name,
         brief,
+        brief_en: briefEn,
         tasks,
         totalTasks: tasks.length,
         doneTasks: tasks.filter(t => t.done).length,

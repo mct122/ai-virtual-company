@@ -6,6 +6,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { useLang } from "@/lib/i18n";
 
 function NotificationBell() {
+  const { tr } = useLang();
   const [permission, setPermission] = useState<NotificationPermission>("default");
 
   useEffect(() => {
@@ -25,7 +26,7 @@ function NotificationBell() {
   return (
     <button
       onClick={requestPermission}
-      title={permission === "denied" ? "通知がブロックされています（ブラウザ設定から変更してください）" : "通知を有効にする"}
+      title={permission === "denied" ? tr("通知がブロックされています（ブラウザ設定から変更してください）", "Notifications are blocked (change this in your browser settings)") : tr("通知を有効にする", "Enable notifications")}
       className={`w-6 h-6 flex items-center justify-center rounded transition-colors text-sm ${
         permission === "denied"
           ? "text-[#3d4048] cursor-not-allowed"
@@ -51,6 +52,7 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
   onClose: () => void;
   onCreated: (ch: Channel) => void;
 }) {
+  const { tr, dept, pick } = useLang();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [members, setMembers] = useState<string[]>(["all"]);
@@ -67,7 +69,7 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
 
   async function create() {
     if (!name.trim()) return;
-    if (name.trim().length > 50) { setError("チャンネル名は50文字以内にしてください"); return; }
+    if (name.trim().length > 50) { setError(tr("チャンネル名は50文字以内にしてください", "Channel name must be 50 characters or fewer")); return; }
     setError("");
     setLoading(true);
     const res = await fetch("/api/channels", {
@@ -77,40 +79,40 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
     });
     const data = await res.json();
     if (data.ok) onCreated(data.channel);
-    else setError(data.error || "エラーが発生しました");
+    else setError(data.error || tr("エラーが発生しました", "Something went wrong"));
     setLoading(false);
   }
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h2 className="text-white font-bold text-lg mb-5">チャンネルを作成</h2>
+        <h2 className="text-white font-bold text-lg mb-5">{tr("チャンネルを作成", "Create channel")}</h2>
         <div className="space-y-4">
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">チャンネル名</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("チャンネル名", "Channel name")}</label>
             <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
-              placeholder="例: marketing-2026"
+              placeholder={tr("例: marketing-2026", "e.g. marketing-2026")}
               className={`w-full bg-[#0d1117] border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 ${error ? "border-red-500/70" : "border-[#2d2f33]"}`} />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">説明（任意）</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("説明（任意）", "Description (optional)")}</label>
             <input value={desc} onChange={e => setDesc(e.target.value)}
-              placeholder="このチャンネルの目的"
+              placeholder={tr("このチャンネルの目的", "What is this channel for?")}
               className="w-full bg-[#0d1117] border border-[#2d2f33] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-2 block">メンバー</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-2 block">{tr("メンバー", "Members")}</label>
             <div className="space-y-1 max-h-40 overflow-auto">
               <button onClick={() => toggleMember("all")}
                 className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes("all") ? "bg-indigo-600 text-white" : "text-[#8b949e] hover:bg-[#2d2f33]"}`}>
-                <span>📢</span><span>全員（@all）</span>
+                <span>📢</span><span>{tr("全員（@all）", "Everyone (@all)")}</span>
               </button>
               {agents.map(a => (
                 <button key={a.key} onClick={() => toggleMember(a.key)}
                   className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes(a.key) ? "bg-indigo-600 text-white" : "text-[#8b949e] hover:bg-[#2d2f33]"}`}>
-                  <span>{a.emoji}</span><span>{a.full_name}</span>
-                  <span className="text-xs opacity-60 ml-auto">{a.department}</span>
+                  <span>{a.emoji}</span><span>{pick(a, "full_name")}</span>
+                  <span className="text-xs opacity-60 ml-auto">{dept(a.department)}</span>
                 </button>
               ))}
             </div>
@@ -119,10 +121,10 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
               className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm py-2 rounded-lg transition-colors font-medium">
-              {loading ? "作成中..." : "作成"}
+              {loading ? tr("作成中...", "Creating...") : tr("作成", "Create")}
             </button>
             <button onClick={onClose} className="px-4 text-[#8b949e] hover:text-white text-sm py-2 rounded-lg hover:bg-[#2d2f33] transition-colors">
-              キャンセル
+              {tr("キャンセル", "Cancel")}
             </button>
           </div>
         </div>
@@ -135,6 +137,7 @@ function CreateProjectModal({ onClose, onCreated }: {
   onClose: () => void;
   onCreated: (ch: Channel) => void;
 }) {
+  const { tr } = useLang();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [loading, setLoading] = useState(false);
@@ -142,7 +145,7 @@ function CreateProjectModal({ onClose, onCreated }: {
 
   async function create() {
     if (!name.trim()) return;
-    if (name.trim().length > 50) { setError("プロジェクト名は50文字以内にしてください"); return; }
+    if (name.trim().length > 50) { setError(tr("プロジェクト名は50文字以内にしてください", "Project name must be 50 characters or fewer")); return; }
     setError("");
     setLoading(true);
     const res = await fetch("/api/projects", {
@@ -152,27 +155,27 @@ function CreateProjectModal({ onClose, onCreated }: {
     });
     const data = await res.json();
     if (data.ok) onCreated(data.channel);
-    else setError(data.error || "エラーが発生しました");
+    else setError(data.error || tr("エラーが発生しました", "Something went wrong"));
     setLoading(false);
   }
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h2 className="text-white font-bold text-lg mb-1">新しいプロジェクト</h2>
-        <p className="text-[#5d6270] text-xs mb-5">プロジェクトを作成すると、AIエージェントが自動でアサインされます。</p>
+        <h2 className="text-white font-bold text-lg mb-1">{tr("新しいプロジェクト", "New project")}</h2>
+        <p className="text-[#5d6270] text-xs mb-5">{tr("プロジェクトを作成すると、AIエージェントが自動でアサインされます。", "AI agents are assigned automatically when you create a project.")}</p>
         <div className="space-y-4">
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">プロジェクト名</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("プロジェクト名", "Project name")}</label>
             <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
-              placeholder="例: ECサイトリニューアル"
+              placeholder={tr("例: ECサイトリニューアル", "e.g. E-commerce site redesign")}
               className={`w-full bg-[#0d1117] border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 ${error ? "border-red-500/70" : "border-[#2d2f33]"}`} />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">概要（任意）</label>
+            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("概要（任意）", "Summary (optional)")}</label>
             <textarea value={desc} onChange={e => setDesc(e.target.value)}
-              placeholder="プロジェクトの目的・背景を簡単に..."
+              placeholder={tr("プロジェクトの目的・背景を簡単に...", "Briefly describe the goal and background...")}
               rows={3}
               className="w-full bg-[#0d1117] border border-[#2d2f33] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 resize-none" />
           </div>
@@ -180,10 +183,10 @@ function CreateProjectModal({ onClose, onCreated }: {
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
               className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm py-2 rounded-lg transition-colors font-medium">
-              {loading ? "作成中..." : "プロジェクトを作成"}
+              {loading ? tr("作成中...", "Creating...") : tr("プロジェクトを作成", "Create project")}
             </button>
             <button onClick={onClose} className="px-4 text-[#8b949e] hover:text-white text-sm py-2 rounded-lg hover:bg-[#2d2f33] transition-colors">
-              キャンセル
+              {tr("キャンセル", "Cancel")}
             </button>
           </div>
         </div>
@@ -199,6 +202,7 @@ function loadCollapsed(): Record<string, boolean> {
 }
 
 export function CompanySidebar() {
+  const { tr, pick } = useLang();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [dmSummary, setDmSummary] = useState<DmSummary>({});
@@ -399,7 +403,7 @@ export function CompanySidebar() {
 
   async function confirmDeleteChannel(id: string) {
     const res = await fetch(`/api/channels/${id}`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({ ok: false, error: "通信エラー" }));
+    const data = await res.json().catch(() => ({ ok: false, error: tr("通信エラー", "Network error") }));
     if (data.ok) {
       setDeleteConfirmId(null);
       setChannels(c => c.filter(ch => ch.id !== id));
@@ -409,7 +413,7 @@ export function CompanySidebar() {
     } else {
       // 失敗時はモーダルを閉じずにエラーをトーストで表示
       setDeleteConfirmId(null);
-      setDeleteError(data.error || "削除できませんでした");
+      setDeleteError(data.error || tr("削除できませんでした", "Could not delete"));
     }
   }
 
@@ -435,7 +439,7 @@ export function CompanySidebar() {
           <button
             onClick={(e) => deleteChannel(deletable, e)}
             className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center w-5 h-5 rounded text-[#5d6270] hover:text-red-400 hover:bg-[#3d1f1f] text-xs transition-colors"
-            title="削除"
+            title={tr("削除", "Delete")}
           >🗑</button>
         )}
       </div>
@@ -482,7 +486,7 @@ export function CompanySidebar() {
           {/* System channels */}
           <SectionLabel label="Channels" sectionKey="channels" action={
             <button onClick={() => setShowCreate(true)}
-              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title="チャンネルを作成">＋</button>
+              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title={tr("チャンネルを作成", "Create channel")}>{"＋" /* i18n-ignore: icon */}</button>
           } />
           {!collapsed["channels"] && systemChannels.map(ch => (
             <NavLink key={ch.id} href={`/channels/${ch.id}`}
@@ -497,11 +501,11 @@ export function CompanySidebar() {
           {/* Project channels - 最新順 */}
           <SectionLabel label="Projects" sectionKey="projects" action={
             <button onClick={() => setShowCreateProject(true)}
-              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title="プロジェクトを作成">＋</button>
+              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title={tr("プロジェクトを作成", "Create project")}>{"＋" /* i18n-ignore: icon */}</button>
           } />
           {!collapsed["projects"] && projectChannels.map(ch => (
             <NavLink key={ch.id} href={`/channels/${ch.id}`}
-              icon="📁" label={ch.name} unread={isChannelUnread(ch)} deletable={ch.id} />
+              icon="📁" label={pick(ch, "name")} unread={isChannelUnread(ch)} deletable={ch.id} />
           ))}
 
           {/* Custom channels - 最新順 */}
@@ -519,7 +523,7 @@ export function CompanySidebar() {
           <SectionLabel label="Direct Messages" sectionKey="dms" />
           {!collapsed["dms"] && sortedAgents.map(a => (
             <NavLink key={a.key} href={`/dm/${a.key}`}
-              icon={a.emoji} label={a.full_name}
+              icon={a.emoji} label={pick(a, "full_name")}
               unread={isDmUnread(a.key)} />
           ))}
         </nav>
@@ -557,11 +561,11 @@ export function CompanySidebar() {
       {deleteConfirmId && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setDeleteConfirmId(null)}>
           <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <p className="text-white text-sm mb-1">「{deleteConfirmId}」を削除しますか？</p>
-            <p className="text-[#5d6270] text-xs mb-4">この操作は取り消せません。</p>
+            <p className="text-white text-sm mb-1">{tr(`「${deleteConfirmId}」を削除しますか？`, `Delete "${deleteConfirmId}"?`)}</p>
+            <p className="text-[#5d6270] text-xs mb-4">{tr("この操作は取り消せません。", "This cannot be undone.")}</p>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setDeleteConfirmId(null)} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
-              <button onClick={() => confirmDeleteChannel(deleteConfirmId)} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">削除</button>
+              <button onClick={() => setDeleteConfirmId(null)} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
+              <button onClick={() => confirmDeleteChannel(deleteConfirmId)} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">{tr("削除", "Delete")}</button>
             </div>
           </div>
         </div>

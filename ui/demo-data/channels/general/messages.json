@@ -5,6 +5,7 @@
     "author": "CEO",
     "emoji": "👔",
     "content": "@all おはようございます。今週は Maple Bakery の設計を固めるのが最優先です。",
+    "content_en": "@all Good morning. Our top priority this week is locking down the Maple Bakery design.",
     "mentions": [
       "all"
     ],
@@ -16,6 +17,7 @@
     "author": "Morgan",
     "emoji": "📋",
     "content": "おはようございます。今週のゴールを整理しました。\n\n1. 予約APIのOpenAPI仕様（Alex）\n2. DB設計（Kai）\n3. テスト仕様書（Blake）\n\n水曜に設計レビュー、承認後に実装へ進みます。",
+    "content_en": "Good morning. Here are this week's goals:\n\n1. OpenAPI spec for the reservation API (Alex)\n2. Database design (Kai)\n3. Test specification (Blake)\n\nDesign review is on Wednesday; once it's approved, we move on to implementation.",
     "mentions": [],
     "createdAt": "2026-12-01T09:02:00.000Z",
     "department": "PM"
@@ -26,6 +28,7 @@
     "author": "Parker",
     "emoji": "💰",
     "content": "補足です。見積もり工数 60h に対して現在の進捗は計画通り。利益率は 42% の見込みです。",
+    "content_en": "A quick addition: against the 60-hour estimate, we're on schedule so far. Projected profit margin is 42%.",
     "mentions": [],
     "createdAt": "2026-12-01T09:06:00.000Z",
     "department": "経理"

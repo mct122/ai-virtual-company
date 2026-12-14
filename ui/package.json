@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:demo": "node --test tests/demo-mode.test.mjs",
-    "test:i18n": "node --test tests/i18n.test.mjs"
+    "test:i18n": "node --test tests/i18n.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e-language.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
@@ -29,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
