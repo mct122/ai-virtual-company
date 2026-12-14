@@ -742,6 +742,8 @@ A task that hits the limit is stopped automatically (`max_budget_usd` parameter)
 ### Free local model, text only (`LOCAL_TEXT_DEPTS`, opt-in)
 `STAFF_LOCAL_DEPTS=経理` (or `finance`) sends that department's tasks to the local OpenAI-compatible server (`agents/llm_provider.py`, Ollama by default) instead of the Claude Agent SDK. The local agent gets **no tools** (it cannot read, write or run anything) and answers from the task text only; its prompt is the usual staff prompt + the department's `CLAUDE.md` + a text-only note. Only departments listed in `LOCAL_TEXT_DEPTS` may use it (today: 経理 (Finance), whose routine expense checks need no tools); any other value is refused with an error. Unset means every department runs on Claude as before.
 
+**Expense checks on the local model: the model judges, code calculates.** For a monthly expense check use `run_expense_check(agent, expenses, budgets)`, not a free-text task. The model only returns a category per expense id as JSON (it never sees amounts or budgets); invalid JSON or a schema error is sent back once with the error, then recorded as a failure. `finance_calc.py` computes every total, the budget status (**over = spent strictly greater than the budget**; equal is "at") and the overruns, and lists omitted, duplicated or unknown-category expenses as uncategorized, so the totals always add up to the input total. Report figures come only from code; never take a number from the model's text.
+
 ### HEARTBEAT monitoring
 `cmd_dispatch` updates `board/HEARTBEAT.md` on every run.
 If the last update is more than 30 minutes old, the system may have stopped (it recovers on the next message sent from the UI).

@@ -37,6 +37,7 @@ class FakeOllama:
     def __init__(self):
         self.mode, self.delay, self.requests, self.active, self.max_active = "ok", 0.0, [], 0, 0
         self.judge_reply = '{"actions": 2, "owners": 2, "numbers": 1, "risks": 2, "fit": 1, "comment": "ok"}'
+        self.replies: list[str] = []  # queued replies, used first (one per request)
         fake = self
         lock = threading.Lock()
 
@@ -77,7 +78,10 @@ class FakeOllama:
                     if fake.mode == "500":
                         return self._send(500, b'{"error": "boom"}')
                     system = body["messages"][0]["content"]
-                    text = fake.judge_reply if system == ev.JUDGE_SYSTEM else GOOD_PLAN
+                    if fake.replies:
+                        text = fake.replies.pop(0)
+                    else:
+                        text = fake.judge_reply if system == ev.JUDGE_SYSTEM else GOOD_PLAN
                     self._send(200, json.dumps({
                         "id": "x", "object": "chat.completion", "model": body["model"],
                         "choices": [{"index": 0, "message": {"role": "assistant", "content": text},
@@ -422,10 +426,12 @@ def test_other_departments_stay_on_the_sdk_and_errors_are_recorded(ws, fake_serv
 
 
 def test_run_local_staff_reference_and_task():
-    """UT-PY-137: the fictional task lists 12 expenses and 4 budgets but not the hidden categories; the reference totals and over-budget amounts are computed."""
+    """UT-PY-137: the fictional task gives the model 12 expense ids and descriptions and the 4 category names, but no amounts, budgets or hidden categories; the reference totals and over-budget amounts are computed."""
     task = rls.task_text()
-    assert task.count("— ¥") == 12 and "Software: ¥30,000" in task
-    assert "Office supplies" in task and task.count("Office supplies") == 1  # only in the budget list
+    assert all(f"\n{i}. " in task for i in range(1, 13)) and "¥" not in task and "30000" not in task
+    assert '"Software", "Travel", "Office supplies", "Marketing"' in task
+    assert "Taxi from the station to a client office" in task and "4800" not in task
+    assert [e["amount"] for e in rls.expenses()][:2] == [4800, 8600] and "category" not in rls.expenses()[0]
     ref = rls.reference()
     assert ref["totals"] == {"Software": 33300, "Travel": 26900, "Office supplies": 16100, "Marketing": 53000}
     assert ref["over_budget"] == {"Software": 3300, "Office supplies": 1100, "Marketing": 3000}
@@ -433,15 +439,28 @@ def test_run_local_staff_reference_and_task():
 
 
 def test_run_local_staff_dry_run_and_fake_server(ws, fake_server, no_sdk, tmp_path, monkeypatch):
-    """IT-PY-060: --dry-run records a canned reply without HTTP; a real run against the fake server records task, prompt, output, latency and tokens, no local paths; the env is restored."""
+    """IT-PY-060: --dry-run records a canned JSON reply without HTTP; a run against the fake server records the prompts, raw replies, parsed categories, code-computed report, comparison with the reference, latency and tokens, no local paths; the env is restored."""
     monkeypatch.delenv("STAFF_LOCAL_DEPTS", raising=False)
     dry = json.loads(rls.main(["--dry-run", "--out-dir", str(tmp_path / "out")]).read_text(encoding="utf-8"))
-    assert dry["dry_run"] and dry["output"] == rls.CANNED_REPLY and fake_server.requests == []
+    assert dry["dry_run"] and dry["attempts"][0]["reply"] == rls.CANNED_REPLY and fake_server.requests == []
+    assert dry["comparison_to_reference"] == {"category_accuracy": "12/12", "uncategorized_items": 0,
+                                              "wrong_within_budget_calls": [], "false_overruns": [],
+                                              "totals_match_reference": True}
+    # the fake model leaves out expense 10 and calls expense 9 "Transport"
+    labels = [{"id": i, "category": cat} for i, (_, _, cat) in enumerate(rls.EXPENSES, 1) if i != 10]
+    labels[8]["category"] = "Transport"
+    fake_server.replies = ["Here you go: not json", json.dumps({"assignments": labels})]
     real_path = rls.main(["--out-dir", str(tmp_path / "out")])
     real = json.loads(real_path.read_text(encoding="utf-8"))
-    assert real_path.name == "run.json" and not real["dry_run"] and real["output"] == GOOD_PLAN
-    assert real["model"] == MODEL and real["prompt_tokens"] == 11 and real["completion_tokens"] == 7
-    assert real["task"] == rls.task_text() and real["system_prompt"].endswith(ar.LOCAL_SYSTEM_EXTRA)
+    assert real_path.name == "run.json" and not real["dry_run"] and real["classification_ok"]
+    assert [a["error"] is None for a in real["attempts"]] == [False, True]
+    assert real["attempts"][0]["reply"] == "Here you go: not json" and real["calls"] == 2
+    assert real["model"] == MODEL and real["prompt_tokens"] == 22 and real["completion_tokens"] == 14
+    assert real["task"] == rls.task_text() and real["system_prompt"].endswith(ar.EXPENSE_SYSTEM_EXTRA)
+    assert len(real["parsed_categories"]) == 10 and "Check: categorized ¥116,000 + uncategorized ¥13,300" in real["report"]
+    cmp = real["comparison_to_reference"]
+    assert cmp["category_accuracy"] == "10/12" and cmp["uncategorized_items"] == 2
+    assert cmp["wrong_within_budget_calls"] == ["Software"] and cmp["false_overruns"] == []
     assert real["reference"] == rls.reference() and real["latency_s"] is not None and no_sdk == []
     dumped = real_path.read_text(encoding="utf-8")
     for secret in (str(tmp_path), str(Path.home())):

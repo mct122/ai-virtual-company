@@ -27,7 +27,8 @@ Instructions for agents that change the code, tests or docs of AI Virtual Compan
 | `company/agents/projects.py` | Project kickoff, status, scan, `run` / `assign` |
 | `company/agents/autonomy.py` | Proactive posts and PDCA reviews |
 | `company/agents/dispatch.py` | Reads the inboxes, picks the assignee, runs the work, checks the reply |
-| `company/agents/agent_runner.py` | Claude Agent SDK runner: `DEPT_TOOLS`, `DEPT_MODEL`, `DEPT_MAX_BUDGET`, Checker mode, task logs; opt-in text-only local-model path for `LOCAL_TEXT_DEPTS` (`STAFF_LOCAL_DEPTS`) |
+| `company/agents/agent_runner.py` | Claude Agent SDK runner: `DEPT_TOOLS`, `DEPT_MODEL`, `DEPT_MAX_BUDGET`, Checker mode, task logs; opt-in text-only local-model path for `LOCAL_TEXT_DEPTS` (`STAFF_LOCAL_DEPTS`); `run_expense_check` |
+| `company/agents/finance_calc.py` | Finance expense check on the local model: schema check and one retry for the model's JSON categories, then totals, budget status (over = strictly greater), overruns, uncategorized items and the report, all in code (`agent_runner.run_expense_check`) |
 | `company/agents/context.py` | Builds each staff agent's system prompt (persona, `CORE_VALUES`, roster, feedback, reflection, CEO memory) |
 | `company/agents/roster.py`, `roster_ja.py`, `lang.py` | The 21 staff (the only source of truth for who exists), JA prompts, `COMPANY_LANG` |
 | `company/agents/rtm.py` | Requirements traceability matrix per project |

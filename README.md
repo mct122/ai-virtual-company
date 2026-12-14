@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-977%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-988%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -258,12 +258,31 @@ python scripts/run_local_staff.py --dry-run   # canned reply, no server
 python scripts/run_local_staff.py             # one real run -> eval/local-staff/<run-id>/run.json
 ```
 
-**One real run** (2026-12-14, n = 1; **qwen2.5:7b-instruct, local, not Claude**; Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; output cap 1,500 tokens). Recording, unedited: [eval/local-staff/2026-12-14T140911Z/run.json](eval/local-staff/2026-12-14T140911Z/run.json) (the task, the exact system prompt, the output, latency, tokens, and a reference answer computed by the script).
+The script now runs the expense check described under "The model judges, code calculates" below; the first recording was made with the earlier free-text version of the same task.
+
+**First real run, before the change** (2026-12-14, n = 1; **qwen2.5:7b-instruct, local, not Claude**; Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; output cap 1,500 tokens). Recording, unedited: [eval/local-staff/2026-12-14T140911Z/run.json](eval/local-staff/2026-12-14T140911Z/run.json) (the task, the exact system prompt, the output, latency, tokens, and a reference answer computed by the script).
 
 - **Task** (fictional): Reese, the Finance Assistant, gets 12 expenses of the virtual company (¥2,400 to ¥22,000 each, ¥129,300 in all) and four monthly budgets (Software ¥30,000, Travel ¥40,000, Office supplies ¥15,000, Marketing ¥50,000), and is asked to categorise them, total each category and flag every category over budget.
 - **Time and tokens:** 135.2 s for the single call; 2,762 prompt tokens (mostly the staff prompt and Finance rules), 340 output tokens. Cost: none (local).
 - **Quality: wrong on the part that matters.** The 10 expenses it listed were all put in the right category, and the Marketing total and overrun (¥53,000, over by ¥3,000) are right. But it left out 2 of the 12 expenses (HostBay server ¥9,500, taxi ¥3,800), so the Software total is ¥23,800 instead of ¥33,300. Of the three categories that are over budget (reference: Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000) it flagged only Marketing. It wrote "Software: ¥23,800 (within budget)" and "Office Supplies: ¥16,100 (within budget)" (¥16,100 is over the ¥15,000 budget), and flagged a category that is not over: "Travel: ¥23,100 (over budget by ¥1,100)" against a ¥40,000 budget. It also wrapped the whole reply in a Markdown code fence.
 - **What this means:** the plumbing works (opt-in switch, no tools, prompt, recording), but on this one run the 7B model's arithmetic and completeness are not good enough to trust an expense check without a person or a deterministic total next to it. n = 1, so this is one example, not a measured error rate.
+
+#### The model judges, code calculates (round 10)
+
+**Design change.** For the expense check the model now does only the judgement: it returns a JSON object with one category per expense id (`agent_runner.run_expense_check`); it never sees the amounts or budgets. The reply is checked against a schema, and invalid JSON or a schema error is sent back once with the error message; a second failure is recorded and every expense is listed as uncategorized. Python (`company/agents/finance_calc.py`) does all the arithmetic and writes the report: totals per category, **over budget = spent strictly greater than the budget** (exactly at the budget is "at", not an overrun), overrun amounts, and an "uncategorized" list for every expense the model omits, labels twice or puts in an unknown category, so the category totals plus uncategorized always equal the input total. The model may add a short note, shown below a rule and dropped if it contains digits; the free-text path for other Finance tasks is unchanged.
+
+**Before / after on the same 12 fictional expenses** (n = 1 each; **qwen2.5:7b-instruct, local, not Claude**; same machine, 1,500-token cap; reference = the hidden labels in `scripts/run_local_staff.py`). After: [eval/local-staff/2026-12-14T144313Z/run.json](eval/local-staff/2026-12-14T144313Z/run.json) (unedited: the raw model reply, the parsed categories, the code-computed report, latency, tokens, and the comparison with the reference). The "before" counts were read by hand from the first recording above.
+
+| | Before: model writes the whole report | After: model labels, code calculates |
+|---|---:|---:|
+| Expenses missing from the result | 2 of 12 | 0 of 12 |
+| Over-budget categories called "within budget" | 2 (Software, Office supplies) | 0 |
+| Categories flagged over budget that are not | 1 (Travel) | 0 |
+| Category accuracy vs the reference | 10/12 (the 2 missing count as wrong) | 12/12 |
+| Model time | 135.2 s (1 call) | 98.8 s (1 call, no retry needed) |
+| Tokens (prompt + output) | 2,762 + 340 | 2,791 + 155 |
+
+After the change the report shows all three overruns (Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000), because the sums are no longer the model's job. With one run each this shows the design removes the arithmetic and omission errors on this task; it does not measure how often the model picks a wrong category, which would now show up as a wrong total or an uncategorized line, never as a silently missing expense.
 
 The demo does not include this run: the demo's DM list drives the sidebar on every page, so adding a conversation there would change every screen's baseline. The recording is in the JSON above.
 
@@ -307,7 +326,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 977 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 967 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 988 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 978 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -331,18 +350,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-977 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+988 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server | pytest | 477 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry) | pytest | 488 |
 | UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 362 |
 | Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (73); visual regression (10); accessibility with axe, EN + JA (33); security headers, CSP, no secrets in the bundle (8) | Playwright | 124 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 967 of the 977 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 978 of the 988 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

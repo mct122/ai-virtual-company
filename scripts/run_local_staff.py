@@ -1,18 +1,21 @@
 """Run one routine Finance task on a free local model (Ollama) through the staff agent runner, and record it.
 
-The task is fixed and fictional: categorise 12 expenses of the virtual company and flag every
-category over its monthly budget. The run goes through company/agents/agent_runner.py with
-STAFF_LOCAL_DEPTS=経理, so it uses the same staff prompt as a Claude run plus the Finance rules
-(company/finance/CLAUDE.md) and the text-only note; the local model gets no tools.
+The task is fixed and fictional: 12 expenses of the virtual company and 4 monthly budgets. Since
+round 10 the model only judges and code calculates: agent_runner.run_expense_check() asks the
+model for a category per expense id as JSON (schema-checked, one retry with the error message),
+and company/agents/finance_calc.py does every total, budget comparison and the report text. The
+run uses STAFF_LOCAL_DEPTS=経理, the usual staff prompt plus the Finance rules
+(company/finance/CLAUDE.md) and a classifier note; the local model gets no tools.
 
 Usage:
     python scripts/run_local_staff.py --dry-run     # canned reply: no server, no network
     python scripts/run_local_staff.py               # real run against Ollama (free, local)
 
-Writes eval/local-staff/<run-id>/run.json (run-dry.json for a dry run): the task text, the exact
-system prompt sent, the unedited output, latency, token counts, the model tag and server URL, and
-a reference answer computed by this script from the hidden category labels (not shown to the
-model) so the output can be checked by hand. No local file paths or user names are written.
+Writes eval/local-staff/<run-id>/run.json (run-dry.json for a dry run): the prompts sent, every raw
+model reply with its error (if rejected), the parsed categories, the code-computed calculation and
+report, latency, token counts, the model tag and server URL, a reference answer computed by this
+script from the hidden category labels (not shown to the model), and a comparison with it. No
+local file paths or user names are written.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ for p in (str(ROOT), str(ROOT / "company" / "agents")):
 
 from agents import llm_provider  # noqa: E402
 from agents.llm_provider import ChatResult  # noqa: E402
+import finance_calc  # noqa: E402
 
 AGENT = "Reese"  # Finance Assistant (経理)
 DEPARTMENT = "経理"
@@ -52,13 +56,14 @@ EXPENSES = [
 ]
 
 
+def expenses() -> list[dict]:
+    """The input for the check: id, description and amount (no category)."""
+    return [{"id": i, "description": desc, "amount": amount} for i, (desc, amount, _) in enumerate(EXPENSES, 1)]
+
+
 def task_text() -> str:
-    lines = [f"{i}. {desc} — ¥{amount:,}" for i, (desc, amount, _) in enumerate(EXPENSES, 1)]
-    budgets = "\n".join(f"- {cat}: ¥{amt:,}" for cat, amt in BUDGETS.items())
-    return ("Routine monthly expense check (fictional data). Categorise these 12 expenses into the "
-            "four budget categories below, total each category, and flag every category that is over "
-            "its monthly budget, with the amount it is over by.\n\n"
-            f"Expenses this month:\n" + "\n".join(lines) + f"\n\nMonthly budgets:\n{budgets}")
+    """The classification prompt the model gets (descriptions only; amounts and budgets stay in code)."""
+    return finance_calc.classification_prompt(expenses(), list(BUDGETS))
 
 
 def reference() -> dict:
@@ -71,7 +76,28 @@ def reference() -> dict:
             "over_budget": over, "grand_total": sum(totals.values())}
 
 
-CANNED_REPLY = "Dry run: canned reply, no model was called."
+def compare(calculation: dict) -> dict:
+    """How the run's result differs from the reference: the numbers in the README table come from here."""
+    ref = reference()
+    ref_cat = {i: cat for i, (_, _, cat) in enumerate(EXPENSES, 1)}
+    assigned = {int(k): v for k, v in calculation["assigned"].items()}
+    correct = sum(1 for i, cat in assigned.items() if ref_cat[i] == cat)
+    status = {c: v["status"] for c, v in calculation["categories"].items()}
+    return {
+        "category_accuracy": f"{correct}/{len(EXPENSES)}",
+        "uncategorized_items": len(calculation["uncategorized"]),
+        "wrong_within_budget_calls": sorted(c for c in ref["over_budget"] if status[c] != "over"),
+        "false_overruns": sorted(c for c, s in status.items() if s == "over" and c not in ref["over_budget"]),
+        "totals_match_reference": {c: v["spent"] for c, v in calculation["categories"].items()} == ref["totals"],
+    }
+
+
+def _canned_reply() -> str:
+    return json.dumps({"assignments": [{"id": i, "category": cat} for i, (_, _, cat) in enumerate(EXPENSES, 1)],
+                       "note": "Dry run: canned reply, no model was called."})
+
+
+CANNED_REPLY = _canned_reply()
 
 
 def _canned_chat(system: str, user: str, **_) -> ChatResult:
@@ -90,13 +116,12 @@ def main(argv: list[str] | None = None) -> Path:
 
     started = datetime.now(timezone.utc)
     run_id = started.strftime("%Y-%m-%dT%H%M%SZ")
-    task = task_text()
     saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), ar._llm_provider
     os.environ["STAFF_LOCAL_DEPTS"] = DEPARTMENT
     if args.dry_run:
         ar._llm_provider = lambda: _DryProvider
     try:
-        result = ar.run_agent_task(AGENT, task)
+        result = ar.run_expense_check(AGENT, expenses(), BUDGETS)
     finally:
         ar._llm_provider = saved_provider
         if saved_env is None:
@@ -110,19 +135,29 @@ def main(argv: list[str] | None = None) -> Path:
         "dry_run": args.dry_run,
         "agent": AGENT,
         "department": DEPARTMENT,
-        "path": "agent_runner local text-only (STAFF_LOCAL_DEPTS), no tools",
+        "path": "agent_runner.run_expense_check: model returns categories as JSON, code calculates (finance_calc)",
         "model": result.model,
         "base_url": base_url,
         "max_tokens": llm_provider.max_tokens(),
         "timeout_s": timeout,
         "is_error": result.is_error,
         "latency_s": result.usage.get("duration_s"),
+        "calls": result.usage.get("calls"),
         "prompt_tokens": result.usage.get("prompt_tokens"),
         "completion_tokens": result.usage.get("completion_tokens"),
         "system_prompt": result.system_prompt,
-        "task": task,
-        "output": result.full_text,
+        "task": result.user_prompt,
+        "input": {"expenses": expenses(), "budgets": BUDGETS},
+        "attempts": [vars(a) for a in result.attempts],
+        "classification_ok": result.classification_ok,
+        "failure": result.failure,
+        "parsed_categories": result.calculation["assigned"],
+        "model_note": result.note,
+        "model_note_dropped": result.note_dropped,
+        "calculation": result.calculation,
+        "report": result.report,
         "reference": reference(),
+        "comparison_to_reference": compare(result.calculation),
     }
     out = Path(args.out_dir) / run_id
     out.mkdir(parents=True, exist_ok=True)
