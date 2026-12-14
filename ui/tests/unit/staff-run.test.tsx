@@ -70,4 +70,42 @@ describe("StaffRun", () => {
     expect(second.container).toBeEmptyDOMElement();
     expect([yen(0), yen(1234), yen(-13100)]).toEqual(["¥0", "¥1,234", "-¥13,100"]);
   });
+
+  it("UT-UI-234 'Needs review' lists the code's flags in English: near-budget categories (±5%), uncategorized items, low-confidence labels", async () => {
+    installFetch({ [URL_]: () => ({ ...RUN, review: {
+      near_budget_pct: 5, confidence_requested: true,
+      near_budget: [{ category: "Marketing", budget: 50000, spent: 50000, difference: 0 },
+        { category: "Travel", budget: 12000, spent: 12600, difference: 600 }],
+      uncategorized: [{ id: 7, description: "Toner", amount: 7400, reason: "omitted by the model" }],
+      low_confidence: [{ id: 3, description: "Refund: returned keyboard", amount: -4500, category: "Software" }],
+    } }) });
+    render(<StaffRun />);
+    const box = await screen.findByTestId("staff-run-review");
+    expect(box).toHaveTextContent("Needs review (flagged by code)");
+    expect(box).toHaveTextContent("within ±5% of the budget (exactly 5% included; a ¥0 budget is never flagged)");
+    expect(screen.getAllByRole("listitem").map(li => li.textContent)).toEqual([
+      "Marketing: spent ¥50,000 is within ±5% of the ¥50,000 budget (¥0)",
+      "Travel: spent ¥12,600 is within ±5% of the ¥12,000 budget (¥600)",
+      "#7 Toner (¥7,400): uncategorized",
+      "#3 Refund: returned keyboard (-¥4,500): the model marked its label (Software) low confidence",
+    ]);
+    expect(screen.queryByTestId("staff-run-review-none")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("staff-run-review-noconf")).not.toBeInTheDocument();
+  });
+
+  it("UT-UI-235 'Needs review' in Japanese with nothing flagged, and the note that an older recording has no confidence marks; no review data shows no box", async () => {
+    installFetch({ [URL_]: () => ({ ...RUN, review: { near_budget_pct: 5, confidence_requested: false,
+      near_budget: [], uncategorized: [], low_confidence: [] } }) });
+    act(() => setLang("ja"));
+    const { unmount } = render(<StaffRun />);
+    const box = await screen.findByTestId("staff-run-review");
+    expect(box).toHaveTextContent("要確認（コードが判定）");
+    expect(screen.getByTestId("staff-run-review-none")).toHaveTextContent("印の付いたものはありません。");
+    expect(screen.getByTestId("staff-run-review-noconf")).toHaveTextContent("確信度を尋ねる前");
+    unmount();
+    installFetch({ [URL_]: () => RUN });
+    render(<StaffRun />);
+    await screen.findByTestId("staff-run");
+    expect(screen.queryByTestId("staff-run-review")).not.toBeInTheDocument();
+  });
 });

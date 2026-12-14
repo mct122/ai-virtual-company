@@ -243,6 +243,8 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-231 | Unit | StaffRun | the recorded Finance staff run: REAL RUN label, "qwen2.5:7b-instruct (Ollama, local) — not Claude", real timing and tokens, the model reply verbatim, the code's table (over / within / exactly at budget, -¥ differences), reconciliation line, Markdown report, link to the raw JSON | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-232 | Unit | StaffRun | Japanese labels around the verbatim reply; several attempts are numbered; without hardware or source those parts are left out | ui/tests/unit/staff-run.test.tsx |
 | UT-UI-233 | Unit | StaffRun | renders nothing when the recording is missing (404) or malformed; yen() formats like the code's report | ui/tests/unit/staff-run.test.tsx |
+| UT-UI-234 | Unit | StaffRun · ReviewFlags | "Needs review (flagged by code)" lists near-budget categories (±5%, the rule stated), uncategorized items and low-confidence labels in English | ui/tests/unit/staff-run.test.tsx |
+| UT-UI-235 | Unit | StaffRun · ReviewFlags | Japanese "要確認" box with nothing flagged and the note that an older recording has no confidence marks; without review data no box is shown | ui/tests/unit/staff-run.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |
@@ -254,6 +256,7 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | IT-API-117 | Integration | API in demo mode — board meeting | ?scenario=recorded-saas-costs-cap700 returns the first run (700-token cap) with its cut-off note and six verbatim steps | ui/tests/integration/api-demo.test.ts |
 | IT-API-118 | Integration | API in demo mode — board meeting | ?staff=finance-expense-check returns the real Finance run (qwen2.5:7b-instruct, 98.8 s, 1 call, 2,791 + 155 tokens) with the replies and report equal to the recording in eval/local-staff/; an unknown id is 404 | ui/tests/integration/api-demo.test.ts |
 | IT-API-119 | Integration | API (local data) — board meeting scenarios | ?staff=<id> serves a local board/staff-runs.json with its note; missing, corrupt or shapeless files and unknown ids are 404, malformed ids 400 | ui/tests/integration/api-local.test.ts |
+| IT-API-120 | Integration | API in demo mode — board meeting | the Finance staff run carries the code's "needs review" flags: the near-budget list matches the ±5% rule applied to the served figures, nothing uncategorized, no confidence asked in that recording | ui/tests/integration/api-demo.test.ts |
 | UT-UI-120 | Unit | StartContent (/start) | English page: one h1 with the agent count, demo note, buttons and cards with their targets | ui/tests/unit/start-page.test.tsx |
 | UT-UI-121 | Unit | StartContent (/start) | Japanese page when the language is ja, without the English copy | ui/tests/unit/start-page.test.tsx |
 | UT-UI-122 | Unit | StartContent (/start) | stats show the roster counts passed in and the numbers from PROJECT_STATS; no demo note outside demo mode | ui/tests/unit/start-page.test.tsx |
@@ -269,4 +272,4 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | IT-API-102 | Integration | API (local data) — agent status | working from in_progress tasks, needs_you from escalation filer lines (wins); .en siblings ignored | ui/tests/integration/api-agent-status.test.ts |
 | IT-API-103 | Integration | API (local data) — agent status | no state / escalation folders → everyone idle; no roster → {} | ui/tests/integration/api-agent-status.test.ts |
 
-**Totals:** 169 unit case IDs (210 executed tests), 68 integration case IDs (130 executed tests).
+**Totals:** 194 unit case IDs (235 executed tests), 73 integration case IDs (135 executed tests).

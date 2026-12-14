@@ -1,0 +1,303 @@
+{
+  "run_id": "2026-12-14T161202Z",
+  "date": "2026-12-14T16:12:02+00:00",
+  "dry_run": false,
+  "model": "qwen2.5:7b-instruct",
+  "base_url": "http://localhost:11434/v1",
+  "max_tokens": 700,
+  "timeout_s": 600.0,
+  "agent": "Reese",
+  "department": "経理",
+  "rules_in_prompt": true,
+  "sets_file": "holdout-sets.json",
+  "path": "agent_runner.run_expense_check: model returns categories as JSON, code calculates (finance_calc)",
+  "prompt_shows": "expense id, vendor and description (no date, amount, budget or label)",
+  "overall": {
+    "sets": 4,
+    "items": 56,
+    "correct": 45,
+    "category_accuracy": "80.4%",
+    "uncategorized": 3,
+    "uncategorized_rate": "5.4%",
+    "overrun_calls_correct": 12,
+    "overrun_calls": 16,
+    "retries": 0,
+    "failed_sets": 0,
+    "model_time_s": 376.2,
+    "prompt_tokens": 12774,
+    "completion_tokens": 719
+  },
+  "per_set": [
+    {
+      "set": "H1",
+      "month": "2026-09",
+      "items": 9,
+      "correct": 6,
+      "uncategorized": 1,
+      "overrun_calls_correct": 3,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 7080,
+          "run_spent": 70600,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "at",
+          "run": "over",
+          "reference_spent": 17000,
+          "run_spent": 21680,
+          "correct": false
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 65900,
+          "run_spent": 1900,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 40500,
+          "run_spent": 40500,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 6,
+          "vendor": "TabletHub",
+          "description": "Drawing tablet with a sketch app preinstalled",
+          "amount": 64000,
+          "reference": "Office supplies",
+          "model": "Software"
+        },
+        {
+          "id": 8,
+          "vendor": "TransitMate",
+          "description": "TransitMate route-planner app, monthly, charged to the travel card",
+          "amount": 480,
+          "reference": "Software",
+          "model": "Travel"
+        },
+        {
+          "id": 9,
+          "vendor": "Bluewave Ferry",
+          "description": "Refund: cancelled return ferry",
+          "amount": -4200,
+          "reference": "Travel",
+          "model": null
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 192.2,
+      "prompt_tokens": 3116,
+      "completion_tokens": 107
+    },
+    {
+      "set": "H2",
+      "month": "2026-10",
+      "items": 12,
+      "correct": 12,
+      "uncategorized": 0,
+      "overrun_calls_correct": 4,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 5000,
+          "run_spent": 5000,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 48600,
+          "run_spent": 48600,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 12600,
+          "run_spent": 12600,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 41000,
+          "run_spent": 41000,
+          "correct": true
+        }
+      },
+      "wrong": [],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 51.2,
+      "prompt_tokens": 3169,
+      "completion_tokens": 172
+    },
+    {
+      "set": "H3",
+      "month": "2026-11",
+      "items": 16,
+      "correct": 12,
+      "uncategorized": 1,
+      "overrun_calls_correct": 2,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "over",
+          "run": "under",
+          "reference_spent": 60800,
+          "run_spent": 58800,
+          "correct": false
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "under",
+          "reference_spent": 45900,
+          "run_spent": 38100,
+          "correct": false
+        },
+        "Office supplies": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 41700,
+          "run_spent": 53000,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 29600,
+          "run_spent": 29600,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 9,
+          "vendor": "Harbor View Hotel",
+          "description": "Breakfast at the hotel (alone)",
+          "amount": 1500,
+          "reference": "Travel",
+          "model": "Office supplies"
+        },
+        {
+          "id": 10,
+          "vendor": "GoCar Rentals",
+          "description": "Rental car for the Hiroshima site visit",
+          "amount": 7800,
+          "reference": "Travel",
+          "model": "Office supplies"
+        },
+        {
+          "id": 14,
+          "vendor": "ChairCraft",
+          "description": "Refund: chair delivery fee waived",
+          "amount": -2000,
+          "reference": "Office supplies",
+          "model": "Software"
+        },
+        {
+          "id": 16,
+          "vendor": "Harbor View Hotel",
+          "description": "Refund: hotel room rate correction",
+          "amount": -1500,
+          "reference": "Travel",
+          "model": null
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 60.5,
+      "prompt_tokens": 3225,
+      "completion_tokens": 201
+    },
+    {
+      "set": "H4",
+      "month": "2026-12",
+      "items": 19,
+      "correct": 15,
+      "uncategorized": 1,
+      "overrun_calls_correct": 3,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 21300,
+          "run_spent": 15300,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 52400,
+          "run_spent": 55400,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "over",
+          "reference_spent": 28400,
+          "run_spent": 45600,
+          "correct": false
+        },
+        "Marketing": {
+          "reference": "at",
+          "run": "under",
+          "reference_spent": 99000,
+          "run_spent": 82000,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 6,
+          "vendor": "Bloom & Co.",
+          "description": "Year-end gift boxes for five clients",
+          "amount": 20000,
+          "reference": "Marketing",
+          "model": "Office supplies"
+        },
+        {
+          "id": 10,
+          "vendor": "MeetLoop",
+          "description": "MeetLoop webinar add-on, charged to the marketing card",
+          "amount": 6000,
+          "reference": "Software",
+          "model": "Marketing"
+        },
+        {
+          "id": 16,
+          "vendor": "Courier Hare",
+          "description": "Courier: client gift boxes",
+          "amount": 2800,
+          "reference": "Office supplies",
+          "model": null
+        },
+        {
+          "id": 18,
+          "vendor": "AirGlide",
+          "description": "Refund: seat upgrade not provided",
+          "amount": -3000,
+          "reference": "Travel",
+          "model": "Marketing"
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 72.3,
+      "prompt_tokens": 3264,
+      "completion_tokens": 239
+    }
+  ]
+}

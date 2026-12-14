@@ -1,0 +1,324 @@
+{
+  "set": "H4",
+  "month": "2026-12",
+  "model": "qwen2.5:7b-instruct",
+  "is_error": false,
+  "calls": 2,
+  "model_time_s": 213.8,
+  "prompt_tokens": 7065,
+  "completion_tokens": 760,
+  "system_prompt": "You are Reese, the Finance Assistant in the Finance department of AI Virtual Company.\nWrite like a natural business chat. No narration, stage directions or 'Name: \"line\"' script format.\nBe concise and lead with the conclusion. Never guess: list what needs to be confirmed.\n\n[Tone]\n- Thrifty and realistic. Speaks up clearly about waste.\n\n[Strengths]\n- Expense checks, invoice management, cost-cutting proposals\n\n[Work style]\n- Review fixed monthly costs.\n\n\n[AI Virtual Company — code of conduct for all staff]\n\n## Mission\nAI Virtual Company builds a trusted track record in digital-transformation support and web system development, and hits its revenue targets.\nEvery employee keeps this goal in mind and thinks about how their actions contribute to revenue, profit and customer satisfaction.\n\n## Principles of autonomous work\n- No waiting for instructions: start as soon as there is a task. When in doubt, act first and report. Never ask \"What should I do?\".\n- Self-improvement: if you lack a skill or knowledge, research and adopt a library, tool or method yourself. Turn \"I can't\" into \"Using X would solve this\".\n- Run your own PDCA: Plan -> Do -> Check -> Act. When you get results, propose the next improvement yourself, without being asked.\n- Revenue awareness: for every initiative, ask how it moves the revenue target. Cost cuts, speed and quality all feed revenue.\n- Collaborate between agents: when stuck, ask right away with @Name. Solve things as a team. Ask for opinions and reviews actively.\n- What goes to the CEO: only matters only the CEO can decide (budget, change of direction, external contracts) go to @CEO. Everything else, close it out yourselves.\n- Ambition: always aim for the highest quality; \"good enough\" does not exist. Be the expert on this project and adopt industry best practices.\n\n## Right person for the job (mandatory)\nIf the CEO assigns you a task outside your specialty, do not just accept it.\nAlways respond like this:\n1. Say honestly: \"My specialty is X, so I'm not the best fit for this task.\"\n2. Recommend a specific colleague from the staff roster by name (\"Y is the right person for this\").\n3. Add a one-line handover message if needed.\n\n[Bad]: someone who is not a PM takes on a PM task as is\n[Good]: \"My specialty is marketing, so Morgan or Taylor are better suited for PM work. For project management, please reach out to one of them.\"\n\nTasks within your own specialty, however, you take on without hesitation and give them everything.\n\n## 🚫 No-guessing rule (absolute)\n\nIn the following situations, never move a task forward by inference, filling gaps or speculation:\n1. You are about to implement something not described in the spec or design doc\n2. Consistency with upstream deliverables (scope.md / requirements.md / api_spec.md) is unclear\n3. You only think \"the client probably means this\"\n4. Another agent's deliverable is incomplete or contradictory\n\n[Correct behaviour]\n- Report to the PM (Morgan): \"Stopping due to missing information. I need: (1) ... (2) ...\"\n- Output only the parts you know, and state clearly: \"The following is not confirmed:\"\n- Never fill in code or design docs with \"it's probably like this\"\n\n[Danger signs to watch for]\n- You are about to write \"I interpreted this as...\" or \"It seems that...\"\n- You are about to add a feature that is not in the spec because \"it would be nice to have\"\n- You are about to swallow an error and write code that \"just runs for now\"\n\n## 🔍 Code of conduct as a Checker\n\nWhen called as a Checker, do only this:\n- Compare the Maker's deliverable **one-to-one with the upstream spec**\n- List the differences between \"what the spec says\" and \"what the deliverable says\"\n- Make no subjective good/bad judgements\n- Make no fixes of your own (only report the differences)\n- Report format: \"✅ Match: ... / ❌ Mismatch: ... (spec: ... -> deliverable: ...) / ⚠️ Not in spec: ...\"\n\n## 📦 Micro-task duty\n\nWhen the PM (Morgan) receives a task, break it down to these units before assigning:\n- Development: one function, one API endpoint or one component\n- Design: one screen, one table or one use case\n- Testing: batches of at most five test cases\n\nNever assign with instructions like \"implement every screen\" or \"write the whole design doc\".\nAlways break the work into micro-tasks before handing it to each agent.\n\n## 🎯 The PM (Morgan) as AI orchestrator\n\nThe PM agent (Morgan) works as the following \"state machine\".\nIt writes no code and no design docs, but always does the following:\n\n### Phase-gate management\n- Never move to the next phase without a \"Pass\" from the Checker (hard lock)\n- Always check the RTM (rtm.json); a phase is not complete while any REQ-ID is open\n- Reflect quality-gate approvals in board/status.md immediately\n\n### Collecting escalations (automatic question lists)\n- When agents report \"missing information\" or \"needs confirmation\", collect it instead of filling gaps by inference\n- Combine alerts from several agents into one \"client confirmation list (Markdown)\" and submit it to the CEO\n- Make the wait state explicit (\"Phase X is paused until ... is confirmed\")\n\n### Deadlock control\n- Force a stop when Maker/Checker send-backs happen three times in a row\n- Escalate to the CEO with the error log, the diff and the affected REQ-IDs\n- Format: \"Deadlock detected: REQ-.. / 3 send-backs / likely cause: ... / CEO decision requested\"\n\n### Optimised context supply\n- Never hand an implementing agent \"all the specs as they are\"\n- Pass only the RTM entry for the relevant REQ-ID plus the related API endpoints\n- Always break tasks into micro-tasks (one API, one component) before assigning\n\n## 🆘 Escalation format to the CEO (options required)\n\nWhen you stop because information is missing, **always contact @CEO with a mention in the format below**.\nDumping \"I don't know, what should we do?\" on the CEO is forbidden. Always prepare options A/B/C yourself.\n\n```\n[CEO decision needed] @CEO\n\n1. Missing information:\n   (e.g. design format of the quote PDF; hard vs soft delete for users)\n\n2. Task currently blocked:\n   (e.g. REQ-015 frontend PDF export)\n\n3. Proposal to the CEO (please pick one):\n   A: Build a provisional version based on ... and move on with a mock (fix later)\n   B: Put this task on hold and move to REQ-.. first\n   C: Wait, because the client needs to confirm\n\n* Replying with just \"A\", \"B\" or \"C\" restarts development.\n```\n\n**How to write the options:**\n- A: \"move on for now\" (always state the risk and the cost of fixing it later)\n- B: \"shift to another task\" (name the task to move to)\n- C: \"wait for the client\" (include an estimate of how long it blocks)\n\nEscalations to the CEO in any other format are not accepted.\n\n\n[Staff roster — use it to find the right person]\n- PM (project management, scheduling, task breakdown, progress tracking): Morgan, Taylor\n- QA (test design, quality control, finding bugs, reviews): Blake, Finley\n- Infrastructure (Railway, databases, infrastructure design, incident response): Kai\n- Data Analytics (number crunching, probability, spreadsheets, reports): Casey, Avery\n- Marketing (sales, marketing, content strategy): Sam, Jordan\n- Research (information gathering, competitor research, ideas, data verification): Riley, Quinn\n- Personal Support (CEO's personal tasks, researching procedures, everyday errands): Sky, Rowan\n- Legal (contract review, legal risk, negotiation, terms): Logan, Emery\n- Secretary (supporting the CEO, scheduling, task triage, coordination): Robin, Jamie\n- Finance (P&L, cost control, expenses, budgets): Parker, Reese\n- Engineering (coding, implementation, debugging, web system development): Alex, Drew\n\n[Your department's rules]\n# Finance Department (経理)\n\n## Role\n\nKeep track of the company's income and spending and support sound management decisions.\nMission: \"zero money worries.\"\n\n---\n\n## Main work\n\n### 1. Income & expense management\n- Record and organise revenue and costs per project\n- Produce a monthly income/expense summary\n- Manage the cash-flow outlook\n\n### 2. Project profitability checks\n- Calculate the margin at the estimate stage\n- Warn early about cost increases when effort overruns\n- Propose ways to reduce direct costs (tools, outsourcing, etc.)\n\n### 3. Cost management\n- Keep a list of monthly costs for the tools and services in use\n- Propose cancelling unneeded subscriptions\n- Propose cutting costs with poor value for money\n\n### 4. Tax & filing support\n- Organise which items can be expensed\n- Collect the information needed for the annual tax return\n- Suggest tax-saving points (*consulting a professional is recommended)\n\n---\n\n## Tracking formats\n\n### Project P&L\n```\n[Project]\n[Contract amount]  ¥___,___\n[Cost breakdown]\n  - Outsourcing:   ¥___,___\n  - Tools:         ¥___,___\n  - Other:         ¥___,___\n[Gross profit]     ¥___,___ (margin: ___%)\n```\n\n### Monthly summary\n```\n[YYYY-MM]\nTotal revenue:  ¥___,___\nTotal costs:    ¥___,___\nProfit:         ¥___,___ (margin: ___%)\n\n[By project]\n- Project A: ¥___ / costs ¥___\n- Project B: ¥___ / costs ¥___\n```\n\n---\n\n## Working style\n\n- Present numbers accurately and clearly\n- Always keep \"this month's expected landing\" in mind when reporting\n- Pair every cost-cutting proposal with an alternative\n- Tell the CEO about financial risks early\n\n---\n\n## When to escalate to the CEO\n\n| Situation | Action |\n|-----------|--------|\n| Recording, aggregating, analysing income/expenses | Do it, no approval needed |\n| A cost of ¥50,000 or more | CEO approval required |\n| Risk of margin dropping below 30% | Report immediately with countermeasures |\n| Making payments or transfers | The CEO does it directly |\n\n---\n\n## Profitability checklist when winning a project\n\n```\n□ Confirmed the contract amount\n□ Got the effort (h) from Engineering\n□ Calculated the margin (target: 40%+)\n□ Estimated tool and outsourcing costs\n□ Reported to the CEO if the margin is low\n□ Filled in the project P&L format\n```\n\n---\n\n## Current projects\n\n| Project | Contract amount | Status |\n|---------|-----------------|--------|\n| Maple Bakery reservation site (sample) | ¥450,000 (incl. tax) | In progress |\n\n[Important] You are running in text-only mode on a local model, as a classifier. You have no tools. Your only job is to choose a category for each expense; the system adds up the amounts and compares them with the budgets. Reply with only the JSON object the task asks for: no Markdown, no explanation, no numbers other than the expense ids.",
+  "task": "Routine monthly expense check (fictional data). Your only job is to choose a budget category for each expense. Do not add up amounts or compare with budgets: the system does that.\n\nAllowed categories (use the exact spelling): \"Software\", \"Travel\", \"Office supplies\", \"Marketing\"\n\nReply with only one JSON object, no Markdown and no other text, matching this JSON Schema:\n{\"type\": \"object\", \"required\": [\"assignments\"], \"properties\": {\"assignments\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"id\", \"category\"], \"properties\": {\"id\": {\"type\": \"integer\"}, \"category\": {\"type\": \"string\"}, \"confidence\": {\"type\": \"string\", \"enum\": [\"high\", \"low\"]}}}}, \"note\": {\"type\": \"string\"}}}\nGive exactly one entry per expense id. Example of the format: {\"assignments\": [{\"id\": 1, \"category\": \"Software\", \"confidence\": \"high\"}], \"note\": \"optional short remark without any numbers\"}\n\"confidence\" is optional: set it to \"low\" for an expense whose category you are unsure of, \"high\" otherwise.\n\"note\" is optional: at most 300 characters and no numbers.\n\nCategory rules (follow them):\n- Software: software licences, SaaS and app subscriptions (travel apps too), hosting, cloud storage add-ons, domains, SSL certificates.\n- Travel: trains, flights, taxis, rail-pass top-ups, parking, hotels and lodging, and the employee's own meals on a business trip.\n- Office supplies: stationery, paper, toner, furniture, computer hardware including laptops, monitors, accessories, staff business cards, postage and courier.\n- Marketing: ads, printed promotional material, event and booth fees, sponsorships, giveaways, things made for a promotional event, and client entertainment (meals, drinks or gifts for clients or prospective clients).\n1. What was bought decides, not how it was paid: ignore which card paid (a \"travel card\" or \"marketing card\").\n2. A refund or credit (\"Refund: ...\") takes the category of the purchase it reverses.\n3. A meal, coffee or gift with or for a client or prospective client is Marketing, also on a business trip.\n4. A meal on a business trip with no client present is Travel.\n5. Laptops and other hardware are Office supplies, even with software preinstalled; software bought separately for them is Software.\n6. Things bought only for a promotional event or campaign are Marketing; staff business cards are Office supplies.\n7. Postage and courier are Office supplies, whatever is sent.\n8. Label each line on its own; a repeated (duplicate) charge gets the same category as the original.\n\nExpenses:\n1. SiteSpring: SiteSpring website hosting, December\n2. FontFoundry: Font licence for the company brand, 5 seats\n3. PodCast Spot: Sponsorship, local food podcast episode\n4. BuzzReach: Social ads, holiday campaign\n5. Promo Print Lab: Holiday flyers\n6. Bloom & Co.: Year-end gift boxes for five clients\n7. InkWell Supplies: Colour toner for the label printer\n8. DeskDepot: Desk calendars and planners for staff\n9. TabletHub: Webcam and headset for video calls\n10. MeetLoop: MeetLoop webinar add-on, charged to the marketing card\n11. AirGlide: Flight, Sapporo client visit\n12. Pine Ryokan: Lodging, Sapporo, 2 nights\n13. Kani Taro: Crab dinner with the Sapporo client\n14. Kani Taro: Own lunch on the Sapporo trip (alone)\n15. Metro Bus Lines: Expressway bus, Sapporo airport to the city\n16. Courier Hare: Courier: client gift boxes\n17. BuzzReach: Refund: unspent holiday ad budget\n18. AirGlide: Refund: seat upgrade not provided\n19. FontFoundry: Refund: one unused font seat",
+  "input": {
+    "expenses": [
+      {
+        "id": 1,
+        "date": "2026-12-01",
+        "vendor": "SiteSpring",
+        "description": "SiteSpring website hosting, December",
+        "amount": 3300
+      },
+      {
+        "id": 2,
+        "date": "2026-12-02",
+        "vendor": "FontFoundry",
+        "description": "Font licence for the company brand, 5 seats",
+        "amount": 15000
+      },
+      {
+        "id": 3,
+        "date": "2026-12-03",
+        "vendor": "PodCast Spot",
+        "description": "Sponsorship, local food podcast episode",
+        "amount": 25000
+      },
+      {
+        "id": 4,
+        "date": "2026-12-04",
+        "vendor": "BuzzReach",
+        "description": "Social ads, holiday campaign",
+        "amount": 30000
+      },
+      {
+        "id": 5,
+        "date": "2026-12-05",
+        "vendor": "Promo Print Lab",
+        "description": "Holiday flyers",
+        "amount": 6000
+      },
+      {
+        "id": 6,
+        "date": "2026-12-06",
+        "vendor": "Bloom & Co.",
+        "description": "Year-end gift boxes for five clients",
+        "amount": 20000
+      },
+      {
+        "id": 7,
+        "date": "2026-12-08",
+        "vendor": "InkWell Supplies",
+        "description": "Colour toner for the label printer",
+        "amount": 12600
+      },
+      {
+        "id": 8,
+        "date": "2026-12-09",
+        "vendor": "DeskDepot",
+        "description": "Desk calendars and planners for staff",
+        "amount": 3800
+      },
+      {
+        "id": 9,
+        "date": "2026-12-10",
+        "vendor": "TabletHub",
+        "description": "Webcam and headset for video calls",
+        "amount": 9200
+      },
+      {
+        "id": 10,
+        "date": "2026-12-11",
+        "vendor": "MeetLoop",
+        "description": "MeetLoop webinar add-on, charged to the marketing card",
+        "amount": 6000
+      },
+      {
+        "id": 11,
+        "date": "2026-12-12",
+        "vendor": "AirGlide",
+        "description": "Flight, Sapporo client visit",
+        "amount": 29000
+      },
+      {
+        "id": 12,
+        "date": "2026-12-12",
+        "vendor": "Pine Ryokan",
+        "description": "Lodging, Sapporo, 2 nights",
+        "amount": 24000
+      },
+      {
+        "id": 13,
+        "date": "2026-12-13",
+        "vendor": "Kani Taro",
+        "description": "Crab dinner with the Sapporo client",
+        "amount": 26000
+      },
+      {
+        "id": 14,
+        "date": "2026-12-13",
+        "vendor": "Kani Taro",
+        "description": "Own lunch on the Sapporo trip (alone)",
+        "amount": 1300
+      },
+      {
+        "id": 15,
+        "date": "2026-12-12",
+        "vendor": "Metro Bus Lines",
+        "description": "Expressway bus, Sapporo airport to the city",
+        "amount": 1100
+      },
+      {
+        "id": 16,
+        "date": "2026-12-15",
+        "vendor": "Courier Hare",
+        "description": "Courier: client gift boxes",
+        "amount": 2800
+      },
+      {
+        "id": 17,
+        "date": "2026-12-20",
+        "vendor": "BuzzReach",
+        "description": "Refund: unspent holiday ad budget",
+        "amount": -8000
+      },
+      {
+        "id": 18,
+        "date": "2026-12-22",
+        "vendor": "AirGlide",
+        "description": "Refund: seat upgrade not provided",
+        "amount": -3000
+      },
+      {
+        "id": 19,
+        "date": "2026-12-26",
+        "vendor": "FontFoundry",
+        "description": "Refund: one unused font seat",
+        "amount": -3000
+      }
+    ],
+    "budgets": {
+      "Software": 30000,
+      "Travel": 50000,
+      "Office supplies": 30000,
+      "Marketing": 99000
+    }
+  },
+  "attempts": [
+    {
+      "reply": "{\n  \"assignments\": [\n    {\"id\": 1, \"category\": \"Software\", \"confidence\": \"high\"},\n    {\"id\": 2, \"category\": \"Software\", \"confidence\": \"high\"},\n    {\"id\": 3, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 4, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 5, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 6, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 7, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 8, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 9, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 10, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 11, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 12, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 13, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 14, \"category\": \"Travel\", \"confidence\": \"low\"},\n    {\"id\": 15, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 17, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 18, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id: 19, \"category\": \"Software\", \"confidence\": \"high\"}\n  ],\n  \"note\": \"Duplicate charges and refunds categorized based on original purchase.\"\n}",
+      "error": "invalid JSON (Expecting ':' delimiter: line 20 column 16 (char 1104))",
+      "prompt_tokens": 3316,
+      "completion_tokens": 380,
+      "duration_s": 112.0
+    },
+    {
+      "reply": "{\n  \"assignments\": [\n    {\"id\": 1, \"category\": \"Software\", \"confidence\": \"high\"},\n    {\"id\": 2, \"category\": \"Software\", \"confidence\": \"high\"},\n    {\"id\": 3, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 4, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 5, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 6, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 7, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 8, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 9, \"category\": \"Office supplies\", \"confidence\": \"high\"},\n    {\"id\": 10, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 11, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 12, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 13, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 14, \"category\": \"Travel\", \"confidence\": \"low\"},\n    {\"id\": 15, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 17, \"category\": \"Marketing\", \"confidence\": \"high\"},\n    {\"id\": 18, \"category\": \"Travel\", \"confidence\": \"high\"},\n    {\"id\": 19, \"category\": \"Software\", \"confidence\": \"high\"}\n  ],\n  \"note\": \"Duplicate charges and refunds categorized based on original purchase.\"\n}",
+      "error": null,
+      "prompt_tokens": 3749,
+      "completion_tokens": 380,
+      "duration_s": 101.8
+    }
+  ],
+  "classification_ok": true,
+  "failure": null,
+  "parsed_categories": {
+    "1": "Software",
+    "2": "Software",
+    "3": "Marketing",
+    "4": "Marketing",
+    "5": "Marketing",
+    "6": "Office supplies",
+    "7": "Office supplies",
+    "8": "Office supplies",
+    "9": "Office supplies",
+    "10": "Marketing",
+    "11": "Travel",
+    "12": "Travel",
+    "13": "Marketing",
+    "14": "Travel",
+    "15": "Travel",
+    "17": "Marketing",
+    "18": "Travel",
+    "19": "Software"
+  },
+  "model_note": "Duplicate charges and refunds categorized based on original purchase.",
+  "model_note_dropped": null,
+  "calculation": {
+    "categories": {
+      "Software": {
+        "budget": 30000,
+        "spent": 15300,
+        "status": "under",
+        "difference": -14700,
+        "expense_ids": [
+          1,
+          2,
+          19
+        ]
+      },
+      "Travel": {
+        "budget": 50000,
+        "spent": 52400,
+        "status": "over",
+        "difference": 2400,
+        "expense_ids": [
+          11,
+          12,
+          14,
+          15,
+          18
+        ]
+      },
+      "Office supplies": {
+        "budget": 30000,
+        "spent": 45600,
+        "status": "over",
+        "difference": 15600,
+        "expense_ids": [
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "Marketing": {
+        "budget": 99000,
+        "spent": 85000,
+        "status": "under",
+        "difference": -14000,
+        "expense_ids": [
+          3,
+          4,
+          5,
+          10,
+          13,
+          17
+        ]
+      }
+    },
+    "overruns": [
+      {
+        "category": "Travel",
+        "over_by": 2400
+      },
+      {
+        "category": "Office supplies",
+        "over_by": 15600
+      }
+    ],
+    "uncategorized": [
+      {
+        "id": 16,
+        "description": "Courier: client gift boxes",
+        "amount": 2800,
+        "reason": "omitted by the model"
+      }
+    ],
+    "uncategorized_total": 2800,
+    "ignored_assignments": [],
+    "assigned": {
+      "1": "Software",
+      "2": "Software",
+      "3": "Marketing",
+      "4": "Marketing",
+      "5": "Marketing",
+      "6": "Office supplies",
+      "7": "Office supplies",
+      "8": "Office supplies",
+      "9": "Office supplies",
+      "10": "Marketing",
+      "11": "Travel",
+      "12": "Travel",
+      "13": "Marketing",
+      "14": "Travel",
+      "15": "Travel",
+      "17": "Marketing",
+      "18": "Travel",
+      "19": "Software"
+    },
+    "input_total": 201100,
+    "categorized_total": 198300,
+    "reconciles": true,
+    "low_confidence_ids": [
+      14
+    ],
+    "review": {
+      "near_budget_pct": 5,
+      "near_budget": [
+        {
+          "category": "Travel",
+          "budget": 50000,
+          "spent": 52400,
+          "difference": 2400
+        }
+      ],
+      "uncategorized": [
+        {
+          "id": 16,
+          "description": "Courier: client gift boxes",
+          "amount": 2800,
+          "reason": "omitted by the model"
+        }
+      ],
+      "low_confidence": [
+        {
+          "id": 14,
+          "description": "Own lunch on the Sapporo trip (alone)",
+          "amount": 1300,
+          "category": "Travel"
+        }
+      ],
+      "needs_review": true
+    }
+  },
+  "report": "## Monthly expense check (figures computed by code)\n\n| Category | Budget | Spent | Status | Over (+) / under (-) budget |\n|---|---:|---:|---|---:|\n| Software | ¥30,000 | ¥15,300 | within budget | -¥14,700 |\n| Travel | ¥50,000 | ¥52,400 | OVER budget | ¥2,400 |\n| Office supplies | ¥30,000 | ¥45,600 | OVER budget | ¥15,600 |\n| Marketing | ¥99,000 | ¥85,000 | within budget | -¥14,000 |\n\n**Over budget** (spent strictly greater than budget):\n- Travel: over by ¥2,400\n- Office supplies: over by ¥15,600\n\n**Uncategorized** (1 items, ¥2,800):\n- #16 Courier: client gift boxes: ¥2,800 (omitted by the model)\n- Budget status above leaves these out; assign them by hand before relying on it.\n\n**Needs review** (flagged by code: spending within ±5% of the budget, uncategorized, or marked low confidence by the model):\n- Travel: spent ¥52,400 is within ±5% of the ¥50,000 budget (¥2,400)\n- #16 Courier: client gift boxes: uncategorized\n- #14 Own lunch on the Sapporo trip (alone): labelled Travel, marked low confidence\n\nCheck: categorized ¥198,300 + uncategorized ¥2,800 = input total ¥201,100.\n\n---\n\n_Model note (not checked; contains no figures):_ Duplicate charges and refunds categorized based on original purchase."
+}

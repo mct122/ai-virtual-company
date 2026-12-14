@@ -442,12 +442,37 @@ test("ST-090 the Finance staff run in Japanese on a 390 px phone: Japanese label
   await closeAll(page);
 });
 
+test("ST-091 the Finance staff run's 'Needs review' box: the code's ±5% / uncategorized / low-confidence rule, nothing flagged for this recording, EN and JA", async () => {
+  for (const lang of ["en", "ja"]) {
+    const page = await newPage(browser, { lang });
+    await openReplay(page);
+    await page.waitForSelector(STAFF);
+    const run = await staffRun(page);
+    const box = page.locator('[data-testid="staff-run-review"]');
+    await box.scrollIntoViewIfNeeded();
+    assert.ok(await box.isVisible());
+    const text = await box.innerText();
+    if (lang === "en") {
+      assert.match(text, /Needs review \(flagged by code\)[\s\S]*within ±5% of the budget \(exactly 5% included/i); // heading is upper-cased by CSS
+      assert.equal(await page.innerText('[data-testid="staff-run-review-none"]'), "Nothing flagged.");
+      assert.match(await page.innerText('[data-testid="staff-run-review-noconf"]'), /before the prompt asked for a confidence mark/);
+    } else {
+      assert.match(text, /要確認（コードが判定）[\s\S]*±5% 以内/);
+      assert.equal(await page.innerText('[data-testid="staff-run-review-none"]'), "印の付いたものはありません。");
+    }
+    assert.deepEqual([run.review.near_budget, run.review.uncategorized, run.review.low_confidence], [[], [], []]);
+    assert.deepEqual(page.problems(), []);
+    await closeAll(page);
+  }
+});
+
 test("NF-024 axe: the board page with the Finance staff run (details opened), in EN and JA: no serious/critical violations", async () => {
   for (const lang of ["en", "ja"]) {
     const page = await newPage(browser, { lang });
     await openReplay(page);
     await page.waitForSelector(STAFF);
     for (const s of await page.locator(`${STAFF} summary`).all()) await s.click();
+    await page.waitForSelector('[data-testid="staff-run-review"]');
     assert.deepEqual(await axe(page), [], lang);
     await closeAll(page);
   }

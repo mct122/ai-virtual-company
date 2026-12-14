@@ -210,3 +210,88 @@ def test_run_expense_check_end_to_end(ws, fake_server, no_sdk, monkeypatch):  # 
         ar.run_expense_check("Reese", EXPENSES, BUDGETS)
     with pytest.raises(ValueError, match="not found"):
         ar.run_expense_check("Nobody", EXPENSES, BUDGETS)
+
+
+# ── unit: "needs review" flags ────────────────────────────────────────────────
+
+def test_near_budget_flag_edges_at_exactly_five_percent():
+    """UT-PY-150: (a) a category is flagged when abs(spent - budget) * 100 <= 5 * budget: exactly 5% over or under is flagged, 1 yen beyond is not, exactly at the budget is flagged, a ¥0 budget never is."""
+    assert fc.NEAR_BUDGET_PCT == 5
+    assert [fc.near_budget(s, 20000) for s in (21000, 19000, 20000, 21001, 18999)] == [True, True, True, False, False]
+    assert [fc.near_budget(s, 0) for s in (0, 1, -1)] == [False, False, False]
+    assert fc.near_budget(105, 100) and not fc.near_budget(106, 100) and fc.near_budget(95, 100) and not fc.near_budget(94, 100)
+    exps = [{"id": 1, "description": "A", "amount": 21000}, {"id": 2, "description": "B", "amount": 18999},
+            {"id": 3, "description": "C", "amount": 0}]
+    r = fc.compute(exps, {"Software": 20000, "Travel": 20000, "Office supplies": 0},
+                   [{"id": 1, "category": "Software"}, {"id": 2, "category": "Travel"}, {"id": 3, "category": "Office supplies"}])
+    assert r["review"]["near_budget"] == [{"category": "Software", "budget": 20000, "spent": 21000, "difference": 1000}]
+    assert r["review"]["near_budget_pct"] == 5 and r["review"]["needs_review"]
+    assert not fc.compute([], {"Software": 100}, [])["review"]["needs_review"]  # spent 0 of 100: 100% away
+
+
+def test_uncategorized_items_are_flagged():
+    """UT-PY-151: (b) every uncategorized expense (omitted, labelled twice, unknown category) is in the review list with its amount and reason."""
+    r = fc.compute(EXPENSES, BUDGETS, [{"id": 1, "category": "Software"}, {"id": 1, "category": "Travel"},
+                                       {"id": 2, "category": "Hotel"}, {"id": 3, "category": "Office supplies"}])
+    assert [(u["id"], u["reason"]) for u in r["review"]["uncategorized"]] == [
+        (1, "labelled more than once: Software, Travel"), (2, "unknown category 'Hotel'"), (4, "omitted by the model")]
+    assert r["review"]["uncategorized"][2]["amount"] == 12000 and r["review"]["low_confidence"] == []
+
+
+def test_confidence_is_optional_in_the_schema_and_low_is_flagged():
+    """UT-PY-152: (c) the schema accepts entries with or without "confidence" ("high" | "low"); any other value is a schema error (retried); only an accepted label marked "low" is flagged; an older result without the field has no low-confidence flags."""
+    with_conf = [{"id": 1, "category": "Software", "confidence": "high"}, {"id": 2, "category": "Travel", "confidence": "low"},
+                 {"id": 3, "category": "Office supplies"}, {"id": 4, "category": "Software", "confidence": "low"}]
+    obj, err = fc.parse_reply(reply(with_conf))
+    assert err is None and obj["assignments"] == with_conf
+    assert fc.parse_reply(reply(ALL_RIGHT))[1] is None  # no confidence anywhere: valid
+    assert fc.REPLY_SCHEMA["properties"]["assignments"]["items"]["properties"]["confidence"] == {"type": "string", "enum": ["high", "low"]}
+    assert "confidence" not in fc.REPLY_SCHEMA["properties"]["assignments"]["items"]["required"]
+    for bad in ("medium", None, 1, "LOW"):
+        assert fc.schema_errors({"assignments": [{"id": 1, "category": "Software", "confidence": bad}]}) == [
+            'assignments[0].confidence must be "high" or "low"']
+    r = fc.compute(EXPENSES, BUDGETS, with_conf)
+    assert r["low_confidence_ids"] == [2, 4]
+    assert r["review"]["low_confidence"] == [{"id": 2, "description": "Train ticket", "amount": 8000, "category": "Travel"},
+                                             {"id": 4, "description": "Cloud server", "amount": 12000, "category": "Software"}]
+    # a low mark on an expense that ends up uncategorized is listed once, as uncategorized
+    dup = fc.compute(EXPENSES, BUDGETS, ALL_RIGHT + [{"id": 2, "category": "Software", "confidence": "low"}])
+    assert dup["review"]["low_confidence"] == [] and [u["id"] for u in dup["review"]["uncategorized"]] == [2]
+    old = {k: v for k, v in r.items() if k not in ("review", "low_confidence_ids")}
+    assert fc.review_flags(old, EXPENSES)["low_confidence"] == []
+
+
+def test_report_and_prompt_show_the_review_flags():
+    """UT-PY-153: the code-built report lists every flag under "Needs review" (or "nothing flagged"); the prompt asks the model to mark "low" when unsure and shows the schema with the optional confidence field."""
+    r = fc.compute(EXPENSES, BUDGETS, [{"id": 1, "category": "Software"}, {"id": 2, "category": "Travel", "confidence": "low"},
+                                       {"id": 3, "category": "Office supplies"}])
+    text = fc.render_report(r)
+    assert "**Needs review** (flagged by code: spending within ±5% of the budget" in text
+    assert "- Office supplies: spent ¥15,000 is within ±5% of the ¥15,000 budget (¥0)" in text
+    assert "- #4 Cloud server: uncategorized" in text and "- #2 Train ticket: labelled Travel, marked low confidence" in text
+    calm = fc.compute(EXPENSES[:2], {"Software": 100000, "Travel": 100000}, ALL_RIGHT[:2])
+    assert "**Needs review**" in fc.render_report(calm) and "- nothing flagged" in fc.render_report(calm)
+    no_review = {k: v for k, v in calm.items() if k != "review"}
+    assert "Needs review" not in fc.render_report(no_review)
+    p = fc.classification_prompt(EXPENSES, list(BUDGETS))
+    assert '"confidence" is optional: set it to "low" for an expense whose category you are unsure of' in p
+    assert '"confidence": "high"' in p and json.dumps(fc.REPLY_SCHEMA) in p
+
+
+def test_demo_staff_run_review_is_computed_from_the_recording():
+    """UT-PY-156: the demo staff run's "needs review" flags are recomputed by finance_calc from the recorded reply (categories must match the recording); the round-10 recording asked for no confidence, so nothing is low confidence; a recording that disagrees with the code is refused."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_demo_data as bdd
+    run = json.loads((ROOT / "eval" / "local-staff" / "2026-12-14T144313Z" / "run.json").read_text(encoding="utf-8"))
+    rv = bdd.staff_review(run)
+    assert rv == {"near_budget_pct": 5, "near_budget": [], "uncategorized": [], "low_confidence": [],
+                  "confidence_requested": False}
+    conf = {**run, "task": run["task"] + ' "confidence"',
+            "attempts": [{"reply": reply([{"id": 1, "category": "Software", "confidence": "low"}]), "error": None}],
+            "calculation": fc.compute(run["input"]["expenses"], run["input"]["budgets"],
+                                      [{"id": 1, "category": "Software"}])}
+    rv2 = bdd.staff_review(conf)
+    assert rv2["confidence_requested"] and [x["id"] for x in rv2["low_confidence"]] == [1] and len(rv2["uncategorized"]) == 11
+    failed = {**run, "attempts": [{"reply": "x", "error": "invalid JSON"}]}
+    with pytest.raises(ValueError, match="differ from the recording"):
+        bdd.staff_review(failed)

@@ -1,0 +1,211 @@
+{
+  "_note": "Reference category per holdout expense id, assigned from docs/finance-eval-rules.md before any model run on the holdout sets. 'rule' names the numbered rule that decided an ambiguous item. Never sent to the model.",
+  "labels": {
+    "H1": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Travel"
+      },
+      "3": {
+        "category": "Travel"
+      },
+      "4": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "5": {
+        "category": "Office supplies"
+      },
+      "6": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "7": {
+        "category": "Marketing"
+      },
+      "8": {
+        "category": "Software",
+        "rule": 1
+      },
+      "9": {
+        "category": "Travel",
+        "rule": 2
+      }
+    },
+    "H2": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Office supplies"
+      },
+      "4": {
+        "category": "Travel"
+      },
+      "5": {
+        "category": "Travel"
+      },
+      "6": {
+        "category": "Marketing"
+      },
+      "7": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "8": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "9": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "10": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "11": {
+        "category": "Office supplies",
+        "rule": 2
+      },
+      "12": {
+        "category": "Software",
+        "rule": 2
+      }
+    },
+    "H3": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Office supplies"
+      },
+      "4": {
+        "category": "Office supplies",
+        "rule": 6
+      },
+      "5": {
+        "category": "Travel"
+      },
+      "6": {
+        "category": "Travel",
+        "rule": 1
+      },
+      "7": {
+        "category": "Travel"
+      },
+      "8": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "9": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "10": {
+        "category": "Travel"
+      },
+      "11": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "12": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "13": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "14": {
+        "category": "Office supplies",
+        "rule": 2
+      },
+      "15": {
+        "category": "Software",
+        "rule": 8
+      },
+      "16": {
+        "category": "Travel",
+        "rule": 2
+      }
+    },
+    "H4": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Marketing"
+      },
+      "4": {
+        "category": "Marketing"
+      },
+      "5": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "6": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "7": {
+        "category": "Office supplies"
+      },
+      "8": {
+        "category": "Office supplies"
+      },
+      "9": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "10": {
+        "category": "Software",
+        "rule": 1
+      },
+      "11": {
+        "category": "Travel"
+      },
+      "12": {
+        "category": "Travel"
+      },
+      "13": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "14": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "15": {
+        "category": "Travel"
+      },
+      "16": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "17": {
+        "category": "Marketing",
+        "rule": 2
+      },
+      "18": {
+        "category": "Travel",
+        "rule": 2
+      },
+      "19": {
+        "category": "Software",
+        "rule": 2
+      }
+    }
+  }
+}

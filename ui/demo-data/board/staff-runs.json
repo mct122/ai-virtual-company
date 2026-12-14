@@ -123,6 +123,13 @@
         "false_overruns": [],
         "totals_match_reference": true
       },
+      "review": {
+        "near_budget_pct": 5,
+        "near_budget": [],
+        "uncategorized": [],
+        "low_confidence": [],
+        "confidence_requested": false
+      },
       "source": "eval/local-staff/2026-12-14T144313Z/run.json"
     }
   ]

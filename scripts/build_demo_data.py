@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT / "company" / "agents") not in sys.path:
+    sys.path.insert(0, str(ROOT / "company" / "agents"))
+import finance_calc  # noqa: E402
+
 DEFAULT_OUT = ROOT / "ui" / "demo-data"
 
 SOURCES = [
@@ -116,6 +120,23 @@ STAFF_RUNS = [
 ]
 
 
+def staff_review(run: dict) -> dict:
+    """The "needs review" flags for a recorded expense check, computed by finance_calc from the recording.
+
+    The accepted reply is parsed again and the calculation redone with today's code; the categories must
+    come out exactly as recorded. A recording made before the prompt asked for "confidence" has no
+    low-confidence flags (confidence_requested is False), but near-budget and uncategorized flags apply.
+    """
+    accepted = [a for a in run["attempts"] if a["error"] is None]
+    assignments = finance_calc.parse_reply(accepted[-1]["reply"])[0]["assignments"] if accepted else None
+    calc = finance_calc.compute(run["input"]["expenses"], run["input"]["budgets"], assignments)
+    recorded = {c: (v["spent"], v["status"]) for c, v in run["calculation"]["categories"].items()}
+    if {c: (v["spent"], v["status"]) for c, v in calc["categories"].items()} != recorded:
+        raise ValueError("recomputed categories differ from the recording")
+    review = {k: v for k, v in calc["review"].items() if k != "needs_review"}
+    return {**review, "confidence_requested": '"confidence"' in run["task"]}
+
+
 def staff_run(run_id: str, run_file: Path, title: tuple[str, str] = STAFF_RUNS[0][2]) -> dict:
     """One staff task from a real run_local_staff.py recording: the model's raw replies and the code-computed report, verbatim."""
     run = json.loads(run_file.read_text(encoding="utf-8"))
@@ -144,6 +165,7 @@ def staff_run(run_id: str, run_file: Path, title: tuple[str, str] = STAFF_RUNS[0
         "uncategorized": len(calc["uncategorized"]),
         "input_total": calc["input_total"],
         "comparison": run["comparison_to_reference"],
+        "review": staff_review(run),
         "source": run_file.relative_to(ROOT).as_posix(),
     }
 

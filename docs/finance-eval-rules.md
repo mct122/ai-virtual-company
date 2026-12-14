@@ -67,3 +67,30 @@ no category.
   categories = 32 calls. "at" counts as not over.
 - **Retries**: model calls beyond the first per set (the schema-error retry in `finance_calc`).
 - **Model time and tokens**: summed over all calls, as reported by the Ollama server.
+
+## Holdout sets (round 12)
+
+`eval/finance-sets/holdout-sets.json` holds 4 more fictional sets (H1–H4, 56 expenses, 9–19 per set) with
+vendors and items that do not appear in the 8 tuning sets, labelled from these same rules in
+`holdout-labels.json`. Sets and labels were committed before any model run on them, and the first
+holdout run used the configuration published for round 11 (rules in the prompt) with no change, so
+its numbers are not tuned on these sets.
+
+## "Needs review" flags (computed by code, not by the model)
+
+`finance_calc.review_flags` marks, for a person to check:
+
+- **(a) near budget**: a category with a budget above ¥0 whose spending is within ±5% of the budget:
+  `abs(spent - budget) * 100 <= 5 * budget`, in whole yen. Exactly 5% over or under is flagged,
+  exactly at the budget is flagged, and a ¥0 budget is never flagged (any spending there is already
+  "over"). In such a category one small mislabelled expense can flip the over / not-over call.
+- **(b) uncategorized**: every expense the model omitted, labelled twice or put in an unknown category.
+- **(c) low confidence**: an expense whose accepted label has `"confidence": "low"`. The field is
+  optional (`"high"` or `"low"`; any other value is a schema error and is sent back once); an entry
+  without it is not flagged. The prompt asks the model to mark "low" when it is unsure.
+
+Scoring also reports, per run, how many wrong or missing labels were flagged by (b) or (c), and how
+many wrong over / not-over calls a reviewer would have been pointed at: the category is flagged by (a),
+or one of the labels that caused the wrong call is flagged by (b) or (c).
+`scripts/eval_finance_sets.py --rescore <run-dir>` applies this scoring to an older recording without
+a model call (`rescore.json`, `rescore.md`); recordings made before (c) existed have no confidence marks.
