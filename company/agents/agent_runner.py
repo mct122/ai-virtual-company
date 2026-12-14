@@ -43,6 +43,7 @@ from claude_agent_sdk.types import TextBlock, ToolUseBlock, ThinkingConfigAdapti
 sys.path.insert(0, os.path.dirname(__file__))
 from roster import AGENTS, DEPT_EMOJI, dept_label
 from context import build_agent_system
+import finance_calc
 
 # ─────────────────────────────
 # Allowed tools per department (keys are the roster's department identifiers)
@@ -148,12 +149,22 @@ def local_depts() -> set[str]:
     return found
 
 
-def build_local_system(agent_key: str) -> str:
-    """System prompt for the text-only local path: the usual staff prompt + department rules + text-only note."""
+# Structured expense check on the local model ("the model judges, code calculates"): the model
+# only returns a category per expense id as JSON; finance_calc does every sum and comparison.
+EXPENSE_SYSTEM_EXTRA = (
+    "[Important] You are running in text-only mode on a local model, as a classifier. You have no "
+    "tools. Your only job is to choose a category for each expense; the system adds up the amounts "
+    "and compares them with the budgets. Reply with only the JSON object the task asks for: no "
+    "Markdown, no explanation, no numbers other than the expense ids."
+)
+
+
+def build_local_system(agent_key: str, note: str = LOCAL_SYSTEM_EXTRA) -> str:
+    """System prompt for the text-only local path: the usual staff prompt + department rules + a mode note."""
     dept = AGENTS[agent_key]["department"]
     rules_file = COMPANY_DIR / LOCAL_TEXT_DEPTS[dept] / "CLAUDE.md"
     rules = rules_file.read_text(encoding="utf-8").strip() if rules_file.exists() else ""
-    extra = (f"[Your department's rules]\n{rules}\n\n" if rules else "") + LOCAL_SYSTEM_EXTRA
+    extra = (f"[Your department's rules]\n{rules}\n\n" if rules else "") + note
     return build_agent_system(agent_key, extra=extra)
 
 
@@ -190,6 +201,80 @@ async def _run_local(agent_key: str, task_description: str, task_id: str | None,
     return TaskResult(agent_key=agent_key, task_description=task_description, full_text=text,
                       is_error=is_error, total_cost_usd=0.0, log_path=log_path,
                       model=model, usage=usage, system_prompt=system)
+
+
+@dataclass
+class ExpenseCheckResult:
+    """Result of run_expense_check(): the code-computed report plus everything needed to audit it."""
+    agent_key: str
+    report: str                         # Markdown, produced by finance_calc.render_report (code only)
+    calculation: dict                   # finance_calc.compute() output
+    attempts: list                      # finance_calc.Attempt per model call (raw replies, errors, tokens)
+    classification_ok: bool
+    failure: str | None                 # why the classification failed, if it did
+    note: str | None                    # the model's optional note, after finance_calc.clean_note
+    note_dropped: str | None
+    is_error: bool                      # the local server could not answer
+    model: str
+    usage: dict                         # summed prompt/completion tokens and model time over all attempts
+    system_prompt: str
+    user_prompt: str
+    log_path: Path | None = None
+
+
+def run_expense_check(agent_key: str, expenses: list[dict], budgets: dict[str, int],
+                      task_id: str | None = None, project_name: str | None = None) -> ExpenseCheckResult:
+    """Monthly expense check on the local model: the model labels each expense, code does the arithmetic.
+
+    expenses: [{"id": int, "description": str, "amount": int (yen)}]; budgets: {category: yen}.
+    The agent's department must be switched to the local model with STAFF_LOCAL_DEPTS. Invalid
+    JSON or a schema error is sent back once; omitted, duplicated or unknown labels and a failed
+    classification end up under "uncategorized", so the totals always add up to the input total.
+    """
+    resolved = _resolve_agent(agent_key)
+    if resolved is None:
+        raise ValueError(f"Employee '{agent_key}' not found or ambiguous.")
+    dept = AGENTS[resolved]["department"]
+    if dept not in local_depts():
+        raise ValueError(f"{resolved} ({dept_label(dept)}) is not on the local model; set STAFF_LOCAL_DEPTS first")
+    lp = _llm_provider()
+    system = build_local_system(resolved, note=EXPENSE_SYSTEM_EXTRA)
+    user = finance_calc.classification_prompt(expenses, list(budgets))
+    _, model, _ = lp.ollama_settings()
+    print(f"\n  {DEPT_EMOJI.get(dept, '🏢')} {resolved} ({dept_label(dept)}) expense check on the local model {model}")
+
+    attempts_seen: list = []
+
+    def chat(system_, user_, history=None):
+        res = lp.ollama_chat(system_, user_, history=history)
+        attempts_seen.append(res)
+        return res
+
+    is_error = False
+    try:
+        cls = finance_calc.classify(chat, system, user)
+    except lp.LocalModelError as e:
+        is_error = True
+        cls = finance_calc.Classification(assignments=None, note=None, attempts=[
+            finance_calc.Attempt(reply="", error=f"Local model error: {e}")])
+    if attempts_seen:
+        model = attempts_seen[-1].model
+    calc = finance_calc.compute(expenses, budgets, cls.assignments)
+    note, dropped = finance_calc.clean_note(cls.note)
+    report = finance_calc.render_report(calc, note=note, failure=cls.failure)
+    print(report, flush=True)
+    usage = {
+        "calls": len(attempts_seen),
+        "prompt_tokens": sum(a.prompt_tokens or 0 for a in attempts_seen),
+        "completion_tokens": sum(a.completion_tokens or 0 for a in attempts_seen),
+        "duration_s": round(sum(a.duration_s for a in attempts_seen), 1),
+    }
+    log_path = _save_log(resolved, dept, user, report, [], is_error, None, task_id, project_name,
+                         model=f"{model} (local, classification only; figures by code)")
+    return ExpenseCheckResult(agent_key=resolved, report=report, calculation=calc, attempts=cls.attempts,
+                              classification_ok=cls.ok, failure=cls.failure, note=note, note_dropped=dropped,
+                              is_error=is_error, model=model, usage=usage, system_prompt=system,
+                              user_prompt=user, log_path=log_path)
 
 
 DEFAULT_CWD    = str(Path(__file__).parent.parent.parent / "projects")

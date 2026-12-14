@@ -7,14 +7,14 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 977 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 967 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 988 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 978 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 137 | 200 | 200 | 0 |
-| Integration | Python `IT-PY` (fake model) | 60 | 68 | 68 | 0 |
+| Unit | Python `UT-PY` | 145 | 208 | 208 | 0 |
+| Integration | Python `IT-PY` (fake model) | 63 | 71 | 71 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
 | Unit | UI `UT-UI` (Vitest + Testing Library) | 189 | 230 | 230 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 70 | 132 | 132 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion) | 33 | 33 | 33 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **977** | **977** | **0** |
+| **Total** | | | **988** | **988** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -88,6 +88,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **Replay on the complete recording, and a board-or-single route suggestion (round 8).** The replay's main REAL RUN meeting is now the SaaS-cost prompt from the 1,500-token run in `eval/local/2026-12-14T131922Z/` (1,291.8 s, 6 calls, 13,094 tokens; the COO's final plan is complete). The 700-token recording stays as a second chip with the note "First run, 700-token cap — some answers cut off." A rule-based router (`agents/meeting_router.py`, UI copy `ui/lib/route-suggest.ts`, shared rules `ui/lib/route-rules.json`) classifies an instruction as board meeting or single answer with its reasons; `python main.py` prints it and the board-meeting page shows it above the replay, without blocking anything. On the three eval prompts it returns board / single / board (the SaaS-cost prompt is single: only finance is named). Tested by UT-PY-127…134, IT-PY-057, UT-UI-220 (2 variants), UT-UI-224…230, IT-API-115/117, ST-085…088, NF-022/023. Board-meeting visual baselines updated for the route suggestion box.
 
 **Where the router gets it wrong, and one staff department on a local model (round 9).** Four `limit-*` cases were added to `tests/fixtures/routing_cases.json` (one department with a high legal exposure → single; two departments mentioned in passing → board; a casual Japanese data-leak message → single; Japanese substrings inside other words → board). Their expected values are what the rules return; the rules were not changed. They run in UT-PY-127 (now 24 variants) and UT-UI-224. `STAFF_LOCAL_DEPTS=finance` sends Finance staff tasks to the OpenAI-compatible adapter, text only and without tools (`agent_runner.py`, `LOCAL_TEXT_DEPTS`); `scripts/run_local_staff.py` records one run. Tested by UT-PY-135…137 and IT-PY-058…060 against the fake server only. One real run on `qwen2.5:7b-instruct` (n = 1, 135.2 s, 2,762 + 340 tokens) is in `eval/local-staff/2026-12-14T140911Z/run.json`; its output left out 2 of 12 expenses and flagged 1 of the 3 over-budget categories (plus one that was not over). That is a model result, not a test result.
+
+**The model judges, code calculates, for the Finance expense check (round 10).** `agent_runner.run_expense_check` asks the local model only for a category per expense id as JSON (schema-checked; invalid JSON or a schema error is sent back once with the error, a second failure is recorded); `company/agents/finance_calc.py` computes the totals, the budget status (over = strictly greater than the budget; equal is "at") and the overruns, lists every omitted, duplicated or unknown-category expense as uncategorized so the totals reconcile to the input total, and writes the report. Tested by UT-PY-138…145 (calculator, schema, report, prompt) and IT-PY-061…063 (retry with the error message, invalid JSON twice, end to end incl. a down server) against the fake server only; UT-PY-137 and IT-PY-060 were updated for the new prompt and recording. A second real run on the same 12 fictional expenses (`qwen2.5:7b-instruct`, n = 1, 98.8 s, 2,791 + 155 tokens, one call) is in `eval/local-staff/2026-12-14T144313Z/run.json`: 12/12 categories right, no missing expense, all 3 overruns reported. That is a model result, not a test result.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

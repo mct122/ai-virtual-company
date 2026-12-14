@@ -94,8 +94,13 @@ def _request(url: str, model: str, timeout: float, body: dict | None = None) -> 
 
 
 def ollama_chat(system: str, user: str, *, base_url: str | None = None, model: str | None = None,
-                timeout: float | None = None, max_tokens_out: int | None = None) -> ChatResult:
-    """One chat completion against an OpenAI-compatible server (Ollama). Blocking."""
+                timeout: float | None = None, max_tokens_out: int | None = None,
+                history: list[dict] | None = None) -> ChatResult:
+    """One chat completion against an OpenAI-compatible server (Ollama). Blocking.
+
+    `history` (optional) is a list of earlier {"role", "content"} turns sent between the system
+    message and `user`, e.g. the model's previous reply when it is asked to fix it.
+    """
     env_base, env_model, env_timeout = ollama_settings()
     base = (base_url or env_base).rstrip("/")
     model = model or env_model
@@ -103,7 +108,8 @@ def ollama_chat(system: str, user: str, *, base_url: str | None = None, model: s
     t0 = time.perf_counter()
     payload = _request(f"{base}/chat/completions", model, timeout, {
         "model": model,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "messages": [{"role": "system", "content": system}, *(history or []),
+                     {"role": "user", "content": user}],
         "stream": False,
         "max_tokens": max_tokens_out or max_tokens(),
     })
