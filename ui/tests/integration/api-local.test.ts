@@ -229,6 +229,25 @@ describe("API (local data) — board meeting scenarios", () => {
     expect((await GET(req("/api/board-meeting?scenario=ok-1"))).status).toBe(404);
     fs.rmSync(J("board", "recorded.json"));
   });
+
+  it("IT-API-119 ?staff=<id> serves a local staff-runs file with its note; missing, corrupt or shapeless files and unknown ids are 404, bad ids 400", async () => {
+    const { GET } = await route("board-meeting");
+    expect((await GET(req("/api/board-meeting?staff=finance-expense-check"))).status).toBe(404);
+    fs.writeFileSync(J("board", "staff-runs.json"), JSON.stringify({ _note: "記録", _note_en: "Staff runs", runs: [
+      { id: "finance-expense-check", model: "m", replies: ["{}"] },
+    ] }));
+    const one = await json(await GET(req("/api/board-meeting?staff=finance-expense-check")));
+    expect(one.status).toBe(200);
+    expect(one.body).toEqual({ _note: "記録", _note_en: "Staff runs", id: "finance-expense-check", model: "m", replies: ["{}"] });
+    expect((await GET(req("/api/board-meeting?staff=other"))).status).toBe(404);
+    expect((await GET(req("/api/board-meeting?staff=..%2Fstaff-runs"))).status).toBe(400);
+    expect((await GET(req("/api/board-meeting?staff="))).status).toBe(400);
+    fs.writeFileSync(J("board", "staff-runs.json"), JSON.stringify({ runs: "nope" }));
+    expect((await GET(req("/api/board-meeting?staff=finance-expense-check"))).status).toBe(404);
+    fs.writeFileSync(J("board", "staff-runs.json"), "{");
+    expect((await GET(req("/api/board-meeting?staff=finance-expense-check"))).status).toBe(404);
+    fs.rmSync(J("board", "staff-runs.json"));
+  });
 });
 
 // ---------------------------------------------------------------- writes

@@ -1,0 +1,129 @@
+{
+  "_note": "ローカルモデルで実際に実行したスタッフの作業の記録です（モデルの返答とコードの計算結果は無編集）。",
+  "_note_en": "Staff tasks recorded from real local-model runs (model replies and code results unedited).",
+  "runs": [
+    {
+      "id": "finance-expense-check",
+      "title": "経費チェック（経理スタッフ）",
+      "title_en": "Finance expense check (staff task)",
+      "agent": "Reese",
+      "department": "経理",
+      "model": "qwen2.5:7b-instruct",
+      "provider": "Ollama",
+      "date": "2026-12-14",
+      "hardware": "ノート PC の CPU（Intel i7-1280P、GPU なし）",
+      "hardware_en": "a laptop CPU (Intel i7-1280P, no GPU)",
+      "latency_s": 98.8,
+      "calls": 1,
+      "prompt_tokens": 2791,
+      "completion_tokens": 155,
+      "task": "Routine monthly expense check (fictional data). Your only job is to choose a budget category for each expense. Do not add up amounts or compare with budgets: the system does that.\n\nAllowed categories (use the exact spelling): \"Software\", \"Travel\", \"Office supplies\", \"Marketing\"\n\nReply with only one JSON object, no Markdown and no other text, matching this JSON Schema:\n{\"type\": \"object\", \"required\": [\"assignments\"], \"properties\": {\"assignments\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"id\", \"category\"], \"properties\": {\"id\": {\"type\": \"integer\"}, \"category\": {\"type\": \"string\"}}}}, \"note\": {\"type\": \"string\"}}}\nGive exactly one entry per expense id. Example of the format: {\"assignments\": [{\"id\": 1, \"category\": \"Software\"}], \"note\": \"optional short remark without any numbers\"}\n\"note\" is optional: at most 300 characters and no numbers.\n\nExpenses:\n1. CloudNote team plan, monthly\n2. Train tickets, client visit to Maple Bakery\n3. Printer paper and toner\n4. Social ad boost for the spring campaign\n5. Hotel, 1 night, design workshop\n6. PixelForge licence, 2 seats\n7. Whiteboard markers and sticky notes\n8. Flyers printed for the local shop fair\n9. Taxi from the station to a client office\n10. HostBay server, monthly\n11. Desk lamp for a new hire\n12. Booth fee, small-business fair",
+      "replies": [
+        "{\"assignments\": [{\"id\": 1, \"category\": \"Software\"}, {\"id\": 2, \"category\": \"Travel\"}, {\"id\": 3, \"category\": \"Office supplies\"}, {\"id\": 4, \"category\": \"Marketing\"}, {\"id\": 5, \"category\": \"Travel\"}, {\"id\": 6, \"category\": \"Software\"}, {\"id\": 7, \"category\": \"Office supplies\"}, {\"id\": 8, \"category\": \"Marketing\"}, {\"id\": 9, \"category\": \"Travel\"}, {\"id\": 10, \"category\": \"Software\"}, {\"id\": 11, \"category\": \"Office supplies\"}, {\"id\": 12, \"category\": \"Marketing\"}]}"
+      ],
+      "report": "## Monthly expense check (figures computed by code)\n\n| Category | Budget | Spent | Status | Over (+) / under (-) budget |\n|---|---:|---:|---|---:|\n| Software | ¥30,000 | ¥33,300 | OVER budget | ¥3,300 |\n| Travel | ¥40,000 | ¥26,900 | within budget | -¥13,100 |\n| Office supplies | ¥15,000 | ¥16,100 | OVER budget | ¥1,100 |\n| Marketing | ¥50,000 | ¥53,000 | OVER budget | ¥3,000 |\n\n**Over budget** (spent strictly greater than budget):\n- Software: over by ¥3,300\n- Office supplies: over by ¥1,100\n- Marketing: over by ¥3,000\n\n**Uncategorized** (0 items, ¥0):\n- none\n\nCheck: categorized ¥129,300 + uncategorized ¥0 = input total ¥129,300.",
+      "expenses": [
+        {
+          "id": 1,
+          "description": "CloudNote team plan, monthly",
+          "amount": 4800
+        },
+        {
+          "id": 2,
+          "description": "Train tickets, client visit to Maple Bakery",
+          "amount": 8600
+        },
+        {
+          "id": 3,
+          "description": "Printer paper and toner",
+          "amount": 6200
+        },
+        {
+          "id": 4,
+          "description": "Social ad boost for the spring campaign",
+          "amount": 22000
+        },
+        {
+          "id": 5,
+          "description": "Hotel, 1 night, design workshop",
+          "amount": 14500
+        },
+        {
+          "id": 6,
+          "description": "PixelForge licence, 2 seats",
+          "amount": 19000
+        },
+        {
+          "id": 7,
+          "description": "Whiteboard markers and sticky notes",
+          "amount": 2400
+        },
+        {
+          "id": 8,
+          "description": "Flyers printed for the local shop fair",
+          "amount": 13000
+        },
+        {
+          "id": 9,
+          "description": "Taxi from the station to a client office",
+          "amount": 3800
+        },
+        {
+          "id": 10,
+          "description": "HostBay server, monthly",
+          "amount": 9500
+        },
+        {
+          "id": 11,
+          "description": "Desk lamp for a new hire",
+          "amount": 7500
+        },
+        {
+          "id": 12,
+          "description": "Booth fee, small-business fair",
+          "amount": 18000
+        }
+      ],
+      "categories": [
+        {
+          "category": "Software",
+          "budget": 30000,
+          "spent": 33300,
+          "status": "over",
+          "difference": 3300
+        },
+        {
+          "category": "Travel",
+          "budget": 40000,
+          "spent": 26900,
+          "status": "under",
+          "difference": -13100
+        },
+        {
+          "category": "Office supplies",
+          "budget": 15000,
+          "spent": 16100,
+          "status": "over",
+          "difference": 1100
+        },
+        {
+          "category": "Marketing",
+          "budget": 50000,
+          "spent": 53000,
+          "status": "over",
+          "difference": 3000
+        }
+      ],
+      "uncategorized": 0,
+      "input_total": 129300,
+      "comparison": {
+        "category_accuracy": "12/12",
+        "uncategorized_items": 0,
+        "wrong_within_budget_calls": [],
+        "false_overruns": [],
+        "totals_match_reference": true
+      },
+      "source": "eval/local-staff/2026-12-14T144313Z/run.json"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import { isDemoMode } from "@/lib/demo";
 // recorded from real model runs (unedited; built into the demo data by scripts/build_demo_data.py).
 const scenariosFile = () => path.join(PATHS.board, "scenarios.json");
 const recordedFile = () => path.join(PATHS.board, "recorded.json");
+// Staff tasks recorded from real local-model runs (eval/local-staff/), shown under the replay.
+const staffRunsFile = () => path.join(PATHS.board, "staff-runs.json");
 // Scenario ids are short lowercase slugs; anything else (paths, dots, encoded tricks) is rejected.
 const SCENARIO_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
@@ -33,9 +35,22 @@ const scenarioFiles = () => [readScenarios(scenariosFile()), readScenarios(recor
  *   none) and whether the app runs in demo mode.
  * GET /api/board-meeting?scenario=<id> — one scenario (pre-written or recorded) in the same transcript shape
  *   (400 for a malformed id, 404 for an unknown one).
+ * GET /api/board-meeting?staff=<id> — one staff task recorded from a real local-model run (e.g.
+ *   `finance-expense-check`: the model's raw reply and the code-computed report), with the file's note
+ *   (400 for a malformed id, 404 for an unknown one or when there is no recording).
  */
 export async function GET(req?: Request) {
-  const id = req ? new URL(req.url).searchParams.get("scenario") : null;
+  const params = req ? new URL(req.url).searchParams : null;
+  const staff = params?.get("staff") ?? null;
+  if (staff !== null) {
+    if (!SCENARIO_ID.test(staff)) return NextResponse.json({ error: "invalid staff run id" }, { status: 400 });
+    let runs: { _note?: string; _note_en?: string; runs?: { id?: unknown }[] } | null = null;
+    try { runs = JSON.parse(fs.readFileSync(staffRunsFile(), "utf-8")); } catch { runs = null; }
+    const found = Array.isArray(runs?.runs) ? runs.runs.find(r => r.id === staff) : undefined;
+    if (!found) return NextResponse.json({ error: "staff run not found" }, { status: 404 });
+    return NextResponse.json({ _note: runs?._note, _note_en: runs?._note_en, ...found });
+  }
+  const id = params?.get("scenario") ?? null;
   if (id !== null) {
     if (!SCENARIO_ID.test(id)) return NextResponse.json({ error: "invalid scenario id" }, { status: 400 });
     for (const file of scenarioFiles()) {

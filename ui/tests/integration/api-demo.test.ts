@@ -175,6 +175,23 @@ describe("API in demo mode — reads", () => {
     for (const s of body.steps) expect(s.content_en).toBeTruthy();
   });
 
+  it("IT-API-118 GET /api/board-meeting?staff=finance-expense-check returns the real Finance run: local model, timing, verbatim reply, code-computed figures", async () => {
+    const res = await (await route("board-meeting")).GET(req("/api/board-meeting?staff=finance-expense-check"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ id: "finance-expense-check", title_en: "Finance expense check (staff task)", agent: "Reese",
+      model: "qwen2.5:7b-instruct", provider: "Ollama", date: "2026-12-14", latency_s: 98.8, calls: 1,
+      prompt_tokens: 2791, completion_tokens: 155, uncategorized: 0, input_total: 129300,
+      source: "eval/local-staff/2026-12-14T144313Z/run.json" });
+    const run = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "..", body.source), "utf-8"));
+    expect(body.replies).toEqual(run.attempts.map((a: { reply: string }) => a.reply));
+    expect(body.report).toBe(run.report);
+    expect(body.categories.map((c: { category: string; status: string }) => `${c.category}:${c.status}`))
+      .toEqual(["Software:over", "Travel:under", "Office supplies:over", "Marketing:over"]);
+    expect(body._note_en).toMatch(/real local-model runs/);
+    expect((await (await route("board-meeting")).GET(req("/api/board-meeting?staff=no-such-run"))).status).toBe(404);
+  });
+
   it("IT-API-112 an unknown scenario is 404; malformed / traversal-like ids are 400 and leak nothing", async () => {
     const { GET } = await route("board-meeting");
     const unknown = await GET(req("/api/board-meeting?scenario=no-such-scenario"));

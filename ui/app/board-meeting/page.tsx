@@ -8,6 +8,7 @@ import { AskTheBoard, DEFAULT_SCENARIO, type ScenarioChip } from "@/components/b
 import { FullTranscript } from "@/components/board-replay/full-transcript";
 import { RecordedNote, type Recorded } from "@/components/board-replay/recorded-note";
 import { RouteHint } from "@/components/board-replay/route-hint";
+import { StaffRun } from "@/components/board-replay/staff-run";
 
 type SampleMeeting = Meeting & { _note?: string; scenarios?: ScenarioChip[]; demo?: boolean };
 
@@ -74,6 +75,8 @@ export default function BoardMeetingPage() {
         {current.recorded && <RecordedNote recorded={current.recorded} />}
         <BoardReplay key={`${scenario}-${run}`} meeting={current} autoplay={autoplay} />
         <FullTranscript meeting={current} />
+        {/* A routine staff task recorded from a real local-model run; loads on its own, below the replay. */}
+        <StaffRun />
       </div>
     </div>
   );
