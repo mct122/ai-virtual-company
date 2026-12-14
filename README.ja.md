@@ -9,8 +9,8 @@
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-878%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98.8%25%20(Python)-brightgreen)
+![Tests](https://img.shields.io/badge/tests-896%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -26,7 +26,7 @@
 ## しくみ
 
 1. **CEO（人間）が指示を1つ出す** — CLI（`python main.py`）または Slack 風の Web UI から。
-2. **取締役会議**：COO エージェントが議題を設定し、**CTO・CMO・CFO が並列で意見を出し**（`anyio` タスクグループ）、COO が1つの方針にまとめます。
+2. **取締役会議**：COO エージェントが議題を設定し、**CTO・CMO・CFO が並列で意見を出し**（`anyio` タスクグループ）、COO が1つの方針にまとめます。既定は Claude で、Ollama 経由の無料ローカルモデル（`LLM_PROVIDER=ollama`）でも動きます。
 3. **ディスパッチ**：チャットのメッセージや `@メンション` はインボックスのタスクファイルになり、**PM エージェント**がチャンネルのメンバーの中から適任者に振り分けます。
 4. **実行**：各社員は **Claude Agent SDK** で動き、部署ごとにツール・モデル・コスト上限が決まっています（例：リサーチは Web 検索可、経理は編集不可）。
 5. **部署ルールをコード化**：`company/` 以下の各部署に `CLAUDE.md`（ルール）と `SKILL.md`（手順書）があり、エージェントでもターミナルの Claude Code でも同じルールが適用されます。
@@ -45,6 +45,9 @@ flowchart TD
         CMO --> COO2
         CFO --> COO2
     end
+
+    BOARD -.->|LLM_PROVIDER=claude 既定| SDK[Claude Agent SDK]
+    BOARD -.->|LLM_PROVIDER=ollama| OLL[手元の Ollama<br/>無料のローカルモデル・OpenAI 互換 API]
 
     UI -->|メッセージ + @メンション| INBOX[(inbox/ タスクファイル)]
     INBOX --> PM[PMエージェント: 振り分け・分解<br/>company/agents/dispatch.py]
@@ -130,6 +133,34 @@ DEMO_MODE=true npm run build && DEMO_MODE=true npm start
 
 Vercel では、リポジトリを取り込み、**Root Directory を `ui`** にして、環境変数 `DEMO_MODE=true` を設定してデプロイします。サンプルデータや名簿を変えたら `python scripts/build_demo_data.py` でデモデータを作り直してください（古いままだとテストが落ちます）。
 
+## 無料のローカルモデルで動かす
+
+役員会議は [Ollama](https://ollama.com) 経由で、手元のオープンウェイトモデルでも動きます。API キーも費用も不要です。`agents/llm_provider.py` が各役員の呼び出しを Ollama の OpenAI 互換エンドポイント（`POST /v1/chat/completions`、人物設定を system メッセージに）へ Python 標準ライブラリだけで送ります。並列で進む会議のしくみはそのままです。既定は今まで通り Claude です。
+
+```bash
+# 1. Ollama をインストール（https://ollama.com/download）し、モデルを取得（約 4.7 GB）
+ollama pull qwen2.5:7b-instruct
+
+# 2. ローカルモデルで役員会議を実行
+LLM_PROVIDER=ollama python main.py           # PowerShell: $env:LLM_PROVIDER="ollama"; python main.py
+
+# 3. 同じモデルで「1回で直接答える」と「役員会議」を比べる
+python scripts/eval_local.py --dry-run       # 決まった返答で流れだけ確認（サーバー不要）
+python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md と eval/local/ の生データ JSON
+```
+
+| 環境変数 | 既定値 | 意味 |
+|---|---|---|
+| `LLM_PROVIDER` | `claude` | `ollama` にすると役員会議の呼び出しをローカルモデルへ送る |
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | OpenAI 互換のサーバーなら何でも可 |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | モデル名（先に pull が必要） |
+| `OLLAMA_TIMEOUT` | `600` | 1回あたりの秒数。CPU で 7B モデルは遅い |
+| `OLLAMA_MAX_TOKENS` | `700` | 1回あたりの出力トークン上限 |
+
+サーバーが起動していない・モデルがない場合は、その旨と `ollama pull` のコマンドをエラーで示します。評価は書面の採点基準（[docs/eval-rubric.md](docs/eval-rubric.md)：具体的な行動・担当・数字・リスク・指示との整合、各 0〜2 点）で、決まったルールによる判定と同じモデルによる採点の両方を行い、待ち時間とトークン数も記録します。この切り替えが効くのは役員会議（`python main.py`）だけで、各社員は引き続き Claude Agent SDK で動きます。
+
+**状況：** このリポジトリではまだ実際のローカルモデルで実行していません。テストは偽の OpenAI 互換サーバーに対してだけ行っています。実際に実行したら、結果をここに追記します。
+
 ## コスト
 
 取締役会議1回あたり **約 $0.05〜0.20**（API トークン代）。社員のタスクには部署ごとの **サーキットブレーカー**（`agent_runner.py` の `DEPT_MAX_BUDGET`）があり、定型業務は $0.20、実装タスクは最大 $2.00 で自動停止します。
@@ -149,8 +180,8 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 878 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 868 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
-- Python の行カバレッジ 98.8%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
+- 自動テスト 896 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 886 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
+- Python の行カバレッジ 98.9%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
 - CI は API キーなしで動きます。
@@ -171,18 +202,18 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-自動テスト 878 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+自動テスト 896 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
 
 | スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
-| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標 | pytest | 420 |
+| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標 | pytest | 438 |
 | UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 331 |
 | ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC（64）。見た目の回帰（10）。axe でのアクセシビリティ、日英（31）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 113 |
 | 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（8） | node:test | 14 |
 
-- **カバレッジ：** Python **98.8%**（CI の基準 95%）、UI は行 98.9%。
+- **カバレッジ：** Python **98.9%**（CI の基準 95%）、UI は行 98.9%。
 - **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
-- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 878 件のうち 868 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
+- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 896 件のうち 886 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -192,7 +223,7 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 
 ### 評価（次のステップ）
 
-実際のモデルでの評価は、内容は決めてありますが、API キーに課金されるためまだ実行していません。`scripts/eval_board_meeting.py` は、決まった架空の指示 3 つを 3 回ずつ本物の役員会議で実行し、成功率・待ち時間・トークン・コスト（SDK から取得）・繰り返したときの方針のぶれを比べます。予算の上限付きで、結果は `eval/REPORT.md` に出ます。実行するまで、この README には実際のモデルでの品質の数値は載せません。費用なしの試行：`python scripts/eval_board_meeting.py --dry-run`
+実際のモデルでの評価は、内容は決めてありますが、API キーに課金されるためまだ実行していません。`scripts/eval_board_meeting.py` は、決まった架空の指示 3 つを 3 回ずつ本物の役員会議で実行し、成功率・待ち時間・トークン・コスト（SDK から取得）・繰り返したときの方針のぶれを比べます。予算の上限付きで、結果は `eval/REPORT.md` に出ます。実行するまで、この README には実際のモデルでの品質の数値は載せません。費用なしの試行：`python scripts/eval_board_meeting.py --dry-run`。無料のローカルモデルで比べる `scripts/eval_local.py` は「[無料のローカルモデルで動かす](#無料のローカルモデルで動かす)」を参照。
 
 ## 今後やりたいこと
 
@@ -206,7 +237,7 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 ## ディレクトリ構成
 
 ```
-agents/            取締役会議（COO / CTO / CMO / CFO のペルソナと並列議論）
+agents/            取締役会議（COO / CTO / CMO / CFO のペルソナと並列議論）とモデルの切り替え（llm_provider.py：Claude かローカルの Ollama）
 company/agents/    社員名簿・PM振り分け（routing.py・dispatch.py）・Agent SDK ランナー・朝会・スケジューラー。company.py は CLI
 company/<部署>/    各部署の CLAUDE.md（ルール）と SKILL.md（手順書）。英語
 ja/                日本語の原文のルールとドキュメント（COMPANY_LANG=ja でエージェントも日本語に）
@@ -214,7 +245,7 @@ ui/                Next.js チャットUI（チャンネル・DM・プロジェ�
 projects/          案件テンプレートと架空のサンプル案件
 sample_data/       scripts/seed_demo.py がコピーする架空のデモデータ
 ui/demo-data/      デモモードで返す読み取り専用データ（scripts/build_demo_data.py で生成）
-scripts/           シード・デモデータ生成・取締役会議の評価
+scripts/           シード・デモデータ生成・取締役会議の評価（eval_board_meeting.py：Claude API、eval_local.py：ローカルモデル）
 tests/             pytest（API はモック）
 ```
 

@@ -1,5 +1,5 @@
 """
-AI Virtual Company — board meeting of AI executives (Claude Agent SDK).
+AI Virtual Company — board meeting of AI executives (Claude Agent SDK, or a local model via Ollama).
 
 The CEO gives an instruction -> the COO sets the agenda -> the CTO, CMO and CFO give
 their opinions in parallel -> the COO merges them into one plan -> the PM turns it
@@ -11,8 +11,10 @@ import datetime
 import os
 
 import anyio
+import anyio.to_thread
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
+from agents import llm_provider
 from agents.personas import AGENTS
 
 EXECUTIVES = ("cto", "cmo", "cfo")
@@ -21,7 +23,16 @@ EXIT_WORDS = ("exit", "quit", "終了")  # "終了" = "quit" for Japanese-speaki
 
 
 async def call_agent(agent_key: str, prompt: str) -> str:
-    """Ask one agent and return its final answer."""
+    """Ask one agent and return its final answer.
+
+    LLM_PROVIDER=ollama sends the call to a free local model (agents/llm_provider.py);
+    otherwise the Claude Agent SDK is used. Both return plain text, so the meeting logic is shared.
+    """
+    if llm_provider.provider() == "ollama":
+        result = await anyio.to_thread.run_sync(
+            lambda: llm_provider.ollama_chat(AGENTS[agent_key]["personality"], prompt))
+        return result.text
+
     result_text = ""
     async for message in query(
         prompt=prompt,

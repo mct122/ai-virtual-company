@@ -1,6 +1,6 @@
 # Python test cases (new)
 
-163 case IDs: 119 unit (UT-PY), 44 integration (IT-PY). Parametrized cases share one ID; pytest collects 211 new test items (159 unit, 52 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
+181 case IDs: 125 unit (UT-PY), 56 integration (IT-PY). Parametrized cases share one ID; pytest collects 229 new test items (165 unit, 64 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
 
 | ID | Level | Module | What it checks | Test function |
 |---|---|---|---|---|
@@ -123,6 +123,12 @@
 | UT-PY-117 | unit | `company/agents/lang.py` · `roster.py` · `agents/personas.py` | the roster keeps the Japanese department keys and names the UI parses. | `tests/test_lang_switch.py::test_roster_keeps_ui_data_identifiers` |
 | UT-PY-118 | unit | `company/agents/lang.py` · `roster.py` · `agents/personas.py` | with COMPANY_LANG=ja staff prompts are the Japanese originals. | `tests/test_lang_switch.py::test_roster_uses_japanese_prompts_with_company_lang_ja` |
 | UT-PY-119 | unit | `company/agents/lang.py` · `roster.py` · `agents/personas.py` | board personas switch between the English cast and the Japanese originals. | `tests/test_lang_switch.py::test_board_personas_switch` |
+| UT-PY-120 | unit | `agents/llm_provider.py` | LLM_PROVIDER defaults to claude, accepts ollama in any case, rejects unknown names. | `tests/test_local_model.py::test_provider_default_and_switch` |
+| UT-PY-121 | unit | `agents/llm_provider.py` | Ollama settings default to localhost:11434/v1, qwen2.5:7b-instruct, 600 s timeout, 700 max tokens; env overrides them. | `tests/test_local_model.py::test_ollama_settings_defaults_and_env` |
+| UT-PY-122 | unit | `scripts/eval_local.py` | rule rubric gives a complete plan 10/10 and an empty plan 0; a percentage above 100 caps `numbers` at 1. | `tests/test_local_model.py::test_rule_score_rewards_complete_plans` |
+| UT-PY-123 | unit | `scripts/eval_local.py` | `fit` drops to 1 when a number from the instruction (e.g. 20%) is missing from the plan. | `tests/test_local_model.py::test_rule_score_fit_requires_prompt_numbers` |
+| UT-PY-124 | unit | `scripts/eval_local.py` | judge JSON is found inside extra text and clamped to 0-2; missing keys or junk → no score. | `tests/test_local_model.py::test_parse_judge_variants` |
+| UT-PY-125 | unit | `docs/eval-rubric.md` · `scripts/eval_local.py` | the rubric document lists every criterion key the code scores. | `tests/test_local_model.py::test_rubric_doc_matches_code` |
 | IT-PY-001 | integration | `company/agents/` (split from company.py) | empty inbox → friendly message, no client created, no heartbeat written. | `tests/test_it_company_dispatch.py::test_dispatch_empty_inbox` |
 | IT-PY-002 | integration | `company/agents/` (split from company.py) | PM picks a channel member → chat reply posted → @mention queued and processed in the same run (depth-limited). | `tests/test_it_company_dispatch.py::test_dispatch_pm_routes_channel_message_and_chains_mention` |
 | IT-PY-003 | integration | `company/agents/` (split from company.py) | PM picks a non-member (or garbage) → falls back to the first channel member. | `tests/test_it_company_dispatch.py::test_dispatch_pm_pick_outside_channel_falls_back_to_member` |
@@ -167,3 +173,15 @@
 | IT-PY-042 | integration | `agents/board_meeting.py` | a stream with no ResultMessage (e.g. aborted) yields '' rather than raising. | `tests/test_it_board_meeting.py::test_call_agent_without_result_message_returns_empty` |
 | IT-PY-043 | integration | `agents/board_meeting.py` | meeting log includes the execution section and test spec when an execution log is given. | `tests/test_it_board_meeting.py::test_save_meeting_log_with_execution_phase` |
 | IT-PY-044 | integration | `agents/board_meeting.py` | CLI loop skips blank input, runs meeting → (y) execution → saves log, (n) skips execution, exits on 'exit'. | `tests/test_it_board_meeting.py::test_cli_loop_meeting_execution_and_exit` |
+| IT-PY-045 | integration | `agents/llm_provider.py` | POST /chat/completions with system=persona, user=instruction, stream false, max_tokens; text and token usage returned (fake server). | `tests/test_local_model.py::test_ollama_chat_success` |
+| IT-PY-046 | integration | `agents/llm_provider.py` | nothing listening → error says "Start Ollama and pull the model: ollama pull &lt;model&gt;". | `tests/test_local_model.py::test_ollama_chat_server_down` |
+| IT-PY-047 | integration | `agents/llm_provider.py` | non-JSON body or a body without choices → LocalModelError, never a KeyError. | `tests/test_local_model.py::test_ollama_chat_bad_json_and_bad_shape` |
+| IT-PY-048 | integration | `agents/llm_provider.py` | server slower than the timeout → LocalModelError naming the timeout, raised before the server answers. | `tests/test_local_model.py::test_ollama_chat_timeout` |
+| IT-PY-049 | integration | `agents/llm_provider.py` | HTTP 404 (model not pulled) → pull hint; other HTTP errors → status and body in the message. | `tests/test_local_model.py::test_ollama_chat_http_errors` |
+| IT-PY-050 | integration | `agents/llm_provider.py` | a connect-phase timeout (URLError wrapping a timeout) is reported as a timeout. | `tests/test_local_model.py::test_urlerror_wrapping_a_timeout` |
+| IT-PY-051 | integration | `agents/llm_provider.py` | check_server passes when the model is listed, names the pull command when not, and reports an unreachable server. | `tests/test_local_model.py::test_check_server` |
+| IT-PY-052 | integration | `agents/board_meeting.py` · `agents/llm_provider.py` | LLM_PROVIDER=ollama sends call_agent to the local server with the persona as system prompt; unset → Claude Agent SDK, local server untouched. | `tests/test_local_model.py::test_provider_switch_in_call_agent` |
+| IT-PY-053 | integration | `agents/board_meeting.py` · `agents/llm_provider.py` | full board meeting over the fake local server: 6 calls, CTO/CMO/CFO requests in flight at the same time. | `tests/test_local_model.py::test_board_meeting_on_local_model_runs_execs_in_parallel` |
+| IT-PY-054 | integration | `scripts/eval_local.py` | --dry-run writes LOCAL_REPORT-dry.md and one raw JSON per run under eval/local/ without any HTTP call. | `tests/test_local_model.py::test_eval_local_dry_run_makes_no_network_calls` |
+| IT-PY-055 | integration | `scripts/eval_local.py` | run against the fake server: per-prompt rule and judge scores, latency, tokens in LOCAL_REPORT.md; raw JSON keeps every agent output and no local paths; --max-tokens is sent. | `tests/test_local_model.py::test_eval_local_full_run_against_fake_server` |
+| IT-PY-056 | integration | `scripts/eval_local.py` | server down → clear exit before any run; failed calls, unparseable judge replies and parallel-step error groups are recorded, not raised. | `tests/test_local_model.py::test_eval_local_preflight_and_failure_paths` |

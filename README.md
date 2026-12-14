@@ -9,8 +9,8 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-878%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98.8%25%20(Python)-brightgreen)
+![Tests](https://img.shields.io/badge/tests-896%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -26,7 +26,7 @@ This project gives one person a small company of AI agents that **argue with eac
 ## How it works
 
 1. **The CEO (a human) gives one instruction** — from the CLI (`python main.py`) or from the Slack-style web UI.
-2. **Board meeting:** the COO agent sets the agenda, then the **CTO, CMO and CFO agents give their views in parallel** (`anyio` task group), and the COO merges them into one plan.
+2. **Board meeting:** the COO agent sets the agenda, then the **CTO, CMO and CFO agents give their views in parallel** (`anyio` task group), and the COO merges them into one plan. It runs on Claude by default, or on a free local model through Ollama (`LLM_PROVIDER=ollama`).
 3. **Dispatch:** chat messages and `@mentions` become task files in an inbox. The **PM agent** reads each task and routes it to the right staff member, limited to the members of that channel.
 4. **Execution:** each staff agent runs through the **Claude Agent SDK** with tools, model and cost cap set by its department (e.g. Research gets web search; Finance gets no edit rights).
 5. **Department rules as code:** every department has a `CLAUDE.md` (rules) and `SKILL.md` (playbooks) under `company/`, so the same rules apply whether work is done by the agents or by Claude Code in the terminal.
@@ -45,6 +45,9 @@ flowchart TD
         CMO --> COO2
         CFO --> COO2
     end
+
+    BOARD -.->|LLM_PROVIDER=claude, default| SDK[Claude Agent SDK]
+    BOARD -.->|LLM_PROVIDER=ollama| OLL[Ollama on localhost<br/>free local model, OpenAI-compatible API]
 
     UI -->|message + @mentions| INBOX[(inbox/ task files)]
     INBOX --> PM[PM agent: route & split<br/>company/agents/dispatch.py]
@@ -130,6 +133,34 @@ DEMO_MODE=true npm run build && DEMO_MODE=true npm start
 
 To deploy on Vercel: import the repo, set **Root Directory = `ui`**, add the environment variable `DEMO_MODE=true`, and deploy. Regenerate the demo data after changing the sample data or roster with `python scripts/build_demo_data.py` (a test fails if it is stale).
 
+## Run it on a free local model
+
+The board meeting can run on a local open-weight model through [Ollama](https://ollama.com), with no API key and no cost. `agents/llm_provider.py` sends each executive's call to Ollama's OpenAI-compatible endpoint (`POST /v1/chat/completions`, persona as the system message) using only the Python standard library; the parallel meeting logic is unchanged. The default stays Claude.
+
+```bash
+# 1. Install Ollama (https://ollama.com/download), then download a model (about 4.7 GB)
+ollama pull qwen2.5:7b-instruct
+
+# 2. Run a board meeting on it
+LLM_PROVIDER=ollama python main.py           # PowerShell: $env:LLM_PROVIDER="ollama"; python main.py
+
+# 3. Compare "one model answers directly" with "board meeting" on the same model
+python scripts/eval_local.py --dry-run       # checks the pipeline with canned replies (no server needed)
+python scripts/eval_local.py                 # real run -> eval/LOCAL_REPORT.md + raw JSON in eval/local/
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `claude` | `ollama` sends board-meeting calls to the local model |
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | any OpenAI-compatible server |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | model tag (must be pulled first) |
+| `OLLAMA_TIMEOUT` | `600` | seconds per call; a 7B model on a CPU is slow |
+| `OLLAMA_MAX_TOKENS` | `700` | cap on output tokens per call |
+
+If the server is not running or the model is missing, the error says so and gives the `ollama pull` command. The evaluation scores each plan with a written rubric ([docs/eval-rubric.md](docs/eval-rubric.md): concrete actions, owners, numbers, risks, fit to the instruction; 0–2 each) using both deterministic checks and the same model as judge, and records latency and tokens. Only the board meeting (`python main.py`) uses this switch; the staff agents still run on the Claude Agent SDK.
+
+**Status:** this has not been run on a real local model in this repo yet; it is tested only against a fake OpenAI-compatible server. Results will be added here after a real run.
+
 ## Cost
 
 About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-department **circuit breaker** (`DEPT_MAX_BUDGET` in `agent_runner.py`): from $0.20 for routine admin up to $2.00 for a coding task, after which the run stops.
@@ -149,8 +180,8 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 868 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
-- Python line coverage 98.8% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
+- 896 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 886 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
 - CI needs no API key.
@@ -171,18 +202,18 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-878 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+896 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics | pytest | 420 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics | pytest | 438 |
 | UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 331 |
 | Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop (64); visual regression (10); accessibility with axe, EN + JA (31); security headers, CSP, no secrets in the bundle (8) | Playwright | 113 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
 
-- **Coverage:** Python **98.8%** (CI gate 95%); UI 98.9% lines.
+- **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 868 of the 878 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 886 of the 896 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -192,7 +223,7 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 
 ### Evaluation (next step)
 
-The live evaluation is scoped but not run yet, because it bills an API key. `scripts/eval_board_meeting.py` runs the real board meeting on 3 fixed fictional instructions × 3 repeats and compares success rate, latency, tokens, cost (from the SDK) and how consistent the plan is across repeats, with a hard budget cap; results go to `eval/REPORT.md`. Until it runs, this README reports no live-model quality numbers. Dry run without cost: `python scripts/eval_board_meeting.py --dry-run`.
+The live evaluation is scoped but not run yet, because it bills an API key. `scripts/eval_board_meeting.py` runs the real board meeting on 3 fixed fictional instructions × 3 repeats and compares success rate, latency, tokens, cost (from the SDK) and how consistent the plan is across repeats, with a hard budget cap; results go to `eval/REPORT.md`. Until it runs, this README reports no live-model quality numbers. Dry run without cost: `python scripts/eval_board_meeting.py --dry-run`. A free alternative on a local model, `scripts/eval_local.py`, is described in [Run it on a free local model](#run-it-on-a-free-local-model).
 
 ## What I'd do next
 
@@ -206,7 +237,7 @@ The live evaluation is scoped but not run yet, because it bills an API key. `scr
 ## Project layout
 
 ```
-agents/            Board meeting (COO / CTO / CMO / CFO personas, parallel debate)
+agents/            Board meeting (COO / CTO / CMO / CFO personas, parallel debate) and the model switch (llm_provider.py: Claude or local Ollama)
 company/agents/    Staff roster, PM routing (routing.py, dispatch.py), Agent SDK runner, standup, scheduler; company.py is the CLI
 company/<dept>/    CLAUDE.md (rules) and SKILL.md (playbooks) for each department, in English
 ja/                The original Japanese rules and docs (agents switch to Japanese with COMPANY_LANG=ja)
@@ -214,7 +245,7 @@ ui/                Next.js chat UI (channels, DMs, projects, roster, escalations
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py
 ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
-scripts/           Seeding, demo-data build and the board-meeting evaluation
+scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model)
 tests/             pytest suite (API mocked)
 ```
 
