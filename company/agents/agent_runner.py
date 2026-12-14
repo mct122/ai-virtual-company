@@ -223,10 +223,12 @@ class ExpenseCheckResult:
 
 
 def run_expense_check(agent_key: str, expenses: list[dict], budgets: dict[str, int],
-                      task_id: str | None = None, project_name: str | None = None) -> ExpenseCheckResult:
+                      task_id: str | None = None, project_name: str | None = None,
+                      rules: str | None = None) -> ExpenseCheckResult:
     """Monthly expense check on the local model: the model labels each expense, code does the arithmetic.
 
-    expenses: [{"id": int, "description": str, "amount": int (yen)}]; budgets: {category: yen}.
+    expenses: [{"id": int, "description": str, "amount": int (yen, negative for a refund)}, optional
+    "vendor"]; budgets: {category: yen}. `rules`: optional category rules added to the prompt.
     The agent's department must be switched to the local model with STAFF_LOCAL_DEPTS. Invalid
     JSON or a schema error is sent back once; omitted, duplicated or unknown labels and a failed
     classification end up under "uncategorized", so the totals always add up to the input total.
@@ -239,7 +241,7 @@ def run_expense_check(agent_key: str, expenses: list[dict], budgets: dict[str, i
         raise ValueError(f"{resolved} ({dept_label(dept)}) is not on the local model; set STAFF_LOCAL_DEPTS first")
     lp = _llm_provider()
     system = build_local_system(resolved, note=EXPENSE_SYSTEM_EXTRA)
-    user = finance_calc.classification_prompt(expenses, list(budgets))
+    user = finance_calc.classification_prompt(expenses, list(budgets), rules=rules)
     _, model, _ = lp.ollama_settings()
     print(f"\n  {DEPT_EMOJI.get(dept, '🏢')} {resolved} ({dept_label(dept)}) expense check on the local model {model}")
 
