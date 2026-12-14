@@ -44,3 +44,12 @@ The first Lighthouse run happened after the per-page `<title>`/description and t
   would need bundle analysis, not a quick fix.
 - **bf-cache**: pages are `Cache-Control: no-store` (dynamic routes + `no-store` API fetches); "not actionable" per Lighthouse.
 - Lighthouse was run against `http://127.0.0.1`; on Vercel (HTTPS + HTTP/2 + CDN) numbers are expected to be equal or better. HSTS is only honoured there.
+
+## Round 6: motion (before vs after)
+
+`motion` 15.0.2 added to /board-meeting, channels and DMs (not to /start). Desktop preset, performance only, local `DEMO_MODE=true` production builds of `main` (before) and the motion branch (after) served side by side; 5 runs per page, alternating before / after.
+
+| Page | Before (runs) | After (runs) | Median before → after | LCP median | TBT median |
+|---|---|---|---|---|---|
+| /start | 100, 100, 100, 100, 100 | 100, 100, 100, 100, 100 | 100 → 100 | 210 → 208 ms | 0 → 0 ms |
+| /board-meeting | 100, 100, 100, 100, 100 | 99, 100, 99, 100, 99 | 100 → 99 | 757 → 837 ms | 0 → 0 ms |
