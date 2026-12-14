@@ -7,7 +7,7 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 896 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 886 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 913 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 903 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 125 | 165 | 165 | 0 |
 | Integration | Python `IT-PY` (fake model) | 56 | 64 | 64 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 162 | 202 | 202 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 174 | 214 | 214 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 67 | 129 | 129 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay | 63 | 64 | 64 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 68 | 69 | 69 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play) | 31 | 31 | 31 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **896** | **896** | **0** |
+| **Total** | | | **913** | **913** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -58,6 +58,15 @@ Lines still missed in Python depend on the environment only (non-UTF-8 console r
 | /board-meeting | mobile | 93–94 | 100 | 100 | 100 |
 
 Details: [lighthouse.md](lighthouse.md).
+
+**Motion (round 6).** Thinking dots / shimmer, typed answers fading in, the CTO / CMO / CFO → COO hand-off and chat messages sliding in, with `motion` 15.0.2 (MIT, `LazyMotion` + `m`, animation features loaded after first paint). Every transition ends within 300 ms; with prefers-reduced-motion the final state is shown at once (UT-UI-204…215, ST-080…084). Lighthouse 13.8, desktop preset, local `DEMO_MODE` build, 5 alternating runs each (median):
+
+| Page | Performance before → after (runs) | LCP before → after | TBT | CLS |
+|---|---|---|---|---|
+| /start | 100 → **100** (100 ×5 both) | 210 → 208 ms | 0 → 0 ms | 0.0045 → 0.0045 |
+| /board-meeting | 100 → **99** (after: 99, 100, 99, 100, 99) | 757 → 837 ms | 0 → 0 ms | 0.0045 → 0.0045 |
+
+JavaScript (gzip, measured in Chrome): /start unchanged (150.3 KB first load); /board-meeting 154.4 → 170.8 KB first load (+16.4 KB, the `m` components) plus a 21 KB animation-features chunk requested once the page is idle; channel pages +16.1 KB likewise. CLS on load stays under 0.01 on /start and /board-meeting (ST-083). Channel / DM pages already had a sidebar layout shift on load before this change (about 0.01–0.05, same before and after); it is listed as an open item.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
@@ -121,6 +130,7 @@ New features tested by UT-UI-120…169, IT-API-100…114, ST-060…079, NF-010�
 - Visual baselines exist for Windows only; on Linux CI the 10 visual cases are skipped until Linux baselines are committed.
 - The Vercel preview is behind Vercel authentication, so the browser suites ran against a local production build. They can run against the preview with `E2E_BASE_URL` and a `VERCEL_BYPASS_TOKEN`.
 - `/board-meeting` on mobile: LCP about 3 s because the transcript renders on the client; server rendering would fix it.
+- Channel and DM pages shift by about 0.01–0.05 (CLS) on load while the sidebar lists load (already so before the motion change); reserving the sidebar sections' height would fix it.
 - CSP keeps `'unsafe-inline'` for scripts and styles (Next.js without nonces).
 - Outside the demo, the notification manager asks for permission on page load; asking from the bell button would be better.
 

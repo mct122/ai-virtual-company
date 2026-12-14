@@ -11,6 +11,7 @@ import { DmConfirmModal, DmEditModal } from "@/components/dm/modals";
 import { DmComposer } from "@/components/dm/dm-composer";
 import { useDmAgent, useDmMessages } from "@/components/dm/use-dm-messages";
 import type { DmMessage } from "@/components/dm/types";
+import { Arrival, useArrivals } from "@/components/motion/arrival";
 
 export default function DmPage() {
   const { employee: _rawEmployee } = useParams<{ employee: string }>();
@@ -50,6 +51,8 @@ export default function DmPage() {
     : messages;
 
   const displayName = pick(agentInfo, "full_name") || employee;
+  // Messages that arrive while the DM is open slide in; the history it opens with does not.
+  const fresh = useArrivals(employee, messages.map(m => m.id), !initialLoading);
 
   if (agentMissing) {
     return (
@@ -147,11 +150,13 @@ export default function DmPage() {
                     <div className="flex-1 h-px bg-line" />
                   </div>
                 )}
-                <DmMessageBubble
-                  msg={msg} agentInfo={agentInfo} agents={agents}
-                  onEdit={setEditMsg} onDelete={setDeleteConfirmId}
-                  searchQuery={searchQuery}
-                />
+                <Arrival fresh={fresh.has(msg.id)}>
+                  <DmMessageBubble
+                    msg={msg} agentInfo={agentInfo} agents={agents}
+                    onEdit={setEditMsg} onDelete={setDeleteConfirmId}
+                    searchQuery={searchQuery}
+                  />
+                </Arrival>
               </div>
             );
           })

@@ -7,6 +7,9 @@ import {
   SCROLL_KEYS, STAGES, TOTAL_MS, deriveView, initialState, isTopVisible, replayReducer, scrollTargetForStage, stageIndexAt, toScript,
   type CardView, type Meeting, type Step,
 } from "@/lib/replay";
+import { m } from "motion/react";
+import { MOTION, chipDelayMs, handoffState, tween, type HandoffState } from "@/lib/motion";
+import { useStill } from "@/components/motion/motion-provider";
 import { useReducedMotion } from "./use-reduced-motion";
 
 /** Timer resolution: how often the elapsed time is advanced while playing. */
@@ -29,28 +32,41 @@ function PhaseChip({ phase }: { phase: CardView["phase"] }) {
     : phase === "waiting" ? "text-dim border-line" : "text-neon border-neon";
   return (
     <span data-testid="phase-chip"
-      className={`label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${tone}`}>
+      className={`label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-200 ${tone}`}>
       {label}
+      {phase === "thinking" && <ThinkingDots />}
+    </span>
+  );
+}
+
+/** Three dots pulsing one after another while an executive thinks (CSS only; none with reduced motion). */
+function ThinkingDots() {
+  return (
+    <span data-testid="thinking-dots" aria-hidden="true" className="vc-dots inline-flex gap-[3px]">
+      <span /><span /><span />
     </span>
   );
 }
 
 function Skeleton() {
   return (
-    <div data-testid="thinking-skeleton" aria-hidden="true" className="space-y-2.5 py-1 motion-safe:animate-pulse">
-      <div className="h-2.5 rounded bg-line w-11/12" />
-      <div className="h-2.5 rounded bg-line w-9/12" />
-      <div className="h-2.5 rounded bg-line w-10/12" />
+    <div data-testid="thinking-skeleton" aria-hidden="true" className="space-y-2.5 py-1">
+      <div className="vc-shimmer h-2.5 rounded bg-line w-11/12" />
+      <div className="vc-shimmer h-2.5 rounded bg-line w-9/12" />
+      <div className="vc-shimmer h-2.5 rounded bg-line w-10/12" />
     </div>
   );
 }
 
-function AgentCard({ step, view, testId = "agent-card" }: { step: Step; view: CardView; testId?: string }) {
+function AgentCard({ step, view, testId = "agent-card", handoff, children }: {
+  step: Step; view: CardView; testId?: string; handoff?: HandoffState; children?: React.ReactNode;
+}) {
   const { pick } = useLang();
+  const still = useStill();
   const live = view.phase === "thinking" || view.phase === "writing";
   return (
     <article data-testid={testId} data-role={step.role} data-phase={view.phase}
-      data-active={live ? "true" : undefined} aria-busy={live}
+      data-active={live ? "true" : undefined} data-handoff={handoff === "sent" ? "sent" : undefined} aria-busy={live}
       className={`card-glow bg-panel border border-line rounded-[14px] p-5 min-w-0`}>
       <div className="flex items-center gap-3 mb-4">
         <Avatar name={pick(step, "name")} highlight={view.phase !== "waiting"} />
@@ -60,13 +76,71 @@ function AgentCard({ step, view, testId = "agent-card" }: { step: Step; view: Ca
         </div>
         <PhaseChip phase={view.phase} />
       </div>
+      {children}
       {view.phase === "thinking" ? <Skeleton /> : (
-        <p className="text-sm text-soft whitespace-pre-wrap break-words leading-relaxed min-h-[1.5rem]">
+        // The answer fades up in place of the thinking skeleton when the executive starts writing.
+        <m.p data-testid="card-text" className="text-sm text-soft whitespace-pre-wrap break-words leading-relaxed min-h-[1.5rem]"
+          initial={still || view.phase === "waiting" ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }} transition={tween(MOTION.enterMs, still)}>
           {view.text}
           {view.phase === "writing" && <span aria-hidden="true" className="text-neon motion-safe:animate-pulse">▍</span>}
-        </p>
+        </m.p>
       )}
     </article>
+  );
+}
+
+/**
+ * The hand-off from the three executives to the COO: one chip per executive, dim while they work,
+ * lit once their answer is in, filled once the COO has taken it (final stage). While the COO is
+ * thinking, a light runs down the connector. Chips are always rendered, so nothing shifts.
+ */
+function Handoff({ roles, states, flowing }: { roles: string[]; states: HandoffState[]; flowing: boolean }) {
+  const { tr } = useLang();
+  const still = useStill();
+  return (
+    <div data-testid="handoff" data-flowing={flowing ? "true" : undefined}
+      className="vc-flow relative flex flex-wrap items-center gap-2 border-l-2 border-line ml-5 py-1.5 pl-4">
+      <p className="label-mono text-[11px] text-dim">
+        {tr("↓ COO が1つの方針にまとめる", "↓ COO merges them into one plan")}
+      </p>
+      <ul className="flex gap-1.5" aria-label={tr("COO への引き継ぎ", "Hand-off to the COO")}>
+        {roles.map((role, i) => {
+          const st = states[i];
+          const tone = st === "sent" ? "bg-neon text-ink border-neon" : st === "ready" ? "text-neon border-neon" : "text-dim border-line";
+          const label = st === "pending" ? tr("作業中", "working") : st === "ready" ? tr("回答済み", "answered") : tr("COO へ引き継ぎ済み", "handed to the COO");
+          return (
+            // Remounting on a state change replays the short pop; opacity / transform only.
+            <m.li key={`${role}-${st}`} data-testid="handoff-chip" data-state={st}
+              initial={still || st === "pending" ? false : { scale: 0.85, opacity: 0.4 }}
+              animate={{ scale: 1, opacity: 1 }} transition={tween(MOTION.chipMs, still, st === "sent" ? chipDelayMs(i, still) : 0)}
+              className={`label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors duration-200 ${tone}`}>
+              {/* The tick is always there (hidden while pending) so the chip never changes width. */}
+              <span aria-hidden="true" className={st === "pending" ? "opacity-0" : undefined}>✓ </span>{role}<span className="sr-only">{`: ${label}`}</span>
+            </m.li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** "Merged from CTO · CMO · CFO" at the top of the final plan; the chips arrive one after another. */
+function MergedFrom({ roles }: { roles: string[] }) {
+  const { tr } = useLang();
+  const still = useStill();
+  return (
+    <div data-testid="merged-from" className="flex flex-wrap items-center gap-1.5 -mt-1 mb-3">
+      <span className="label-mono text-[10px] text-dim">{tr("統合元", "Merged from")}</span>
+      {roles.map((role, i) => (
+        <m.span key={role} data-testid="merged-chip"
+          initial={still ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+          transition={tween(MOTION.chipMs, still, chipDelayMs(i, still))}
+          className="label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-neon text-neon">
+          {role}
+        </m.span>
+      ))}
+    </div>
   );
 }
 
@@ -78,6 +152,7 @@ function AgentCard({ step, view, testId = "agent-card" }: { step: Step; view: Ca
 export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; autoplay?: boolean }) {
   const { tr, pick } = useLang();
   const reduced = useReducedMotion();
+  const still = useStill();
   const [raw, dispatch] = useReducer(replayReducer, { autoplay }, initialState);
   // Reduced motion always shows the finished meeting (controls stay, Restart re-shows the end).
   const state = reduced ? initialState({ reduced: true }) : raw;
@@ -157,6 +232,8 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
       `Step ${view.stageIndex + 1} of ${n}: ${stepAnnouncements[view.stageIndex]}`);
 
   const ceoActive = view.stages.ceo === "active";
+  const roles = script.parallel.map(s => s.role);
+  const handoff = view.parallel.map(c => handoffState(c.phase === "done", view.stages.final !== "pending"));
   const finalShown = view.final.phase !== "waiting";
   const btn = "inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border font-mono text-[11px] uppercase tracking-[0.08em] font-bold disabled:opacity-40 disabled:cursor-not-allowed";
 
@@ -233,7 +310,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           {tr("↓ CTO・CMO・CFO が同時に意見を出す", "↓ CTO, CMO and CFO give their views at the same time")}
         </p>
         <div ref={parallelRef} data-testid="parallel-cards" className="grid grid-cols-1 lg:grid-cols-3 gap-5 scroll-mt-6">
-          {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} />)}
+          {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} handoff={handoff[i]} />)}
         </div>
 
         <aside data-testid="why-parallel" className="border border-line rounded-[14px] p-4 text-sm text-soft leading-relaxed">
@@ -244,11 +321,17 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           )}</p>
         </aside>
 
-        <p className="label-mono text-[11px] text-dim border-l-2 border-line ml-5 py-1.5 pl-4">
-          {tr("↓ COO が1つの方針にまとめる", "↓ COO merges them into one plan")}
-        </p>
+        <Handoff roles={roles} states={handoff} flowing={view.final.phase === "thinking"} />
         <div ref={finalRef} className="scroll-mt-6">
-        {finalShown ? <AgentCard step={script.final} view={view.final} testId="final-plan" /> : (
+        {finalShown ? (
+          // The merged plan arrives from the hand-off above it: fade, rise and settle (opacity / transform).
+          <m.div initial={still ? false : { opacity: 0, y: MOTION.enterOffsetPx * 1.5, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }} transition={tween(MOTION.cardMs, still)}>
+            <AgentCard step={script.final} view={view.final} testId="final-plan">
+              <MergedFrom roles={roles} />
+            </AgentCard>
+          </m.div>
+        ) : (
           <div data-testid="final-plan" data-phase="waiting"
             className="border-2 border-dashed border-line-strong rounded-[14px] p-8 text-center">
             <p className="label-mono text-xs text-dim">{tr("最終方針はここに表示されます", "Final plan appears here")}</p>

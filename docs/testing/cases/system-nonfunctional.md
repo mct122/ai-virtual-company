@@ -1,8 +1,8 @@
 # System / E2E / non-functional test cases — AI Virtual Company UI
 
 Run: Windows 11, Node 24, Google Chrome (playwright-core 1.66 `channel: chrome`, headless), `DEMO_MODE=true` production build served by `next start`.
-Command: `node --test --test-concurrency=1 tests/e2e/system.test.mjs tests/e2e/language.test.mjs tests/e2e/a11y.test.mjs tests/e2e/security.test.mjs tests/e2e/visual.test.mjs tests/e2e/start.test.mjs tests/e2e/replay.test.mjs` (= `npm run test:system-all`).
-Result: **113 cases, 113 pass, 0 fail** (each per-page / per-viewport sub-case counted).
+Command: `node --test --test-concurrency=1 tests/e2e/system.test.mjs tests/e2e/language.test.mjs tests/e2e/a11y.test.mjs tests/e2e/security.test.mjs tests/e2e/visual.test.mjs tests/e2e/start.test.mjs tests/e2e/replay.test.mjs tests/e2e/motion.test.mjs` (= `npm run test:system-all`).
+Result: **118 cases, 118 pass, 0 fail** (each per-page / per-viewport sub-case counted).
 
 | Category | Cases | npm script |
 |---|---|---|
@@ -10,6 +10,7 @@ Result: **113 cases, 113 pass, 0 fail** (each per-page / per-viewport sub-case c
 | System, language switch (ST-05x) | 5 | `npm run test:e2e` |
 | System + accessibility, start page (ST-06x, NF-010/011) | 10 | `npm run test:e2e` |
 | System + accessibility, board meeting replay (ST-07x, NF-020/021) | 9 | `npm run test:e2e` |
+| System, motion and reduced motion (ST-080 – ST-084) | 5 | `npm run test:e2e` |
 | Non-functional: accessibility (NF-00x, axe-core) | 26 | `npm run test:a11y` |
 | Non-functional: security (NF-1xx) | 8 | `npm run test:security` |
 | Visual regression (VR-0xx) | 10 | `npm run test:visual` |
@@ -124,6 +125,11 @@ Notes
 | ST-079 | System (replay) | prefers-reduced-motion: no auto-scroll, page stays at the top | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-020 | Non-functional: accessibility | axe mid-play in EN (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-021 | Non-functional: accessibility | axe mid-play in JA (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-080 | System (motion) | replay: thinking shows pulsing dots and a shimmer (running), every finite transition ≤ 300 ms, the answer fades in to opacity 1 | ui/tests/e2e/motion.test.mjs | PASS |
+| ST-081 | System (motion) | replay: CTO / CMO / CFO hand-off chips go pending → sent, connector light runs, merged-from chips on the plan; the plan card settles within 300 ms (+100 ms frame slack) | ui/tests/e2e/motion.test.mjs | PASS |
+| ST-082 | System (motion) | prefers-reduced-motion (`reducedMotion: 'reduce'`): finished meeting and hand-off at once, no running animation in the replay, nothing translucent, also after Restart | ui/tests/e2e/motion.test.mjs | PASS |
+| ST-083 | System (motion) | layout shift: /start, /board-meeting and the first 5.5 s of /board-meeting?autoplay=1 stay under CLS 0.01 | ui/tests/e2e/motion.test.mjs | PASS |
+| ST-084 | System (motion) | channels (/channels/maple-bakery, /channels/general): the opening history is not animated and stays put across a poll | ui/tests/e2e/motion.test.mjs | PASS |
 | VR-001 | Visual regression | /channels/maple-bakery desktop 1440x900 matches win32/channel-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |
 | VR-002 | Visual regression | /channels/maple-bakery mobile 390x844 matches win32/channel-mobile-en.png | ui/tests/e2e/visual.test.mjs | PASS |
 | VR-003 | Visual regression | /board-meeting desktop 1440x900 matches win32/board-meeting-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |

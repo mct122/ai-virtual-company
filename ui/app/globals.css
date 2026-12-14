@@ -184,3 +184,38 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
+/* ---- Motion (board-meeting replay). Opacity / transform only; none with reduced motion. ---- */
+/* Thinking: three dots pulse one after another. */
+.vc-dots > span {
+  width: 3px; height: 3px; border-radius: 9999px; background: currentColor;
+  animation: vc-dot 1s ease-in-out infinite;
+}
+.vc-dots > span:nth-child(2) { animation-delay: .15s; }
+.vc-dots > span:nth-child(3) { animation-delay: .3s; }
+@keyframes vc-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+/* Thinking skeleton: a soft highlight sweeps across each bar. */
+.vc-shimmer { position: relative; overflow: hidden; }
+.vc-shimmer::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(198, 255, 0, 0.14), transparent);
+  transform: translateX(-100%);
+  animation: vc-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes vc-shimmer { to { transform: translateX(100%); } }
+
+/* Hand-off connector: while the COO thinks, a light runs down from the three answers to the plan. */
+.vc-flow::before {
+  content: ""; position: absolute; left: -2px; top: 0; width: 2px; height: 40%;
+  background: linear-gradient(180deg, transparent, #c6ff00);
+  opacity: 0; pointer-events: none;
+}
+.vc-flow[data-flowing="true"]::before { opacity: 1; animation: vc-flow 1.1s ease-in infinite; }
+@keyframes vc-flow { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
+.vc-flow { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-dots > span, .vc-shimmer::after, .vc-flow[data-flowing="true"]::before { animation: none; }
+  .vc-shimmer::after { display: none; }
+}

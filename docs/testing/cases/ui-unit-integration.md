@@ -213,6 +213,18 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-201 | Unit | Sidebar | server-sent updates refetch; on an SSE error it falls back to polling and reconnects | ui/tests/unit/sidebar-parts.test.tsx |
 | UT-UI-202 | Unit | lib/chat-format | formats sizes, times and dates and compares days | ui/tests/unit/chat-format.test.ts |
 | UT-UI-203 | Unit | lib/chat-format | markRead stores the time per key and ignores broken storage | ui/tests/unit/chat-format.test.ts |
+| UT-UI-204 | Unit | lib/motion | every transition, delay included, ends within 300 ms; reduced motion = no duration, no delay | ui/tests/unit/motion.test.tsx |
+| UT-UI-205 | Unit | lib/motion | trackArrivals: the first list is the baseline, later ids are fresh, a filtered list is no arrival, a new chat starts over | ui/tests/unit/motion.test.tsx |
+| UT-UI-206 | Unit | lib/motion | hand-off chip state: pending → ready when the answer is in → sent once the COO starts | ui/tests/unit/motion.test.tsx |
+| UT-UI-207 | Unit | MotionProvider | animation features load after the first render; until then, without a provider and with reduced motion everything is still | ui/tests/unit/motion.test.tsx |
+| UT-UI-208 | Unit | MotionProvider | waits for requestIdleCallback when available and cancels it on unmount | ui/tests/unit/motion.test.tsx |
+| UT-UI-209 | Unit | Message arrivals | the history a chat opens with does not animate; a message that arrives later fades and slides in and settles; switching chats resets | ui/tests/unit/motion.test.tsx |
+| UT-UI-210 | Unit | Message arrivals | reduced motion: an arriving message is shown in its final state at once | ui/tests/unit/motion.test.tsx |
+| UT-UI-211 | Unit | DM page | polled replies slide in, the opening history does not | ui/tests/unit/motion.test.tsx |
+| UT-UI-212 | Unit | BoardReplay motion | thinking shows pulsing dots and a shimmering skeleton; the answer fades in; hand-off chips go pending → ready → sent; the connector light runs while the COO thinks; merged-from chips on the plan | ui/tests/unit/motion.test.tsx |
+| UT-UI-213 | Unit | BoardReplay motion | reduced motion: finished meeting with the hand-off done, nothing mid-transition (every animated opacity is 1) | ui/tests/unit/motion.test.tsx |
+| UT-UI-214 | Unit | BoardReplay motion | hand-off chips name each executive's state for screen readers | ui/tests/unit/motion.test.tsx |
+| UT-UI-215 | Unit | BoardReplay motion | the merged plan card fades and rises into place within 300 ms of the hand-off | ui/tests/unit/motion.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |

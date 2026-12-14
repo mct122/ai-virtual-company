@@ -4,6 +4,7 @@ import { useLang } from "@/lib/i18n";
 import { formatDate, isSameDay } from "@/lib/chat-format";
 import { ChannelGlyph } from "./channel-header";
 import { MessageBubble } from "./message-bubble";
+import { Arrival, useArrivals } from "@/components/motion/arrival";
 import type { Agent, Channel, Message } from "./types";
 
 function MessageSkeleton() {
@@ -31,6 +32,8 @@ export function ChannelMessages({ id, channel, agents, loading, messages, search
   onPin: (msgId: string, pinned: boolean) => void; onBookmark: (msgId: string) => void;
 }) {
   const { tr, pick, locale } = useLang();
+  // Messages that arrive while the channel is open slide in; the history it opens with does not.
+  const fresh = useArrivals(id, messages.map(m => m.id), !loading);
 
   if (loading) return <MessageSkeleton />;
 
@@ -63,7 +66,7 @@ export function ChannelMessages({ id, channel, agents, loading, messages, search
                 <div className="flex-1 h-px bg-line" />
               </div>
             )}
-            <div>
+            <Arrival fresh={fresh.has(msg.id)}>
               <MessageBubble
                 msg={msg} channelId={id} agents={agents}
                 onReactionUpdate={onReload}
@@ -75,7 +78,7 @@ export function ChannelMessages({ id, channel, agents, loading, messages, search
                 onBookmark={onBookmark}
                 searchQuery={searchQuery}
               />
-            </div>
+            </Arrival>
           </div>
         );
       })}
