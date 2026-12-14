@@ -1,69 +1,69 @@
-# テスト仕様書 — {案件名}
+# Test Specification — {project-name}
 
-**作成者:** Blake（渡辺純）
-**作成日:**
-**バージョン:** v1.0
+**Author:** Blake
+**Created:**
+**Version:** v1.0
 
 ---
 
-## 1. テスト対象
-- 対象機能・モジュール:
-- 対象バージョン / ブランチ:
+## 1. Scope
+- Features / modules under test:
+- Version / branch under test:
 
-## 2. テスト環境
+## 2. Test environment
 - OS:
-- ブラウザ（フロントの場合）:
-- APIエンドポイント:
-- 使用ツール:
+- Browser (for front end):
+- API endpoint:
+- Tools:
 
 ---
 
-## 3. テストケース一覧
+## 3. Test cases
 
-### 3-1. 単体テスト（Unit Test）
-| No. | テスト対象 | テスト観点 | 入力値 | 期待値 | 合否基準 | 優先度 | 結果 |
+### 3-1. Unit tests
+| No. | Target | Viewpoint | Input | Expected | Pass criteria | Priority | Result |
 |-----|-----------|-----------|--------|--------|----------|--------|------|
-| U-001 | | | | | | 高 | 🔲 |
+| U-001 | | | | | | High | 🔲 |
 
-### 3-2. 結合テスト（Integration Test）
-| No. | 連携対象 | テスト観点 | 入力値 | 期待値 | 合否基準 | 優先度 | 結果 |
+### 3-2. Integration tests
+| No. | Integration | Viewpoint | Input | Expected | Pass criteria | Priority | Result |
 |-----|---------|-----------|--------|--------|----------|--------|------|
-| I-001 | | | | | | 高 | 🔲 |
+| I-001 | | | | | | High | 🔲 |
 
-### 3-3. 外部テスト / E2Eテスト
-| No. | シナリオ名 | 操作手順 | 入力値 | 期待値 | 合否基準 | 優先度 | 結果 |
+### 3-3. External / E2E tests
+| No. | Scenario | Steps | Input | Expected | Pass criteria | Priority | Result |
 |-----|----------|---------|--------|--------|----------|--------|------|
-| E-001 | | | | | | 高 | 🔲 |
+| E-001 | | | | | | High | 🔲 |
 
 ---
 
-## 4. カバレッジ目標
-- 単体テスト: 80% 以上
-- 結合テスト: 主要APIパス 全件
-- E2Eテスト: 主要ユーザーシナリオ 全件
+## 4. Coverage targets
+- Unit tests: 80% or more
+- Integration tests: all main API paths
+- E2E tests: all main user scenarios
 
-## 5. 合否基準
-- Critical / High バグ: 0件でリリース可
-- Medium 以下: CEOと対応方針を確認の上リリース判断
+## 5. Pass criteria
+- Critical / High bugs: release allowed only with 0
+- Medium and below: decide on release after agreeing on handling with the CEO
 
-## 6. リスク・除外事項
+## 6. Risks / exclusions
 -
 
 ---
 
-## 7. テスト結果サマリー
-**実施日:**
+## 7. Test result summary
+**Run date:**
 
-| テスト種別 | 総数 | 合格 | 不合格 | 未実施 |
+| Test type | Total | Pass | Fail | Not run |
 |-----------|------|------|--------|--------|
-| 単体テスト | | | | |
-| 結合テスト | | | | |
-| E2Eテスト | | | | |
+| Unit tests | | | | |
+| Integration tests | | | | |
+| E2E tests | | | | |
 
-**総合判定:** 合格 / 条件付き合格 / 不合格
+**Overall verdict:** Pass / Conditional pass / Fail
 
-### 不具合一覧
-| No. | 機能 | 内容 | 深刻度 | ステータス |
+### Defects
+| No. | Feature | Description | Severity | Status |
 |----|------|------|--------|-----------|
 
-### 所見・改善提案
+### Findings / suggestions

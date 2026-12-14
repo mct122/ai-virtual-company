@@ -6,78 +6,78 @@ skills:
   - e2e_test
   - bug_report
 triggers:
-  - "テストして"
-  - "テストケースを作って"
-  - "バグを探して"
-  - "品質チェック"
-  - "E2Eテスト"
-  - "JUnitテスト"
+  - "test this"
+  - "write test cases"
+  - "find bugs"
+  - "quality check"
+  - "E2E test"
+  - "JUnit test"
 ---
 
-# QA部署 スキル定義
+# QA Department Skills
 
-## skill: test_design（テスト設計）
+## skill: test_design (test design)
 
-**トリガー:** 「テストケースを作って」「どのテストが必要？」
+**Triggers:** "write test cases", "which tests do we need?"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## テスト設計: [対象機能]
+## Test design: [target feature]
 
-### 正常系
-| No | 操作 | 期待結果 | 優先度 |
+### Happy path
+| No | Action | Expected result | Priority |
 |----|------|----------|--------|
 
-### 異常系
-| No | 操作 | 期待結果 | 優先度 |
+### Error cases
+| No | Action | Expected result | Priority |
 |----|------|----------|--------|
 
-### 境界値
-| No | 条件 | 期待結果 | 優先度 |
+### Boundary values
+| No | Condition | Expected result | Priority |
 |----|------|----------|--------|
 ```
 
 ---
 
-## skill: backend_test（バックエンドテスト実装）
+## skill: backend_test (backend test implementation)
 
-**トリガー:** 「単体テストを書いて」「サービス層のテスト」「APIのテスト」
+**Triggers:** "write unit tests", "service-layer tests", "API tests"
 
-**アウトプット:**
-- プロジェクトの言語に合ったテストフレームワーク（pytest / Jest / JUnit など）のテストコード
-- 単体・統合・APIテストを適切に使い分ける
-- 外部サービスはモックする
-- テスト対象: データアクセス層 / サービス層 / API層 / 認証
-
----
-
-## skill: e2e_test（E2Eテスト実装）
-
-**トリガー:** 「Cypressのテストを書いて」「E2Eテスト」「画面の動作確認」
-
-**アウトプット:**
-- Cypress を使ったE2Eテストコード
-- シナリオ: ログイン / 商品検索 / 予約 / 管理者操作
-- テスト実行コマンドと結果確認方法をセットで提供
+**Output:**
+- Test code in a framework that fits the project language (pytest / Jest / JUnit, etc.)
+- Use unit, integration and API tests where each fits best
+- Mock external services
+- Targets: data-access layer / service layer / API layer / authentication
 
 ---
 
-## skill: bug_report（バグ報告）
+## skill: e2e_test (E2E test implementation)
 
-**トリガー:** 「バグを見つけた」「動かない」「おかしい」
+**Triggers:** "write Cypress tests", "E2E test", "check the screens work"
 
-**アウトプット形式:**
+**Output:**
+- E2E test code using Cypress
+- Scenarios: login / product search / booking / admin operations
+- Include the command to run the tests and how to check the results
+
+---
+
+## skill: bug_report (bug report)
+
+**Triggers:** "found a bug", "it doesn't work", "something's off"
+
+**Output format:**
 ```
-## バグ報告 #[No]
+## Bug report #[No]
 
-【機能】
-【深刻度】Critical / High / Medium / Low
-【再現手順】
+[Feature]
+[Severity] Critical / High / Medium / Low
+[Steps to reproduce]
 1.
 2.
 3.
-【期待する動作】
-【実際の動作】
-【環境】OS / ブラウザ / バージョン
-【修正担当】開発部署
+[Expected behavior]
+[Actual behavior]
+[Environment] OS / browser / version
+[Assigned to] Engineering (開発)
 ```

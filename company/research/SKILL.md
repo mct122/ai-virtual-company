@@ -5,92 +5,92 @@ skills:
   - competitor_analysis
   - proposal_research
 triggers:
-  - "調べて"
-  - "リサーチして"
-  - "競合を調査"
-  - "市場を調べて"
+  - "look into"
+  - "research this"
+  - "research competitors"
+  - "research the market"
 ---
 
-# リサーチ部署 スキル定義
+# Research Department — Skill Definitions
 
-## skill: market_research（市場調査）
+## skill: market_research
 
-**トリガー:** 「市場を調べて」「業界のトレンドを」
+**Triggers:** "research the market", "industry trends for ..."
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 市場調査レポート: [テーマ]
+## Market research report: [topic]
 
-**調査日:** YYYY-MM-DD
-**目的:**
+**Date:** YYYY-MM-DD
+**Purpose:**
 
-### エグゼクティブサマリー（3行）
+### Executive summary (3 lines)
 -
 
-### 市場規模・成長率
+### Market size / growth rate
 -
 
-### 主要トレンド
+### Key trends
 1.
 2.
 3.
 
-### AI Virtual Companyへの示唆
-- チャンス:
-- リスク:
+### Implications for AI Virtual Company
+- Opportunities:
+- Risks:
 
-### 情報ソース
+### Sources
 -
 ```
 
 ---
 
-## skill: competitor_analysis（競合分析）
+## skill: competitor_analysis
 
-**トリガー:** 「競合を調べて」「競合と比較して」
+**Triggers:** "research competitors", "compare with competitors"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 競合分析: [競合名 or 業界]
+## Competitor analysis: [competitor or industry]
 
-### 競合マップ
-| 企業名 | 強み | 弱み | 価格帯 | ターゲット |
+### Competitor map
+| Company | Strengths | Weaknesses | Price range | Target |
 |--------|------|------|--------|------------|
 
-### AI Virtual Companyとの差別化ポイント
-**勝てる領域:**
+### Differentiation from AI Virtual Company
+**Where we can win:**
 -
 
-**注意すべき脅威:**
+**Threats to watch:**
 -
 
-### 推奨アクション
+### Recommended actions
 -
 ```
 
 ---
 
-## skill: proposal_research（提案用調査）
+## skill: proposal_research
 
-**トリガー:** 「〜について提案するから調べて」「クライアントの業界を調べて」
+**Triggers:** "we're proposing X, research it", "research the client's industry"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 提案用リサーチ: [クライアント/業界]
+## Proposal research: [client / industry]
 
-**利用目的:** [何の提案に使うか]
+**Used for:** [which proposal]
 
-### クライアント業界の課題
+### Challenges in the client's industry
 1.
 2.
 3.
 
-### DX化・自動化の成功事例
+### DX / automation success stories
 -
 
-### 提案で使えるデータ・数値
+### Data and figures usable in the proposal
 -
 
-### 提案書に組み込むべきキーワード
+### Keywords to include in the proposal
 -
 ```

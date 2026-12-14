@@ -5,100 +5,100 @@ skills:
   - project_roi
   - cost_estimate
 triggers:
-  - "収支を確認"
-  - "ROIを計算"
-  - "費用対効果"
-  - "月次レポート"
-  - "利益を計算"
+  - "check income and expenses"
+  - "calculate the ROI"
+  - "value for money"
+  - "monthly report"
+  - "calculate the profit"
 ---
 
-# 経理部署 スキル定義
+# Finance skills
 
-## skill: monthly_report（月次収支レポート）
+## skill: monthly_report (monthly income/expense report)
 
-**トリガー:** 「月次レポート」「収支を確認」「今月の売上」
+**Triggers:** "monthly report", "check income and expenses", "this month's revenue"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 月次収支レポート [YYYY年MM月]
+## Monthly income/expense report [YYYY-MM]
 
-### 収入
-| 案件名 | 金額 | 入金日 | ステータス |
-|--------|------|--------|------------|
+### Income
+| Project | Amount | Paid on | Status |
+|---------|--------|---------|--------|
 | | | | |
-| **合計** | **¥__,000** | | |
+| **Total** | **¥__,000** | | |
 
-### 支出
-| 項目 | 金額 | 備考 |
-|------|------|------|
+### Expenses
+| Item | Amount | Notes |
+|------|--------|-------|
 | Claude API | ¥ | |
-| ツール・SaaS | ¥ | |
-| その他 | ¥ | |
-| **合計** | **¥__,000** | |
+| Tools / SaaS | ¥ | |
+| Other | ¥ | |
+| **Total** | **¥__,000** | |
 
-### 収支サマリー
-- 売上: ¥__,000
-- 経費: ¥__,000
-- **利益: ¥__,000（利益率 __%）**
+### Summary
+- Revenue: ¥__,000
+- Expenses: ¥__,000
+- **Profit: ¥__,000 (margin __%)**
 
-### 来月の見通し
+### Next month's outlook
 -
 ```
 
 ---
 
-## skill: project_roi（案件ROI計算）
+## skill: project_roi (project ROI)
 
-**トリガー:** 「ROIを計算して」「費用対効果を出して」「この案件は割に合う？」
+**Triggers:** "calculate the ROI", "show the value for money", "is this project worth it?"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 案件ROI分析: [案件名]
+## Project ROI: [project]
 
-### 収益
-- 受注金額: ¥__,000
-- 想定工数: __h
-- **時給換算: ¥__,000/h**
+### Revenue
+- Contract amount: ¥__,000
+- Expected effort: __h
+- **Hourly equivalent: ¥__,000/h**
 
-### コスト
-- AI APIコスト: ¥__ (約 __円/h)
-- ツール費用: ¥__
-- **実質時給: ¥__,000/h**
+### Costs
+- AI API cost: ¥__ (about ¥__/h)
+- Tool cost: ¥__
+- **Effective hourly rate: ¥__,000/h**
 
-### 判定
-🟢 受注推奨（時給¥5,000以上）
-🟡 要検討（¥3,000〜¥5,000）
-🔴 非推奨（¥3,000以下）
+### Verdict
+🟢 Take it (¥5,000/h or more)
+🟡 Think it over (¥3,000–¥5,000)
+🔴 Decline (¥3,000 or less)
 
-**判定結果:** [🟢/🟡/🔴]
+**Verdict:** [🟢/🟡/🔴]
 
-### CFO所見
-[受注すべきか・価格交渉すべきかの意見]
+### Finance lead's view
+[Whether to take it, or negotiate the price]
 ```
 
 ---
 
-## skill: cost_estimate（コスト見積もり）
+## skill: cost_estimate (cost estimate)
 
-**トリガー:** 「APIコストを見積もって」「ランニングコストは？」
+**Triggers:** "estimate the API cost", "what's the running cost?"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## コスト見積もり
+## Cost estimate
 
-### AI APIコスト（Claude）
-- 想定トークン数: 入力 ___K / 出力 ___K
-- 単価: $___/MTok (input) / $___/MTok (output)
-- 月間コスト: 約 $__ (¥__,000)
+### AI API cost (Claude)
+- Expected tokens: input ___K / output ___K
+- Unit price: $___/MTok (input) / $___/MTok (output)
+- Monthly cost: about $__ (¥__,000)
 
-### ツール・SaaSコスト
-| ツール | 月額 | 用途 |
-|--------|------|------|
+### Tool / SaaS costs
+| Tool | Monthly | Purpose |
+|------|---------|---------|
 
-### 合計ランニングコスト
-- 月額: 約 ¥__,000
-- 年額: 約 ¥__,000
+### Total running cost
+- Monthly: about ¥__,000
+- Yearly: about ¥__,000
 
-### 損益分岐点
-月__件以上受注で黒字化
+### Break-even
+Profitable at __+ projects per month
 ```

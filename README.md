@@ -1,12 +1,5 @@
 # AI Virtual Company
 
-[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-834%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98%25%20(Python)-brightgreen)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-
 **A multi-agent "virtual company" built on Claude: one CEO prompt is debated by AI executives, turned into a plan, and handed to 21 AI staff across 11 departments.**
 
 [日本語版 README はこちら](README.ja.md)
@@ -14,6 +7,13 @@
 **Live demo:** https://ai-virtual-company-kappa.vercel.app (demo mode: fictional data, read-only, no AI calls)
 
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
+
+[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-878%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.8%25%20(Python)-brightgreen)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 ---
 
@@ -47,7 +47,7 @@ flowchart TD
     end
 
     UI -->|message + @mentions| INBOX[(inbox/ task files)]
-    INBOX --> PM[PM agent: route & split<br/>company/agents/company.py]
+    INBOX --> PM[PM agent: route & split<br/>company/agents/dispatch.py]
     PM --> RUN[agent_runner.py<br/>Claude Agent SDK]
 
     subgraph DEPTS[Departments - company/*/CLAUDE.md + SKILL.md]
@@ -105,7 +105,7 @@ python main.py
 # CEO > We want to win five new small-business clients this month. Give me a plan.
 ```
 
-Other commands (`company/agents/company.py`): `status`, `dispatch`, `meeting`, `escalate`, `run <agent> "<task>"`, `pdca`.
+Other commands (`company/agents/company.py`, the CLI entry point): `status`, `dispatch`, `meeting`, `escalate`, `run <agent> "<task>"`, `pdca`.
 
 The UI, the roster and the sample data work without an API key; only agent replies need one.
 
@@ -149,8 +149,8 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 834 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI ([test report](docs/testing/TEST_REPORT.md)).
-- Python line coverage 98% (was 21%), UI 91%; 0 serious accessibility issues; Lighthouse 93–100.
+- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI ([test report](docs/testing/TEST_REPORT.md)).
+- Python line coverage 98.8% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
 - CI runs every suite on every push without an API key.
@@ -171,20 +171,19 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 ## Quality: tests and CI
 
-**834 automated tests, 0 failures**, at every level. The model is always replaced by a fake, so **tests never call the paid API**. Details: [test plan](docs/testing/TEST_PLAN.md) · [test report](docs/testing/TEST_REPORT.md).
+**Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-| Level | What | Tool | Count |
+878 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+
+| Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Unit | Python logic (routing, prompts, state, scheduler, memory, RTM…); UI components, i18n, hooks | pytest · Vitest + Testing Library | 149 + 174 |
-| Integration | Board meeting with a fake model (parallel, error, timeout, bad output); dispatch end to end; every API route in demo and local mode (validation, path traversal) | pytest · Vitest | 52 + 137 |
-| Earlier suites | Board meeting, routing, membership, inbox formats, RTM, memory, evaluation metrics | pytest | 209 |
-| System / E2E | Every page in Chrome, navigation, 404s, EN/JA switch, refused demo writes, keyboard, phone/tablet/desktop | Playwright | 64 |
-| Visual regression | Key screens vs. baselines | Playwright + pixelmatch | 10 |
-| Non-functional | Accessibility (axe: 0 serious/critical, EN + JA), security headers, CSP, no secrets in bundle, `npm audit` / `pip-audit` clean | axe-core · node:test | 39 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics | pytest | 420 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 331 |
+| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop (64); visual regression (10); accessibility with axe, EN + JA (31); security headers, CSP, no secrets in the bundle (8) | Playwright | 113 |
+| Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
 
-- **Coverage:** Python 21% → **98%** (CI gate 95%); UI 91% lines (`lib` 100%, API routes 98%).
-- **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100.
-- **41 defects found and fixed** while testing, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable.
+- **Coverage:** Python **98.8%** (CI gate 95%); UI 98.9% lines.
+- **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
 - GitHub Actions (`.github/workflows/ci.yml`) runs all of it on each push and pull request.
 
 ```bash
@@ -193,17 +192,16 @@ cd ui && npm run lint && npm run test:coverage && npm run test:i18n
 DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run test:a11y && npm run test:security
 ```
 
-### Evaluation
+### Evaluation (next step)
 
-`scripts/eval_board_meeting.py` runs the real board meeting on 3 fixed fictional instructions x 3 repeats and records success rate, latency, tokens, cost (from the SDK) and plan consistency across repeats, with a hard budget cap. Results go to `eval/REPORT.md`. It needs your own API key and has not been run for this README yet. Try it without cost: `python scripts/eval_board_meeting.py --dry-run`.
+The live evaluation is scoped but not run yet, because it bills an API key. `scripts/eval_board_meeting.py` runs the real board meeting on 3 fixed fictional instructions × 3 repeats and compares success rate, latency, tokens, cost (from the SDK) and how consistent the plan is across repeats, with a hard budget cap; results go to `eval/REPORT.md`. Until it runs, this README reports no live-model quality numbers. Dry run without cost: `python scripts/eval_board_meeting.py --dry-run`.
 
 ## What I'd do next
 
 - **Better plan-consistency scoring:** the evaluation uses simple text similarity today; next is an LLM or human judge that compares the actual decisions (scope, price, owners), tracked per prompt version.
-- Split `company/agents/company.py` into smaller modules (it is well covered now, but long).
 - Add a per-agent timeout to the board meeting so one slow executive cannot stall it.
 - Replace the file bus with a small queue (e.g. SQLite) to allow more than one worker safely.
-- Refactor the sidebar to clear the remaining React Compiler lint warnings (currently set to warn).
+- Clear the remaining 8 React Compiler `set-state-in-effect` warnings (storage loads and first fetches in polling hooks), which needs small behaviour changes.
 - Add English department rules (the UI is already bilingual).
 - Trace each agent call (tokens, cost, latency) into a simple dashboard.
 
@@ -211,8 +209,9 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 
 ```
 agents/            Board meeting (COO / CTO / CMO / CFO personas, parallel debate)
-company/agents/    Staff roster, PM routing, Agent SDK runner, standup, scheduler
-company/<dept>/    CLAUDE.md (rules) and SKILL.md (playbooks) for each department
+company/agents/    Staff roster, PM routing (routing.py, dispatch.py), Agent SDK runner, standup, scheduler; company.py is the CLI
+company/<dept>/    CLAUDE.md (rules) and SKILL.md (playbooks) for each department, in English
+ja/                The original Japanese rules and docs (agents switch to Japanese with COMPANY_LANG=ja)
 ui/                Next.js chat UI (channels, DMs, projects, roster, escalations)
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py

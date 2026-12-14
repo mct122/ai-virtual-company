@@ -1,4 +1,4 @@
-"""Board meeting flow (agents/company.py) with the Claude call mocked: no API key, no cost."""
+"""Board meeting flow (agents/board_meeting.py) with the Claude call mocked: no API key, no cost."""
 import asyncio
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import agents.company as board  # noqa: E402
+import agents.board_meeting as board  # noqa: E402
 
 
 @pytest.fixture

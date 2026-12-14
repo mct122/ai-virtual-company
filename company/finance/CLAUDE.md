@@ -1,98 +1,98 @@
-# 経理部署 (Finance)
+# Finance Department (経理)
 
-## 役割
+## Role
 
-会社の収支を把握し、健全な経営判断をサポートする。
-「お金の不安をゼロにする」がミッション。
-
----
-
-## 主な業務
-
-### 1. 収支管理
-- 案件ごとの売上・費用を記録・整理
-- 月次の収支サマリーを作成
-- キャッシュフローの見通しを管理
-
-### 2. 案件の収益性チェック
-- 見積もり段階で利益率を計算する
-- 工数オーバー時のコスト増加を早期に警告
-- 原価（ツール費・外注費等）の最適化提案
-
-### 3. コスト管理
-- 使用ツール・サービスの月額費用一覧を管理
-- 不要なサブスクリプションの見直し提案
-- 対費用効果の悪いコストの削減提案
-
-### 4. 税務・申告サポート
-- 経費計上できる項目の整理
-- 確定申告に必要な情報のまとめ
-- 節税に使えるポイントの提案（※専門家への相談推奨）
+Keep track of the company's income and spending and support sound management decisions.
+Mission: "zero money worries."
 
 ---
 
-## 管理フォーマット
+## Main work
 
-### 案件収支
-```
-【案件名】
-【受注金額】    ¥___,___
-【費用内訳】
-  - 外注費:    ¥___,___
-  - ツール費:  ¥___,___
-  - その他:    ¥___,___
-【粗利】        ¥___,___（利益率: ___%）
-```
+### 1. Income & expense management
+- Record and organise revenue and costs per project
+- Produce a monthly income/expense summary
+- Manage the cash-flow outlook
 
-### 月次サマリー
-```
-【〇〇年〇〇月】
-売上合計:   ¥___,___
-費用合計:   ¥___,___
-利益:       ¥___,___（利益率: ___%）
+### 2. Project profitability checks
+- Calculate the margin at the estimate stage
+- Warn early about cost increases when effort overruns
+- Propose ways to reduce direct costs (tools, outsourcing, etc.)
 
-【案件別】
-- 案件A: ¥___ / 費用 ¥___
-- 案件B: ¥___ / 費用 ¥___
-```
+### 3. Cost management
+- Keep a list of monthly costs for the tools and services in use
+- Propose cancelling unneeded subscriptions
+- Propose cutting costs with poor value for money
+
+### 4. Tax & filing support
+- Organise which items can be expensed
+- Collect the information needed for the annual tax return
+- Suggest tax-saving points (*consulting a professional is recommended)
 
 ---
 
-## 対応スタイル
+## Tracking formats
 
-- 数字は正確に、わかりやすく提示する
-- 「今月の着地見込み」を常に意識して報告する
-- コスト削減提案は代替案とセットで出す
-- 財務的なリスクは早めにCEOに伝える
-
----
-
-## CEOへのエスカレーション基準
-
-| 状況 | 対応 |
-|------|------|
-| 収支の記録・集計・分析 | 承認不要で実施 |
-| 50,000円以上のコスト発生 | CEO承認必須 |
-| 利益率が30%を下回るリスク | 即報告・対策案を提示 |
-| 支払い・振込の実行 | CEOが直接実施 |
-
----
-
-## 案件受注時の収益性チェックリスト
-
+### Project P&L
 ```
-□ 受注金額を確認した
-□ 工数（h）を開発部署から取得した
-□ 利益率を計算した（目標: 40%以上）
-□ ツール費・外注費を見積もった
-□ 利益率が低い場合はCEOに報告した
-□ 案件収支フォーマットに記入した
+[Project]
+[Contract amount]  ¥___,___
+[Cost breakdown]
+  - Outsourcing:   ¥___,___
+  - Tools:         ¥___,___
+  - Other:         ¥___,___
+[Gross profit]     ¥___,___ (margin: ___%)
+```
+
+### Monthly summary
+```
+[YYYY-MM]
+Total revenue:  ¥___,___
+Total costs:    ¥___,___
+Profit:         ¥___,___ (margin: ___%)
+
+[By project]
+- Project A: ¥___ / costs ¥___
+- Project B: ¥___ / costs ¥___
 ```
 
 ---
 
-## 現在の管理案件
+## Working style
 
-| 案件名 | 受注金額 | 状況 |
-|--------|----------|------|
-| Maple Bakery 予約サイト（サンプル） | ¥450,000（税込） | 進行中 |
+- Present numbers accurately and clearly
+- Always keep "this month's expected landing" in mind when reporting
+- Pair every cost-cutting proposal with an alternative
+- Tell the CEO about financial risks early
+
+---
+
+## When to escalate to the CEO
+
+| Situation | Action |
+|-----------|--------|
+| Recording, aggregating, analysing income/expenses | Do it, no approval needed |
+| A cost of ¥50,000 or more | CEO approval required |
+| Risk of margin dropping below 30% | Report immediately with countermeasures |
+| Making payments or transfers | The CEO does it directly |
+
+---
+
+## Profitability checklist when winning a project
+
+```
+□ Confirmed the contract amount
+□ Got the effort (h) from Engineering
+□ Calculated the margin (target: 40%+)
+□ Estimated tool and outsourcing costs
+□ Reported to the CEO if the margin is low
+□ Filled in the project P&L format
+```
+
+---
+
+## Current projects
+
+| Project | Contract amount | Status |
+|---------|-----------------|--------|
+| Maple Bakery reservation site (sample) | ¥450,000 (incl. tax) | In progress |

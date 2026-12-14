@@ -1,4 +1,4 @@
-"""Integration tests: board-meeting orchestration in agents/company.py with the LLM mocked.
+"""Integration tests: board-meeting orchestration in agents/board_meeting.py with the LLM mocked.
 
 Covers real concurrency of the CTO/CMO/CFO step (recorded overlap, not just wall time),
 the error path (one exec raises), the timeout gap, empty/malformed model output,
@@ -15,7 +15,7 @@ from claude_agent_sdk.types import TextBlock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import agents.company as board  # noqa: E402
+import agents.board_meeting as board  # noqa: E402
 
 
 class Recorder:
@@ -112,7 +112,7 @@ def test_execute_tasks_parallel_roles_then_test_spec(monkeypatch):
     monkeypatch.setattr(board, "call_agent", rec)
     out = anyio.run(board.execute_tasks, "WBS本文", "方針本文")
     assert overlap(rec.spans[:4], {"secretary", "engineer", "researcher", "qa"})
-    assert rec.calls[-1][0] == "qa" and "テスト仕様書" in rec.calls[-1][1]
+    assert rec.calls[-1][0] == "qa" and "test specification" in rec.calls[-1][1]
     assert set(out) == {"secretary", "engineer", "researcher", "qa", "test_spec"}
 
 
@@ -149,7 +149,7 @@ def test_save_meeting_log_with_execution_phase(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     board.save_meeting_log("指示", {"wbs": "W"}, {"engineer": "E", "test_spec": "T"})
     body = next((tmp_path / "memory" / "meetings").glob("*.md")).read_text(encoding="utf-8")
-    assert "# 実行フェーズ" in body and "テスト仕様書骨子\nT" in body and "## 最終実行方針\n\n" in body
+    assert "# Execution phase" in body and "test specification outline\nT" in body and "## Final execution plan\n\n" in body
 
 
 def test_cli_loop_meeting_execution_and_exit(tmp_path, monkeypatch):

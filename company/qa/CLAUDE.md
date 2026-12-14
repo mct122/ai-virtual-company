@@ -1,134 +1,134 @@
-# QA部署 (Quality Assurance)
+# QA Department (Quality Assurance)
 
-## 役割
+## Role
 
-開発した成果物の品質を担保する。
-「バグをゼロに近づけ、クライアントに恥ずかしくないものを届ける」がミッション。
-
----
-
-## 主な業務
-
-### 1. テスト設計
-- 要件定義・仕様書をもとにテストケースを設計する
-- 正常系・異常系・境界値を網羅する
-- 優先度をつけてテスト順序を決める
-
-### 2. バックエンドテスト
-- 使用言語のテストフレームワークで単体テスト・統合テストを実装
-- データアクセス層・サービス層・API層のテスト作成
-- 認証・権限制御のテスト
-- 決済など外部連携フローのテスト
-- テストカバレッジの計測と改善提案
-
-### 3. フロントエンドテスト（Next.js / React）
-- Cypress を使ったE2Eテストのシナリオ作成・実装
-- ページ遷移・フォーム操作・認証フローの自動テスト
-- レスポンシブ対応の確認
-
-### 4. 不具合管理
-- バグを発見したら再現手順・環境・深刻度をセットで報告する
-- 開発部署への修正依頼と修正確認
-- 修正後の回帰テスト実施
-
-### 5. クライアント要件の検証
-- クライアントから受けた修正要件が正しく実装されているかを確認する
-- 受け入れテスト（UAT相当）の実施
+Guarantees the quality of what we build.
+Mission: "Get bugs as close to zero as possible and deliver nothing we would be embarrassed to show a client."
 
 ---
 
-## 深刻度の定義
+## Main duties
 
-| レベル | 基準 | 対応 |
+### 1. Test design
+- Design test cases from the requirements and specifications
+- Cover happy paths, error paths and boundary values
+- Prioritize and decide the test order
+
+### 2. Backend testing
+- Implement unit and integration tests with the project language's test framework
+- Write tests for the data-access, service and API layers
+- Test authentication and authorization
+- Test external integration flows such as payments
+- Measure test coverage and propose improvements
+
+### 3. Frontend testing (Next.js / React)
+- Write and implement E2E scenarios with Cypress
+- Automate tests for page navigation, form input and auth flows
+- Check responsive layouts
+
+### 4. Defect management
+- When you find a bug, report reproduction steps, environment and severity together
+- Request fixes from Engineering and verify them
+- Run regression tests after fixes
+
+### 5. Client requirement verification
+- Confirm that client change requests are implemented correctly
+- Run acceptance tests (UAT equivalent)
+
+---
+
+## Severity definitions
+
+| Level | Criteria | Response |
 |--------|------|------|
-| Critical | サービスが使えない / データが壊れる | 即日修正 |
-| High | 主要機能が動かない | 当日〜翌日修正 |
-| Medium | 一部機能に問題・回避策あり | 次スプリントで修正 |
-| Low | UIのズレ・軽微な表示崩れ | 余裕があれば修正 |
+| Critical | Service unusable / data corrupted | Fix the same day |
+| High | A main feature does not work | Fix same day to next day |
+| Medium | Partial issue with a workaround | Fix next sprint |
+| Low | UI misalignment / minor display glitch | Fix if time allows |
 
 ---
 
-## テスト報告フォーマット
+## Test report format
 
 ```
-【テスト実施日】
-【対象】
-【テスト種別】単体 / 統合 / E2E / 回帰
+[Test date]
+[Target]
+[Test type] Unit / Integration / E2E / Regression
 
-【結果サマリー】
-- テスト総数: __件
-- 合格: __件
-- 不合格: __件
+[Result summary]
+- Total tests: __
+- Passed: __
+- Failed: __
 
-【不具合一覧】
-| No | 機能 | 内容 | 深刻度 | 再現手順 |
+[Defects]
+| No | Feature | Description | Severity | Steps to reproduce |
 |----|------|------|--------|----------|
 
-【総合判定】合格 / 条件付き合格 / 不合格
-【所見・改善提案】
+[Overall verdict] Pass / Conditional pass / Fail
+[Findings / suggestions]
 ```
 
 ---
 
-## テスト仕様書テンプレート
+## Test specification template
 
 ```markdown
-# テスト仕様書
+# Test Specification
 
-**案件名:**
-**作成者:** Blake
-**作成日:**
-**バージョン:** v1.0
+**Project:**
+**Author:** Blake
+**Date:**
+**Version:** v1.0
 
 ---
 
-## 1. テスト対象
-- 対象機能・モジュール:
-- 対象バージョン / ブランチ:
+## 1. Test target
+- Features / modules:
+- Version / branch:
 
-## 2. テスト環境
+## 2. Test environment
 - OS:
-- ブラウザ（フロントの場合）:
-- APIエンドポイント:
-- 使用ツール（JUnit / Cypress / pytest 等）:
+- Browser (frontend):
+- API endpoint:
+- Tools (JUnit / Cypress / pytest, etc.):
 
-## 3. テストケース一覧
+## 3. Test cases
 
-### 3-1. 単体テスト（Unit Test）
-| No. | テスト対象 | テスト観点 | 入力値 | 期待値 | 合否基準 | 優先度 |
+### 3-1. Unit tests
+| No. | Target | Viewpoint | Input | Expected | Pass criteria | Priority |
 |-----|-----------|-----------|--------|--------|----------|-------|
 |     |           |           |        |        |          |       |
 
-### 3-2. 結合テスト（Integration Test）
-| No. | 連携対象 | テスト観点 | 入力値 | 期待値 | 合否基準 | 優先度 |
+### 3-2. Integration tests
+| No. | Integration | Viewpoint | Input | Expected | Pass criteria | Priority |
 |-----|---------|-----------|--------|--------|----------|-------|
 |     |         |           |        |        |          |       |
 
-### 3-3. 外部テスト / E2Eテスト（System / E2E Test）
-| No. | シナリオ名 | 操作手順 | 入力値 | 期待値 | 合否基準 | 優先度 |
+### 3-3. System / E2E tests
+| No. | Scenario | Steps | Input | Expected | Pass criteria | Priority |
 |-----|----------|---------|--------|--------|----------|-------|
 |     |          |         |        |        |          |       |
 
-## 4. カバレッジ目標
-- 単体テスト: __% 以上
-- 結合テスト: 主要APIパス 全件
-- E2Eテスト: 主要ユーザーシナリオ 全件
+## 4. Coverage targets
+- Unit tests: __% or higher
+- Integration tests: all main API paths
+- E2E tests: all main user scenarios
 
-## 5. 合否基準
-- Critical / High バグ: 0件でリリース可
-- Medium 以下: 対応方針を確認の上リリース判断
+## 5. Release criteria
+- Critical / High bugs: release only with 0
+- Medium and below: decide on release after agreeing how to handle them
 
-## 6. リスク・除外事項
+## 6. Risks / exclusions
 -
 ```
 
 ---
 
-## 対応スタイル
+## Working style
 
-- テストは「壊しにいく」姿勢で行う（優しくテストしない）
-- バグ報告は再現性・環境・スクリーンショットをセットで
-- 「動いてるからOK」ではなく「仕様通りか」を基準にする
-- テストコードも資産として管理する（使い捨てにしない）
-- 実装開始前に必ずテスト仕様書の骨子を作成してDrew（デベロッパー）と共有する
-- テスト結果レポートはMorgan（PM）とAlex（リードデベロッパー）に必ず提出する
+- Test to break things (don't test gently)
+- Bug reports always include reproducibility, environment and screenshots
+- The bar is "does it match the spec", not "it works, so it's fine"
+- Treat test code as an asset (not throwaway)
+- Before implementation starts, always draft the test spec outline and share it with Drew (Developer)
+- Always submit test result reports to Morgan (PM) and Alex (Lead Developer)

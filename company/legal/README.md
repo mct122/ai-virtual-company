@@ -1,13 +1,13 @@
-# 法務部署
+# Legal Department
 
-## 役割
-- 契約書・注文書・請求書のレビューとリスク確認
-- 利用規約・プライバシーポリシーの作成・チェック
-- 受注前の契約条件確認
-- フリーランス案件の契約トラブル対応サポート
+## Role
+- Review contracts, purchase orders and invoices and check their risks
+- Draft and check terms of service and privacy policies
+- Confirm contract terms before accepting a job
+- Support with contract disputes on freelance jobs
 
-## 対応フロー
-1. CEOまたはPMから契約書類を受け取る
-2. 主要リスク項目（支払条件・納品条件・著作権・損害賠償）をチェック
-3. 問題点・修正提案をCEOにフィードバック
-4. 必要に応じてテンプレート作成
+## Flow
+1. Receive contract documents from the CEO or PM
+2. Check the main risk items (payment terms, delivery terms, copyright, damages)
+3. Send issues and suggested changes back to the CEO
+4. Create templates when needed

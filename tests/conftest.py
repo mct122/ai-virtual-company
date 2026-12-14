@@ -1,7 +1,7 @@
 """Shared fixtures for the Python backend tests.
 
 `ws` gives every test its own throw-away workspace: every runtime path constant in
-company/agents/company.py and context.py is pointed into tmp_path, so tests never
+company/agents/config.py and context.py is pointed into tmp_path, so tests never
 touch the real board/, channels/, inbox/, memory/, escalations/ or state/ folders.
 The real Anthropic client is replaced by a guard that fails the test if used.
 """
@@ -38,7 +38,9 @@ def company_mod():
 
 @pytest.fixture
 def ws(tmp_path, monkeypatch):
+    import config
     import context
+    import escalation
     company = _company()
 
     agents_dir = tmp_path / "company" / "agents"
@@ -66,10 +68,10 @@ def ws(tmp_path, monkeypatch):
         "PDCA_LOG": state / "pdca_log.json",
     }
     for name, value in paths.items():
-        monkeypatch.setattr(company, name, value)
-    # Path(__file__) is evaluated at call time in load_api_key/_trigger_reflection/
-    # get_reflection_task_count, so redirect __file__ too.
-    monkeypatch.setattr(company, "__file__", str(agents_dir / "company.py"))
+        monkeypatch.setattr(config, name, value)
+    monkeypatch.setattr(config, "API_KEY_FILE", tmp_path / "API-Key.txt")
+    # Path(__file__) is evaluated at call time in context.get_reflection_task_count,
+    # so redirect __file__ too.
     monkeypatch.setattr(context, "__file__", str(agents_dir / "context.py"))
     for name, value in {
         "FEEDBACK_DIR": agents_dir / "feedback",
@@ -82,14 +84,14 @@ def ws(tmp_path, monkeypatch):
     agents_dir.mkdir(parents=True)
 
     notifications = []
-    monkeypatch.setattr(company, "_send_windows_notification",
+    monkeypatch.setattr(escalation, "send_windows_notification",
                         lambda title, message, urgent=False: notifications.append((title, message, urgent)))
     monkeypatch.setattr(time, "sleep", lambda s: None)
-    monkeypatch.setattr(company, "load_api_key", lambda: "test-key-not-real")
+    monkeypatch.setattr(config, "load_api_key", lambda: "test-key-not-real")
 
     def _no_real_client(*a, **k):
         raise AssertionError("real anthropic.Anthropic must not be constructed in tests")
-    monkeypatch.setattr(company.anthropic, "Anthropic", _no_real_client)
+    monkeypatch.setattr(config.anthropic, "Anthropic", _no_real_client)
 
     def write_channels(channels):
         paths["CHANNELS_DIR"].mkdir(parents=True, exist_ok=True)
@@ -108,7 +110,7 @@ def ws(tmp_path, monkeypatch):
         return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
 
     def use_client(client):
-        monkeypatch.setattr(company.anthropic, "Anthropic", lambda *a, **k: client)
+        monkeypatch.setattr(config.anthropic, "Anthropic", lambda *a, **k: client)
         return client
 
     return SimpleNamespace(root=tmp_path, company=company, context=context,

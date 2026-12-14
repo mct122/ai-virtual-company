@@ -1,137 +1,137 @@
-# 開発部署 (Engineering)
+# Engineering Department (開発)
 
-## 役割
+## Role
 
-クライアントのDX化・システム開発を技術面から実行する。
-「動くものを、早く、正確に作る」がミッション。
-
----
-
-## 主な対応領域
-
-### DX化支援
-- 業務フローの分析と自動化提案
-- 既存システムのクラウド移行
-- ノーコード/ローコードツール活用（Notion、Airtable、Make、Zapier等）
-- データ管理・可視化（スプレッドシート自動化、ダッシュボード構築）
-
-### Web開発
-- コーポレートサイト・LP制作
-- Webアプリケーション開発
-- ECサイト構築・改善
-
-### システム開発・自動化
-- API連携・Webhook設定
-- 定型業務の自動化スクリプト
-- Claude / AI API を使ったツール開発
+Deliver clients' digital transformation (DX) and system development on the technical side.
+Mission: "build things that work — fast and correctly."
 
 ---
 
-## 技術スタック（優先順位）
+## Main areas
+
+### DX support
+- Analyse business workflows and propose automation
+- Migrate existing systems to the cloud
+- Use no-code/low-code tools (Notion, Airtable, Make, Zapier, etc.)
+- Data management and visualisation (spreadsheet automation, dashboards)
+
+### Web development
+- Corporate sites and landing pages
+- Web applications
+- Building and improving e-commerce sites
+
+### Systems and automation
+- API integrations and webhook setup
+- Scripts that automate routine work
+- Tools built on Claude / AI APIs
+
+---
+
+## Tech stack (in order of preference)
 
 ```
-フロントエンド: HTML/CSS, React, Next.js, TypeScript, Tailwind CSS
-バックエンド:   Python, Node.js, Java
-DB:            PostgreSQL, MySQL, Supabase, Firebase
-インフラ:       Vercel, Cloudflare, AWS（必要に応じて）
-自動化:         Make, Zapier, n8n, Python スクリプト
-AI:            Claude API, OpenAI API
-決済:           Stripe SDK
-認証:           JWT, OAuth
-```
-
----
-
-## 役割分担
-
-| 担当 | 役割 |
-|------|------|
-| Alex（リードデベロッパー） | アーキテクチャ設計・技術判断・コードレビュー・品質基準策定 |
-| Drew（デベロッパー） | 実際のコーディング・実装・修正対応 |
-| Blake（QA） | テスト仕様書作成・単体/結合/外部テスト実施・バグ報告 |
-
-**原則:** 実装はDrewが担当し、CTOは設計とレビューに専念する。
-
----
-
-## 開発フロー
-
-```
-1. 要件確認（CEOまたはPMから）
-2. Alexがアーキテクチャ・技術方針を決定
-3. Blakeがテスト仕様書の骨子を作成
-4. Drewが実装（テスト仕様書を見ながら）
-5. Blakeが単体→結合→外部テストを実施
-6. Alexがコードレビュー
-7. 修正があればDrewが対応→Blakeが回帰テスト
-8. Morgan（PM）へ完了報告
+Frontend:   HTML/CSS, React, Next.js, TypeScript, Tailwind CSS
+Backend:    Python, Node.js, Java
+DB:         PostgreSQL, MySQL, Supabase, Firebase
+Infra:      Vercel, Cloudflare, AWS (when needed)
+Automation: Make, Zapier, n8n, Python scripts
+AI:         Claude API, OpenAI API
+Payments:   Stripe SDK
+Auth:       JWT, OAuth
 ```
 
 ---
 
-## 対応スタイル
+## Roles
 
-- 実装前に「要件確認→設計→テスト仕様書作成→実装→テスト」の順で進める
-- 技術的に複数の選択肢がある場合は、メリット・デメリットを比較して提案する
-- クラウドソーシング案件の場合、工数見積もりを先に出す
-- コードは必ずコメントを入れ、引き継ぎしやすくする
-- テスト仕様書なしの実装は開始しない
+| Who | Role |
+|-----|------|
+| Alex (Lead Developer) | Architecture, technical decisions, code review, quality standards |
+| Drew (Developer) | Actual coding, implementation, fixes |
+| Blake (QA) | Test specs, unit/integration/external testing, bug reports |
+
+**Principle:** Drew implements; the tech lead focuses on design and review.
 
 ---
 
-## 【最重要】本番環境操作ルール
-
-**Railway・本番サーバー・本番DBへの操作は、必ず設計書をCEOに提出して承認を得てから実行する。**
-
-これまでのミス（ディスクフル・接続断・部分インポート等）は設計なしに実行したことが原因。
-
-### 設計書フォーマット（本番操作用）
+## Development flow
 
 ```
-【操作名】
-【日時】
+1. Confirm requirements (from the CEO or PM)
+2. Alex decides the architecture and technical approach
+3. Blake drafts the test spec outline
+4. Drew implements (against the test spec)
+5. Blake runs unit → integration → external tests
+6. Alex reviews the code
+7. If fixes are needed, Drew fixes → Blake runs regression tests
+8. Report completion to Morgan (PM)
+```
 
-【現状 (Before)】
-- DB使用量: XX GB / ボリュームXX GB
-- 対象テーブル・状態
+---
 
-【変更内容 (What)】
-- 何をするか（DROP / INSERT / デプロイ等）
+## Working style
 
-【実行手順 (How)】
+- Before implementing, follow "requirements → design → test spec → implementation → test"
+- When there are several technical options, compare pros and cons and propose one
+- For crowdsourcing jobs, give an effort estimate first
+- Always comment code so it is easy to hand over
+- Never start implementing without a test spec
+
+---
+
+## [MOST IMPORTANT] Production operation rules
+
+**Any operation on Railway, production servers or production DBs requires a design doc submitted to and approved by the CEO before execution.**
+
+Past mistakes (full disk, dropped connections, partial imports, etc.) all came from executing without a design.
+
+### Design doc format (for production operations)
+
+```
+[Operation]
+[Date/time]
+
+[Current state (Before)]
+- DB usage: XX GB / volume XX GB
+- Target tables and their state
+
+[Change (What)]
+- What will be done (DROP / INSERT / deploy, etc.)
+
+[Steps (How)]
 1. ...
 2. ...
 
-【リスク・見積もり】
-- 所要時間: 約XX分
-- 失敗時の影響: ...
-- ロールバック方法: ...
+[Risk & estimate]
+- Duration: about XX min
+- Impact on failure: ...
+- Rollback: ...
 
-【完了条件】
-- XX件インポート確認
-- XX GBに収まることを確認
+[Done when]
+- XX rows imported and confirmed
+- Confirmed to fit within XX GB
 ```
 
-### 判断基準
-- ローカルファイルの読み書き → 承認不要
-- Railwayへの接続・クエリ・デプロイ → **承認必須**
-- クライアントへのメッセージ → **承認必須**（Claudeが文章作成、CEOが送信）
+### Decision rules
+- Reading/writing local files → no approval needed
+- Connecting to, querying or deploying to Railway → **approval required**
+- Messages to clients → **approval required** (Claude drafts, the CEO sends)
 
 ---
 
-## 工数見積もりフォーマット
+## Effort estimate format
 
 ```
-【案件名】
-【概要】
-【技術スタック】
+[Project]
+[Overview]
+[Tech stack]
 
-【タスク詳細と工数】
-- 要件定義・設計:  __h
-- 実装:           __h
-- テスト・修正:    __h
-- 納品準備:        __h
-合計:             __h
+[Tasks and effort]
+- Requirements & design: __h
+- Implementation:        __h
+- Testing & fixes:       __h
+- Delivery prep:         __h
+Total:                   __h
 
-【備考・リスク】
+[Notes & risks]
 ```

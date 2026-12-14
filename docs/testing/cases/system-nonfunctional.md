@@ -107,7 +107,7 @@ Notes
 | ST-061 | System (start page) | English by default with no Japanese; Japanese when chosen, with <html lang=ja> | ui/tests/e2e/start.test.mjs | PASS |
 | ST-062 | System (start page) | the buttons go to the board meeting replay (?autoplay=1), the roster and the How it works section | ui/tests/e2e/start.test.mjs | PASS |
 | ST-063 | System (start page) | the three 'Try one of these' cards open the board replay, #maple-bakery and the escalation | ui/tests/e2e/start.test.mjs | PASS |
-| ST-064 | System (start page) | the stats row shows the roster counts (21 agents, 11 departments) and the test numbers (834, 98%) | ui/tests/e2e/start.test.mjs | PASS |
+| ST-064 | System (start page) | the stats row shows the roster counts (21 agents, 11 departments) and the test numbers (878, 98.8%) | ui/tests/e2e/start.test.mjs | PASS |
 | ST-065 | System (start page) | mobile 390 px (EN + JA): no horizontal overflow, the page scrolls inside <main>, cards stack | ui/tests/e2e/start.test.mjs | PASS |
 | ST-066 | System (sidebar) | the team list heading counts the agents; every agent has a labelled status light matching /api/agent-status | ui/tests/e2e/start.test.mjs | PASS |
 | NF-010 | Non-functional: accessibility | axe: /start in EN and JA (desktop): 0 serious/critical violations [2 variants] | ui/tests/e2e/start.test.mjs | PASS |

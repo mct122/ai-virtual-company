@@ -1,30 +1,30 @@
-# Projects — 案件管理
+# Projects — Project Management
 
-## フォルダ構成
+## Folder layout
 
 ```
 projects/
-├── _inbox/          ← 新規案件の投げ込み場所（まだ整理されてないもの）
-├── _template/       ← 新規案件を作るときにコピーするテンプレート
-├── _done/           ← 完了済み案件のアーカイブ
-└── {案件名}/        ← 進行中案件（1案件1フォルダ）
-    ├── brief.md     ← 案件概要・要件
-    ├── wbs.md       ← WBS・スケジュール（Morganが管理）
-    ├── tasks.md     ← 担当別タスク一覧（誰が何を抱えてるか）
-    └── test_spec.md ← テスト仕様書（Blakeが管理）
+├── _inbox/          ← drop zone for new projects (not yet organized)
+├── _template/       ← template to copy when starting a new project
+├── _done/           ← archive of finished projects
+└── {project-name}/  ← active project (one folder per project)
+    ├── brief.md     ← project summary and requirements
+    ├── wbs.md       ← WBS and schedule (managed by Morgan)
+    ├── tasks.md     ← tasks per owner (who is holding what)
+    └── test_spec.md ← test specification (managed by Blake)
 ```
 
-## 新規案件の流れ
+## New project flow
 
-1. `_inbox/` に案件メモを置く
-2. Morgan（PM）にWBS作成を依頼
-3. `_template/` をコピーして `{案件名}/` フォルダを作成
-4. `brief.md` に要件を記入
-5. `wbs.md` と `tasks.md` を埋めて進行開始
-6. 完了後は `_done/` に移動
+1. Put a project memo in `_inbox/`
+2. Ask Morgan (PM) to create the WBS
+3. Copy `_template/` to create the `{project-name}/` folder
+4. Fill in the requirements in `brief.md`
+5. Fill in `wbs.md` and `tasks.md` and start work
+6. When done, move the folder to `_done/`
 
-## タスクのステータス表記
-- 🔲 未着手
-- 🔄 進行中
-- ✅ 完了
-- ⏸ ブロック中（誰かの対応待ち）
+## Task status markers
+- 🔲 Not started
+- 🔄 In progress
+- ✅ Done
+- ⏸ Blocked (waiting on someone)

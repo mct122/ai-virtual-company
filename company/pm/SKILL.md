@@ -5,93 +5,93 @@ skills:
   - progress_report
   - risk_alert
 triggers:
-  - "案件を管理して"
-  - "キックオフ"
-  - "進捗報告"
-  - "リスクを確認"
+  - "manage this project"
+  - "kickoff"
+  - "progress report"
+  - "check the risks"
 ---
 
-# PM部署 スキル定義
+# PM Department Skills
 
-## skill: project_kickoff（案件キックオフ）
+## skill: project_kickoff (project kickoff)
 
-**トリガー:** 「案件を受注した」「キックオフ」「案件管理して」
+**Triggers:** "we won a project", "kickoff", "manage this project"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 案件キックオフシート
+## Project kickoff sheet
 
-【案件名】
-【クライアント】
-【受注日】
-【納期】
-【概要】
-【予算/報酬】
+[Project name]
+[Client]
+[Order date]
+[Deadline]
+[Summary]
+[Budget / fee]
 
-### タスク一覧
-| # | タスク | 担当部署 | 期限 | ステータス |
+### Task list
+| # | Task | Department | Due | Status |
 |---|--------|----------|------|------------|
-| 1 | 要件定義 | PM・開発 | MM/DD | 未着手 |
+| 1 | Requirements | PM / 開発 | MM/DD | Not started |
 | 2 | | | | |
 
-### リスク・懸念点
-- 🔴 高リスク:
-- 🟡 中リスク:
-- 🟢 低リスク:
+### Risks / concerns
+- 🔴 High risk:
+- 🟡 Medium risk:
+- 🟢 Low risk:
 
-### マイルストーン
-- MM/DD: 中間確認
-- MM/DD: 納品
+### Milestones
+- MM/DD: interim review
+- MM/DD: delivery
 ```
 
 ---
 
-## skill: progress_report（進捗報告）
+## skill: progress_report (progress report)
 
-**トリガー:** 「進捗報告」「ステータス確認」
+**Triggers:** "progress report", "status check"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 進捗レポート [YYYY-MM-DD]
+## Progress report [YYYY-MM-DD]
 
-### 全体ステータス: 🟢 順調 / 🟡 注意 / 🔴 遅延
+### Overall status: 🟢 On track / 🟡 Watch / 🔴 Delayed
 
-| 案件名 | 進捗 | ステータス | 次のアクション |
+| Project | Progress | Status | Next action |
 |--------|------|------------|--------------|
 
-### 今週の完了タスク
+### Tasks completed this week
 -
 
-### ブロッカー（解決が必要な問題）
+### Blockers (problems that need resolving)
 -
 
-### CEOへの確認事項
+### Questions for the CEO
 -
 ```
 
 ---
 
-## skill: risk_alert（リスク警告）
+## skill: risk_alert (risk alert)
 
-**トリガー:** 「問題が発生」「遅れそう」「リスク確認」
+**Triggers:** "a problem came up", "we might be late", "risk check"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## ⚠️ リスクアラート
+## ⚠️ Risk alert
 
-**案件名:**
-**発生日:**
-**問題内容:**
+**Project:**
+**Date:**
+**Problem:**
 
-### 影響範囲
-- 納期への影響:
-- コストへの影響:
-- クライアントへの影響:
+### Impact
+- On the deadline:
+- On cost:
+- On the client:
 
-### 対応オプション
-1. 【推奨】
+### Options
+1. [Recommended]
 2.
 3.
 
-### CEOへの提案
+### Proposal to the CEO
 ```

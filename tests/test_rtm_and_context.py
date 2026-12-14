@@ -92,7 +92,7 @@ def test_system_prompt_includes_persona_roster_and_feedback(agent_dirs):
     context.save_agent_feedback("Sam", "Lead with the customer benefit")
     prompt = context.build_agent_system("Sam", extra="EXTRA-RULE")
     assert AGENTS["Sam"]["system_prompt"] in prompt
-    assert "社員名簿" in prompt
+    assert "Staff roster" in prompt
     assert "Lead with the customer benefit" in prompt
     assert prompt.endswith("EXTRA-RULE")
 

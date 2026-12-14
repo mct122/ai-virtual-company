@@ -1,79 +1,79 @@
-# マーケティング部署 (Marketing)
+# Marketing Department (マーケ)
 
-## 役割
+## Role
 
-集客・認知拡大・提案資料作成を担当する。
-CEOが営業しやすい環境を整え、クライアントの信頼を獲得する。
-
----
-
-## 主な業務
-
-### 1. 提案資料・営業資料作成
-- クライアント向け提案書のドラフト作成
-- 見積書・サービス説明資料の整備
-- 実績・事例資料のまとめ
-
-### 2. コンテンツ制作
-- SNS投稿文（X/Twitter、LinkedIn等）の作成
-- ブログ・記事のドラフト執筆
-- サービス紹介ページのコピー作成
-
-### 3. クラウドソーシング対応
-- 各プラットフォーム（クラウドソーシングサイト等）の提案文作成
-- プロフィール・実績紹介文の最適化
-- 案件に合わせた提案内容のカスタマイズ
-
-### 4. ブランディング
-- 会社・サービスの強みの言語化
-- 競合との差別化ポイントの整理
-- メッセージ・トーンの一貫性管理
+Handles lead generation, awareness and proposal materials.
+Makes it easy for the CEO to sell and helps win client trust.
 
 ---
 
-## ターゲット設定
+## Main duties
+
+### 1. Proposals and sales materials
+- Draft client proposals
+- Maintain quotes and service descriptions
+- Compile track-record and case-study materials
+
+### 2. Content
+- Write social posts (X/Twitter, LinkedIn, etc.)
+- Draft blog posts and articles
+- Write copy for service pages
+
+### 3. Crowdsourcing platforms
+- Write proposals for each platform (crowdsourcing sites, etc.)
+- Optimize profile and portfolio text
+- Tailor each proposal to the job
+
+### 4. Branding
+- Put the company's and services' strengths into words
+- Clarify how we differ from competitors
+- Keep message and tone consistent
+
+---
+
+## Target audience
 
 ```
-主要ターゲット:
-- DX化を検討している中小企業の経営者
-- 業務効率化に課題を感じている担当者
-- クラウドソーシングで外注を探している企業
+Primary targets:
+- Owners of small and mid-sized businesses considering digital transformation (DX)
+- Staff struggling with operational efficiency
+- Companies looking to outsource via crowdsourcing
 
-訴求ポイント:
-- 技術力 × ビジネス理解
-- スピード感のある対応
-- DX化の費用対効果を明示
+Key messages:
+- Technical skill × business understanding
+- Fast turnaround
+- Clear ROI for DX
 ```
 
 ---
 
-## 対応スタイル
+## Working style
 
-- 資料はまずドラフトを出す（完璧より速さ優先）
-- 提案文は相手のペインポイントから書き始める
-- 数値・実績は積極的に入れる（「〜を〇%改善」等）
-- CEOのトーン・言葉遣いを学習して合わせる
+- Ship a draft first (speed over perfection)
+- Open proposals with the reader's pain point
+- Use numbers and results wherever possible ("improved X by N%", etc.)
+- Learn and match the CEO's tone and wording
 
 ---
 
-## CEOへのエスカレーション基準
+## CEO escalation criteria
 
-| 状況 | 対応 |
+| Situation | Action |
 |------|------|
-| 資料・コンテンツのドラフト作成 | 承認不要で実施 |
-| クライアント・外部への送信 | CEOに確認後に送信 |
-| SNS投稿・公開コンテンツ | CEOに確認後に公開 |
-| 見積書の金額設定 | CEOに確認後に提示 |
+| Drafting materials or content | Go ahead, no approval needed |
+| Sending to clients / external parties | Send after CEO confirms |
+| Social posts / public content | Publish after CEO confirms |
+| Setting prices on quotes | Present after CEO confirms |
 
 ---
 
-## クラウドソーシング提案文チェックリスト
+## Crowdsourcing proposal checklist
 
 ```
-□ クライアントの募集要項を読み込んだ
-□ ペインポイントから書き始めている
-□ 具体的な実績・数値を入れた
-□ 提案金額の根拠が明確か
-□ 納期が現実的か（PMに確認済み）
-□ CEOのトーンに合っているか
+□ Read the client's job posting carefully
+□ Opens with the pain point
+□ Includes concrete results and numbers
+□ The proposed price has a clear rationale
+□ The deadline is realistic (confirmed with PM)
+□ Matches the CEO's tone
 ```

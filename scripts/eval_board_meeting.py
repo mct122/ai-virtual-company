@@ -1,6 +1,6 @@
 """Evaluate the board meeting: success rate, latency, tokens, cost and plan consistency.
 
-Runs the real board meeting (agents/company.py) on fixed fictional CEO instructions,
+Runs the real board meeting (agents/board_meeting.py) on fixed fictional CEO instructions,
 several times each, and writes eval/results/<date>.json and eval/REPORT.md.
 
 Usage:
@@ -32,11 +32,18 @@ import anyio
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-INSTRUCTIONS = [
+INSTRUCTIONS_EN = [
+    "Next month we want to start selling a reservation-site package for small local shops. Please decide on a plan.",
+    "We want to cut our monthly SaaS tool costs by 20%. Please decide where to start.",
+    "We want to propose adding an AI chatbot to three existing clients. Please decide how to proceed.",
+]
+# The same instructions in Japanese, used with COMPANY_LANG=ja (Japanese personas).
+INSTRUCTIONS_JA = [
     "来月、地元の小規模店舗向けに予約サイト制作のパッケージを売り出したい。方針を決めてほしい。",
     "毎月のSaaSツール費を20%削減したい。どこから手をつけるか決めてほしい。",
     "既存クライアント3社に、AIチャットボット導入の追加提案をしたい。進め方を決めてほしい。",
 ]
+INSTRUCTIONS = INSTRUCTIONS_JA if os.environ.get("COMPANY_LANG", "en").strip().lower() == "ja" else INSTRUCTIONS_EN
 EXEC_KEYS = ("coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion")
 PLAN_KEY = "final_plan"
 
@@ -44,7 +51,7 @@ PLAN_KEY = "final_plan"
 # ── metrics (pure functions, unit-tested) ─────────────────────────────────────
 
 def char_bigrams(text: str) -> set[str]:
-    """Character bigrams after removing whitespace and punctuation (works for Japanese)."""
+    """Character bigrams after removing whitespace and punctuation (works for English and Japanese)."""
     t = re.sub(r"[\s\W_]+", "", text.lower())
     return {t[i:i + 2] for i in range(len(t) - 1)}
 
@@ -55,7 +62,7 @@ def jaccard(a: str, b: str) -> float:
 
 
 def action_items(plan: str) -> list[str]:
-    """Lines that look like action items: numbered, bulleted or '・' lines."""
+    """Lines that look like action items: numbered or bulleted lines (Japanese '・' bullets too)."""
     items = []
     for line in plan.splitlines():
         m = re.match(r"\s*(?:\d+[.)．、]|[-*・•]|【)\s*(.+)", line)
@@ -138,7 +145,7 @@ def make_fake_call_agent(meter: Meter):
         await anyio.sleep(0.01)
         meter.calls.append({"agent": agent_key, "model": "fake", "is_error": False, "duration_ms": 10,
                             "cost_usd": 0.0, "input_tokens": len(prompt), "output_tokens": 20})
-        return f"1. {agent_key}: 方針を決める\n2. 担当を割り当てる\n3. 来週までにレビューする"
+        return f"1. {agent_key}: decide the plan\n2. assign owners\n3. review by next week"
 
     return call_agent
 
@@ -154,7 +161,7 @@ def load_env_file(path: Path) -> None:
 
 
 def run(repeats: int, budget: float, dry_run: bool) -> dict:
-    import agents.company as board
+    import agents.board_meeting as board
 
     meter = Meter()
     original_call_agent = board.call_agent
@@ -235,7 +242,7 @@ def write_report(result: dict, path: Path) -> None:
         "",
         "## Method",
         f"- {len(result['instructions'])} fixed fictional CEO instructions x {result['repeats']} repeats, run one after another.",
-        "- One run = the full board meeting in `agents/company.py`: COO agenda -> CTO/CMO/CFO in parallel -> COO final plan -> PM WBS (6 model calls).",
+        "- One run = the full board meeting in `agents/board_meeting.py`: COO agenda -> CTO/CMO/CFO in parallel -> COO final plan -> PM WBS (6 model calls).",
         "- **Valid** = no error, and the COO agenda, all three executive opinions and the final plan are non-empty.",
         "- **Latency** = wall-clock time for the whole meeting.",
         "- **Consistency** (same instruction, all pairs of valid repeats):",
@@ -270,7 +277,7 @@ def write_report(result: dict, path: Path) -> None:
         "- Small sample (a few runs per instruction); treat numbers as indicative, not statistically strong.",
         "- Bigram similarity measures wording overlap, not whether two plans make the same decisions. A human or LLM judge would be more accurate.",
         "- Latency depends on network and API load at the time of the run.",
-        "- The instructions are fictional and in Japanese, like the agent prompts.",
+        "- The instructions are fictional. They are in English (Japanese with COMPANY_LANG=ja), like the agent prompts.",
         "",
         f"Raw data: `{Path('eval/results') / (result['date'][:10] + ('-dry' if result['dry_run'] else '') + '.json')}`",
     ]

@@ -1,52 +1,52 @@
-# Issue #XX: [タイトル] 設計書
+# Issue #XX: [title] Design Document
 
-**作成日**: YYYY-MM-DD
-**最終更新**: YYYY-MM-DD
-**担当部署**: [秘書/PM/開発/インフラ/etc.]
-**関連Issue**: #XX
-
----
-
-## 1. 背景・目的
-
-### なぜこの実装が必要か？
-（背景・課題を記載）
-
-### 何を達成するか？
-（ゴール・完了条件を記載）
+**Created**: YYYY-MM-DD
+**Last updated**: YYYY-MM-DD
+**Department**: [秘書/PM/開発/インフラ/etc.]
+**Related issue**: #XX
 
 ---
 
-## 2. 技術選定
+## 1. Background and goal
 
-### 使用技術・アプローチ
-- XXX: YYYの理由で選定
+### Why is this needed?
+(Describe the background / problem)
 
-### 採用しなかった選択肢と理由
-- ZZZ: CCC の理由で不採用
-
----
-
-## 3. アーキテクチャ・設計
-
-### システム構成 / フロー
-（図・テキストで記載）
-
-```
-[クライアント] → [API] → [DB]
-```
-
-### ディレクトリ構成（新規ファイルがある場合）
-```
-新規ファイル:
-- path/to/file.py: 役割
-```
+### What will it achieve?
+(Describe the goal / definition of done)
 
 ---
 
-## 4. データ設計（DB変更がある場合）
+## 2. Technology choices
 
-### テーブル変更 / 新規テーブル
+### Technologies / approach
+- XXX: chosen because YYY
+
+### Rejected options and why
+- ZZZ: rejected because CCC
+
+---
+
+## 3. Architecture and design
+
+### System layout / flow
+(Diagram or text)
+
+```
+[Client] → [API] → [DB]
+```
+
+### Directory layout (if adding files)
+```
+New files:
+- path/to/file.py: purpose
+```
+
+---
+
+## 4. Data design (if the DB changes)
+
+### Table changes / new tables
 ```sql
 CREATE TABLE xxx (
   id UUID PRIMARY KEY,
@@ -54,25 +54,25 @@ CREATE TABLE xxx (
 );
 ```
 
-### マイグレーション手順
+### Migration steps
 1.
 2.
 
 ---
 
-## 5. API設計（エンドポイント変更がある場合）
+## 5. API design (if endpoints change)
 
-### エンドポイント
-- `POST /api/xxx`: XXXを実行
+### Endpoints
+- `POST /api/xxx`: runs XXX
 
-### リクエスト
+### Request
 ```json
 {
   "key": "value"
 }
 ```
 
-### レスポンス
+### Response
 ```json
 {
   "ok": true
@@ -81,38 +81,38 @@ CREATE TABLE xxx (
 
 ---
 
-## 6. セキュリティ考慮事項
-- 認証・認可の考慮
-- 入力値検証
-- 機密情報の扱い
+## 6. Security considerations
+- Authentication / authorization
+- Input validation
+- Handling of sensitive data
 
 ---
 
-## 7. パフォーマンス考慮事項
-- ボトルネックの想定
-- キャッシュ戦略
-- DB負荷
+## 7. Performance considerations
+- Expected bottlenecks
+- Caching strategy
+- DB load
 
 ---
 
-## 8. テスト方針
-- ユニットテスト: XXX
-- 統合テスト: YYY
-- 動作確認手順: ZZZ
+## 8. Test approach
+- Unit tests: XXX
+- Integration tests: YYY
+- Manual verification steps: ZZZ
 
 ---
 
-## 9. リスク・注意事項
+## 9. Risks and notes
 
-| リスク | 影響度 | 対策 |
+| Risk | Impact | Mitigation |
 |-------|--------|------|
-| XXX   | 高     | YYY  |
+| XXX   | High   | YYY  |
 
-### ロールバック手順（本番操作がある場合）
+### Rollback steps (if production operations are involved)
 1.
 2.
 
 ---
 
-## 10. 参考資料
+## 10. References
 - [Link 1](...)

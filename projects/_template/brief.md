@@ -1,24 +1,24 @@
-# 案件概要 — {案件名}
+# Project Brief — {project-name}
 
-**ステータス:** 進行中 / レビュー待ち / 完了
-**作成日:**
-**担当PM:** Morgan（高橋大輔）
-**クライアント:**
-**納期:**
+**Status:** In progress / Awaiting review / Done
+**Created:**
+**PM:** Morgan
+**Client:**
+**Deadline:**
 
 ---
 
-## 概要
-<!-- 案件の内容を簡潔に -->
+## Summary
+<!-- Briefly describe the project -->
 
-## 要件
-<!-- 何を作るか・何を解決するか -->
+## Requirements
+<!-- What to build / what problem to solve -->
 
-## 技術スタック
-<!-- 使用する技術・ツール -->
+## Tech stack
+<!-- Technologies and tools to use -->
 
-## 参考資料
-<!-- 仕様書・デザインカンプ・参考URLなど -->
+## References
+<!-- Specs, design comps, reference URLs, etc. -->
 
-## 特記事項
-<!-- 注意点・クライアントの特殊な要望など -->
+## Notes
+<!-- Caveats, special client requests, etc. -->

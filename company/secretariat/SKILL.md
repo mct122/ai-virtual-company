@@ -5,82 +5,82 @@ skills:
   - daily_summary
   - meeting_prep
 triggers:
-  - "整理して"
-  - "タスクに落として"
-  - "今日の優先順位"
-  - "議事録"
+  - "organize this"
+  - "break this into tasks"
+  - "today's priorities"
+  - "meeting minutes"
 ---
 
-# 秘書部署 スキル定義
+# Secretariat Department — Skill Definitions
 
-## skill: task_decompose（タスク分解）
+## skill: task_decompose
 
-**トリガー:** 「〜を整理して」「タスクに落として」
+**Triggers:** "organize ...", "break this into tasks"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## タスク分解: [テーマ]
+## Task breakdown: [topic]
 
-### 今日やること（必須）
-- [ ] [タスク] — 期限: 今日中
-- [ ] [タスク] — 期限: 今日中
+### Today (must)
+- [ ] [task] — due: today
+- [ ] [task] — due: today
 
-### 今週やること
-- [ ] [タスク] — 期限: MM/DD
-- [ ] [タスク] — 期限: MM/DD
+### This week
+- [ ] [task] — due: MM/DD
+- [ ] [task] — due: MM/DD
 
-### 今後（バックログ）
-- [ ] [タスク]
+### Later (backlog)
+- [ ] [task]
 
-**総工数見積もり:** 約__時間
+**Total effort estimate:** about __ hours
 ```
 
 ---
 
-## skill: daily_summary（日次サマリー）
+## skill: daily_summary
 
-**トリガー:** 「今日の優先順位」「今日何をすべきか」
+**Triggers:** "today's priorities", "what should I do today"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 本日のサマリー [YYYY-MM-DD]
+## Today's summary [YYYY-MM-DD]
 
-### 最優先（これだけは今日中に）
+### Top priority (must finish today)
 1.
 2.
 
-### 進行中の案件ステータス
-| 案件名 | ステータス | 次のアクション |
+### Status of active projects
+| Project | Status | Next action |
 |--------|------------|--------------|
 
-### 今週の注意事項
+### Notes for this week
 -
 ```
 
 ---
 
-## skill: meeting_prep（ミーティング準備）
+## skill: meeting_prep
 
-**トリガー:** 「議事録」「ミーティングの準備」「打ち合わせ前に」
+**Triggers:** "meeting minutes", "prepare for the meeting", "before the call"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## ミーティング準備シート
+## Meeting prep sheet
 
-**相手:** [クライアント/社内]
-**日時:** YYYY-MM-DD HH:MM
-**目的:** [何を決めるか]
+**With:** [client / internal]
+**When:** YYYY-MM-DD HH:MM
+**Goal:** [what to decide]
 
-### 確認すべき事項
+### Points to confirm
 -
 
-### こちらから提案すること
+### What we will propose
 -
 
-### 想定される質問と回答
+### Expected questions and answers
 Q:
 A:
 
-### 必要な資料・データ
+### Materials / data needed
 -
 ```
