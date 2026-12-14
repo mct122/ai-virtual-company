@@ -6,9 +6,7 @@
 //   Against a deployment:  E2E_BASE_URL=https://<host> [VERCEL_BYPASS_TOKEN=...] npm run test:security
 //   SKIP_AUDIT=1        skip NF-108 (`npm audit --omit=dev`, needs network).
 //   AUDIT_LEVEL=high    lowest advisory severity that fails NF-108 (default: high).
-//   AUDIT_ALLOW=a,b     packages whose advisories are accepted for now (default: next,postcss,sharp —
-//                       they are fixed only by upgrading Next 16.1.6 → ≥16.5.1, tracked as a separate task;
-//                       set AUDIT_ALLOW= (empty) to see them fail).
+//   AUDIT_ALLOW=a,b     packages whose advisories are accepted for now (default: none; Next was upgraded to 16.5.1 and audit is clean)
 // Other env vars (E2E_PORT, E2E_BROWSER_CHANNEL, E2E_BROWSER_PATH, E2E_HEADED): see tests/e2e/helpers.mjs.
 // NF-104 scans the local build output (.next/static), so run `npm run build` first; it is skipped
 // when there is no local build.
@@ -151,7 +149,7 @@ test("NF-108 `npm audit --omit=dev` reports no high/critical advisories in produ
     t.diagnostic(`prod deps: ${JSON.stringify(v)}`);
     const order = ["info", "low", "moderate", "high", "critical"];
     const min = order.indexOf(process.env.AUDIT_LEVEL || "high");
-    const allow = new Set((process.env.AUDIT_ALLOW ?? "next,postcss,sharp").split(",").map(s => s.trim()).filter(Boolean));
+    const allow = new Set((process.env.AUDIT_ALLOW ?? "").split(",").map(s => s.trim()).filter(Boolean));
     const severe = Object.values(report.vulnerabilities || {}).filter(x => order.indexOf(x.severity) >= min);
     const accepted = severe.filter(x => allow.has(x.name));
     if (accepted.length) t.diagnostic(`accepted (AUDIT_ALLOW): ${accepted.map(x => `${x.name} (${x.severity})`).join(", ")}`);

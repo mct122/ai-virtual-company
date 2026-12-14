@@ -16,9 +16,12 @@ jobs:
       - run: pip install -r requirements.txt pytest pytest-cov
       - name: Run tests with coverage (Anthropic API is mocked; no key needed)
         run: |
+          set -o pipefail
           python -X utf8 -m pytest -q \
             --cov=agents --cov=company/agents --cov=scripts \
-            --cov-report=term --cov-report=xml | tee pytest.log
+            --cov-report=term --cov-report=xml --cov-fail-under=95 | tee pytest.log
+      - name: Python dependency audit
+        run: pip install pip-audit && pip-audit -r requirements.txt
       - name: Coverage summary
         if: always()
         run: |
@@ -48,6 +51,10 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Unit + API integration tests with coverage thresholds (Vitest)
+        run: npm run test:coverage
       - name: Language switch unit tests (every UI string has JA and EN)
         run: npm run test:i18n
       - run: npm run build
@@ -57,5 +64,11 @@ jobs:
           DEMO_MODE: "true"
       - name: Demo mode smoke tests
         run: npm run test:demo
-      - name: Language switch end-to-end (Google Chrome)
+      - name: System / end-to-end tests incl. language switch and responsive (Google Chrome)
         run: npm run test:e2e
+      - name: Accessibility (axe-core, EN + JA, 0 serious/critical)
+        run: npm run test:a11y
+      - name: Security (headers, CSP, bundle secrets, npm audit)
+        run: npm run test:security
+      - name: Visual regression (skipped where no baseline for this platform)
+        run: npm run test:visual

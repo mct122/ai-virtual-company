@@ -69,7 +69,7 @@ test("ST-004 switching channels swaps header, messages and keeps no stale conten
   const generalText = await page.locator("main").innerText();
   await page.click('#app-sidebar a[href="/channels/maple-bakery"]');
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "maple-bakery");
-  await page.waitForLoadState("networkidle");
+  await page.locator("main").getByText(/Maple Bakery/i).first().waitFor({ timeout: 10000 });
   const bakeryText = await page.locator("main").innerText();
   assert.notEqual(bakeryText, generalText);
   assert.match(bakeryText, /Maple Bakery/i);
