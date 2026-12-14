@@ -105,6 +105,16 @@ Other commands (`company/agents/company.py`): `status`, `dispatch`, `meeting`, `
 
 The UI, the roster and the sample data work without an API key; only agent replies need one.
 
+### Japanese / English switch
+
+The UI has an **EN / 日本語** switch at the top of the sidebar. English is the default; the choice is saved in `localStorage` and `<html lang>` follows it. Agents still work in Japanese, so the demo data carries English versions (`*_en` fields and `*.en.md` files) that the UI shows in English mode.
+
+| English | 日本語 |
+|---|---|
+| ![Project channel in English](docs/images/lang-en-channels-maple-bakery.png) | ![Project channel in Japanese](docs/images/lang-ja-channels-maple-bakery.png) |
+
+Tests: `npm run test:i18n` parses every UI file and fails if Japanese text is shown without an English version; `npm run test:e2e` opens every demo page in Google Chrome, checks that English mode shows no Japanese, switches to 日本語, reloads, and checks the choice is kept. Both run in CI.
+
 ### Demo mode (Vercel)
 
 `DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting`, and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.

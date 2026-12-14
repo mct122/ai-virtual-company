@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { MsgContent } from "@/components/msg-content";
+import { useLang } from "@/lib/i18n";
 
 type Attachment = { url: string; name: string; type: string; size: number };
 type PendingFile = { id: string; file: File; preview: string | null };
@@ -13,6 +14,7 @@ type DmMessage = {
   emoji?: string;
   department?: string;
   content: string;
+  content_en?: string;
   attachments?: Attachment[];
   createdAt: string;
   editedAt?: string;
@@ -22,11 +24,11 @@ type Agent = { key: string; full_name: string; emoji: string; department: string
 
 const POLL_MS = 3_000; // ポーリング間隔（ms）
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric", weekday: "short" });
 }
 function isSameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -76,9 +78,10 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
   onEdit: (msg: DmMessage) => void; onDelete: (id: string) => void;
   searchQuery: string;
 }) {
+  const { tr, pick, dept: deptLabel, locale } = useLang();
   const isCeo = msg.role === "ceo";
   const emoji = msg.emoji || agentInfo?.emoji || "🤖";
-  const name = isCeo ? "CEO" : (msg.agent || agentInfo?.full_name || "エージェント");
+  const name = isCeo ? "CEO" : (msg.agent || pick(agentInfo, "full_name") || tr("エージェント", "Agent"));
   const dept = msg.department || agentInfo?.department;
   const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -94,15 +97,15 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
       <div className={`max-w-[70%] flex flex-col gap-0.5 ${isCeo ? "items-end" : "items-start"}`}>
         <div className={`flex items-baseline gap-2 ${isCeo ? "flex-row-reverse" : ""}`}>
           <span className="text-[#9ea3b0] text-xs font-medium">{name}</span>
-          {dept && <span className="text-[#5d6270] text-xs">{dept}</span>}
-          {hovered && <span className="text-[#3d4048] text-xs">{formatTime(msg.createdAt)}</span>}
-          {msg.editedAt && <span className="text-[#3d4048] text-xs italic">（編集済み）</span>}
+          {dept && <span className="text-[#5d6270] text-xs">{deptLabel(dept)}</span>}
+          {hovered && <span className="text-[#3d4048] text-xs">{formatTime(msg.createdAt, locale)}</span>}
+          {msg.editedAt && <span className="text-[#3d4048] text-xs italic">{tr("（編集済み）", "(edited)")}</span>}
         </div>
         {msg.content && (
           <div className={`px-3 py-2 rounded-2xl text-sm ${
             isCeo ? "bg-indigo-600 text-white rounded-tr-sm" : "bg-[#1a1d21] text-[#d4d8e0] rounded-tl-sm"
           }`}>
-            <MsgContent content={msg.content} query={searchQuery} agents={agents} />
+            <MsgContent content={pick(msg, "content")} query={searchQuery} agents={agents} />
           </div>
         )}
         <AttachmentView attachments={msg.attachments} />
@@ -118,11 +121,11 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
             <div className="absolute top-7 right-0 bg-[#1a1d21] border border-[#2d2f33] rounded-xl shadow-2xl z-40 min-w-[130px] py-1">
               <button onClick={() => { onEdit(msg); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-[#9ea3b0] hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>✏️</span> 編集
+                <span>✏️</span> {tr("編集", "Edit")}
               </button>
               <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>🗑️</span> 削除
+                <span>🗑️</span> {tr("削除", "Delete")}
               </button>
             </div>
           )}
@@ -135,13 +138,14 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
 function ConfirmModal({ message, onConfirm, onCancel }: {
   message: string; onConfirm: () => void; onCancel: () => void;
 }) {
+  const { tr } = useLang();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
         <p className="text-white text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
-          <button onClick={onConfirm} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">削除</button>
+          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
+          <button onClick={onConfirm} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">{tr("削除", "Delete")}</button>
         </div>
       </div>
     </div>
@@ -151,6 +155,7 @@ function ConfirmModal({ message, onConfirm, onCancel }: {
 function EditModal({ msg, employee, onClose, onSaved }: {
   msg: DmMessage; employee: string; onClose: () => void; onSaved: () => void;
 }) {
+  const { tr } = useLang();
   const [text, setText] = useState(msg.content);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -165,7 +170,7 @@ function EditModal({ msg, employee, onClose, onSaved }: {
     });
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
-    if (!data.ok) { setError(data.error || "保存できませんでした"); return; }
+    if (!data.ok) { setError(data.error || tr("保存できませんでした", "Couldn't save")); return; }
     onSaved();
     onClose();
   }
@@ -173,17 +178,17 @@ function EditModal({ msg, employee, onClose, onSaved }: {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-white font-semibold mb-3 text-sm">メッセージを編集</h3>
+        <h3 className="text-white font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-[#0d1117] border border-[#2d2f33] rounded-xl px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-indigo-500"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
           autoFocus />
         {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-3">
-          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">キャンセル</button>
+          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !text.trim()}
             className="px-4 py-1.5 text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg transition-colors">
-            {saving ? "保存中…" : "保存"}
+            {saving ? tr("保存中…", "Saving…") : tr("保存", "Save")}
           </button>
         </div>
       </div>
@@ -194,6 +199,7 @@ function EditModal({ msg, employee, onClose, onSaved }: {
 export default function DmPage() {
   const { employee: _rawEmployee } = useParams<{ employee: string }>();
   const employee = decodeURIComponent(_rawEmployee);
+  const { tr, pick, dept, locale } = useLang();
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [agentInfo, setAgentInfo] = useState<Agent | null>(null);
@@ -294,13 +300,13 @@ export default function DmPage() {
           attachments.push({ url: data.url, name: data.name, type: data.type, size: data.size });
           if (pf.preview) URL.revokeObjectURL(pf.preview);
         } else {
-          setUploadError(data.error || `${pf.file.name} のアップロードに失敗しました`);
+          setUploadError(data.error || tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`));
           setUploading(false);
           return;
         }
       }
     } catch {
-      setUploadError("ファイルのアップロードに失敗しました");
+      setUploadError(tr("ファイルのアップロードに失敗しました", "File upload failed"));
       setUploading(false);
       return;
     }
@@ -315,12 +321,12 @@ export default function DmPage() {
       });
       const data = await res.json().catch(() => ({ ok: false }));
       if (!data.ok && !res.ok) {
-        setUploadError(data.error || "メッセージの送信に失敗しました");
+        setUploadError(data.error || tr("メッセージの送信に失敗しました", "Failed to send message"));
         setSending(false);
         return;
       }
     } catch {
-      setUploadError("メッセージの送信に失敗しました");
+      setUploadError(tr("メッセージの送信に失敗しました", "Failed to send message"));
       setSending(false);
       return;
     }
@@ -348,7 +354,10 @@ export default function DmPage() {
   }
 
   const displayMessages = searchQuery
-    ? messages.filter(m => m.content.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? messages.filter(m => {
+        const q = searchQuery.toLowerCase();
+        return m.content.toLowerCase().includes(q) || pick(m, "content").toLowerCase().includes(q);
+      })
     : messages;
 
   const busy = sending || uploading;
@@ -361,18 +370,19 @@ export default function DmPage() {
           {agentInfo?.emoji ?? "🤖"}
         </div>
         <div>
-          <h1 className="text-white font-bold text-sm leading-none">{agentInfo?.full_name ?? employee}</h1>
-          {agentInfo?.department && <p className="text-[#5d6270] text-xs mt-0.5">{agentInfo.department}</p>}
+          <h1 className="text-white font-bold text-sm leading-none">{pick(agentInfo, "full_name") || employee}</h1>
+          {agentInfo?.department && <p className="text-[#5d6270] text-xs mt-0.5">{dept(agentInfo.department)}</p>}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <span className="flex items-center gap-1.5 text-xs text-green-400">
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            オンライン
+            {tr("オンライン", "Online")}
           </span>
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
             className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm ${
               searchOpen ? "bg-indigo-600/20 text-indigo-400" : "text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]"
-            }`}>
+            }`}
+            title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")}>
             🔍
           </button>
         </div>
@@ -384,11 +394,11 @@ export default function DmPage() {
           <div className="flex items-center gap-2 bg-[#1a1d21] border border-indigo-500/50 rounded-xl px-3 py-1.5">
             <span className="text-[#5d6270] text-sm">🔍</span>
             <input ref={searchInputRef} type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="メッセージを検索…"
+              placeholder={tr("メッセージを検索…", "Search messages…")}
               className="flex-1 bg-transparent text-sm text-white placeholder-[#5d6270] focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
             />
-            {searchQuery && <span className="text-[#5d6270] text-xs">{displayMessages.length}件</span>}
+            {searchQuery && <span className="text-[#5d6270] text-xs">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
             {searchQuery && <button onClick={() => setSearchQuery("")} className="text-[#5d6270] hover:text-white text-sm">×</button>}
           </div>
         </div>
@@ -411,10 +421,10 @@ export default function DmPage() {
         ) : displayMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-[#5d6270]">
             {searchQuery
-              ? <><div className="text-4xl mb-3">🔍</div><p className="text-[#9ea3b0]">「{searchQuery}」に一致するメッセージはありません</p></>
+              ? <><div className="text-4xl mb-3">🔍</div><p className="text-[#9ea3b0]">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
               : <><div className="text-4xl mb-3">{agentInfo?.emoji ?? "🤖"}</div>
-                  <p className="font-semibold text-[#9ea3b0]">{agentInfo?.full_name ?? employee} へのDM</p>
-                  <p className="text-sm mt-1">メッセージを送って直接やり取りしましょう</p></>
+                  <p className="font-semibold text-[#9ea3b0]">{tr(`${pick(agentInfo, "full_name") || employee} へのDM`, `DM with ${pick(agentInfo, "full_name") || employee}`)}</p>
+                  <p className="text-sm mt-1">{tr("メッセージを送って直接やり取りしましょう", "Send a message to start a direct conversation")}</p></>
             }
           </div>
         ) : (
@@ -426,7 +436,7 @@ export default function DmPage() {
                 {showDate && (
                   <div className="flex items-center gap-3 my-4">
                     <div className="flex-1 h-px bg-[#1e2028]" />
-                    <span className="text-[#5d6270] text-xs">{formatDate(msg.createdAt)}</span>
+                    <span className="text-[#5d6270] text-xs">{formatDate(msg.createdAt, locale)}</span>
                     <div className="flex-1 h-px bg-[#1e2028]" />
                   </div>
                 )}
@@ -470,7 +480,7 @@ export default function DmPage() {
         <div className="flex items-end gap-2 bg-[#1a1d21] border border-[#2d2f33] rounded-xl px-3 py-2 focus-within:border-indigo-500 transition-colors">
           <button onClick={() => fileInputRef.current?.click()} disabled={busy}
             className="flex-shrink-0 text-[#5d6270] hover:text-[#9ea3b0] transition-colors pb-1.5 disabled:opacity-40"
-            title="ファイルを添付">
+            title={tr("ファイルを添付", "Attach file")} aria-label={tr("ファイルを添付", "Attach file")}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
@@ -479,7 +489,7 @@ export default function DmPage() {
           <textarea
             value={input} onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); if (!busy) send(); } }}
-            placeholder={`${agentInfo?.full_name ?? employee} にメッセージ… (Shift+Enterで送信)`}
+            placeholder={tr(`${pick(agentInfo, "full_name") || employee} にメッセージ… (Shift+Enterで送信)`, `Message ${pick(agentInfo, "full_name") || employee}… (Shift+Enter to send)`)}
             rows={1} disabled={busy}
             className="flex-1 bg-transparent text-white text-sm placeholder-[#5d6270] resize-none focus:outline-none leading-6 max-h-40 overflow-auto"
             style={{ minHeight: "24px" }}
@@ -487,7 +497,7 @@ export default function DmPage() {
           />
           <button onClick={send} disabled={busy || (!input.trim() && pendingFiles.length === 0)}
             className="flex-shrink-0 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg text-sm transition-colors font-medium">
-            {busy ? "⏳" : "送信"}
+            {busy ? "⏳" : tr("送信", "Send")}
           </button>
         </div>
 
@@ -496,7 +506,7 @@ export default function DmPage() {
           onChange={e => e.target.files && addFiles(e.target.files)} />
 
         {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">{uploadError}</p>}
-        {sending && <p className="text-[#5d6270] text-xs mt-1.5 text-center">送信中...</p>}
+        {sending && <p className="text-[#5d6270] text-xs mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
       </div>
 
       {/* 編集モーダル */}
@@ -507,7 +517,7 @@ export default function DmPage() {
       {/* 削除確認モーダル */}
       {deleteConfirmId && (
         <ConfirmModal
-          message="このメッセージを削除しますか？"
+          message={tr("このメッセージを削除しますか？", "Delete this message?")}
           onConfirm={() => confirmDelete(deleteConfirmId)}
           onCancel={() => setDeleteConfirmId(null)}
         />

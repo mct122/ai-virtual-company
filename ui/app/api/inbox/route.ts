@@ -3,15 +3,17 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { PATHS } from "@/lib/paths";
+import { isEnSibling, readEnSibling } from "@/lib/en-sibling";
 
 export async function GET() {
   try {
     fs.mkdirSync(PATHS.inbox, { recursive: true });
     const files = fs.readdirSync(PATHS.inbox)
-      .filter(f => f.endsWith(".txt"))
+      .filter(f => f.endsWith(".txt") && !isEnSibling(f))
       .map(f => ({
         name: f,
         content: fs.readFileSync(path.join(PATHS.inbox, f), "utf-8"),
+        content_en: readEnSibling(path.join(PATHS.inbox, f)),
         createdAt: fs.statSync(path.join(PATHS.inbox, f)).birthtime,
         type: f.startsWith("urgent_") ? "urgent" : f.startsWith("policy_") ? "policy" : "task",
       }))

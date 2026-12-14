@@ -43,11 +43,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Language switch unit tests (every UI string has JA and EN)
+        run: npm run test:i18n
       - run: npm run build
       - name: Build in demo mode (no API key, no Python)
         run: npm run build
@@ -55,3 +57,5 @@ jobs:
           DEMO_MODE: "true"
       - name: Demo mode smoke tests
         run: npm run test:demo
+      - name: Language switch end-to-end (Google Chrome)
+        run: npm run test:e2e

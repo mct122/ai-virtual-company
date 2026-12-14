@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useLang } from "@/lib/i18n";
 
-type Task = { text: string; done: boolean };
-type FileItem = { name: string; content: string; updatedAt: string };
-type ChatMessage = { id: string; role: "ceo" | "agent"; agent?: string; department?: string; content: string; mentions?: string[]; createdAt: string };
+type Task = { text: string; text_en?: string; done: boolean };
+type FileItem = { name: string; content: string; content_en?: string; updatedAt: string };
+type ChatMessage = { id: string; role: "ceo" | "agent"; agent?: string; department?: string; content: string; content_en?: string; mentions?: string[]; createdAt: string };
 type AgentItem = { key: string; full_name: string; department: string; emoji: string };
 type Project = {
   name: string;
+  name_en?: string;
   brief: string;
+  brief_en?: string;
   tasks: Task[];
   totalTasks: number;
   doneTasks: number;
@@ -56,6 +59,7 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
   value: string; onChange: (v: string) => void; onSubmit: (mentions: string[]) => void;
   agents: AgentItem[]; placeholder: string;
 }) {
+  const { tr, dept, pick } = useLang();
   const [suggestions, setSuggestions] = useState<AgentItem[]>([]);
   const [sugIdx, setSugIdx] = useState(0);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +71,7 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
     const m = before.match(/@(\S*)$/);
     if (m) {
       const q = m[1].toLowerCase();
-      const allOpt = { key: "all", full_name: "@all（全員）", emoji: "📢", department: "" } as AgentItem;
+      const allOpt = { key: "all", full_name: tr("@all（全員）", "@all (everyone)"), emoji: "📢", department: "" } as AgentItem;
       const filtered = [
         ...("all".includes(q) || q === "" ? [allOpt] : []),
         ...agents.filter(a => a.key.toLowerCase().includes(q) || a.full_name.toLowerCase().includes(q)),
@@ -108,8 +112,8 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
             <button key={s.key} onMouseDown={e => { e.preventDefault(); insertMention(s); }}
               className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm ${i === sugIdx ? "bg-indigo-600 text-white" : "text-gray-200 hover:bg-gray-700"}`}>
               <span>{s.emoji}</span>
-              <span className="font-medium">{s.key === "all" ? "all（全員）" : s.full_name}</span>
-              {s.department && <span className="text-xs opacity-60 ml-auto">{s.department}</span>}
+              <span className="font-medium">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
+              {s.department && <span className="text-xs opacity-60 ml-auto">{dept(s.department)}</span>}
             </button>
           ))}
         </div>
@@ -123,6 +127,7 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
 }
 
 function ChatPanel({ projectName }: { projectName: string }) {
+  const { tr, pick, dept, locale } = useLang();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [agents, setAgents] = useState<AgentItem[]>([]);
   const [input, setInput] = useState("");
@@ -154,14 +159,14 @@ function ChatPanel({ projectName }: { projectName: string }) {
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <p className="text-4xl mb-3">💬</p>
-            <p className="text-gray-500 text-sm">プロジェクトへの指示を入力してください</p>
-            <p className="text-gray-700 text-xs mt-1">@名前 でメンション、@all で全員に通知 / 社員が返信します</p>
+            <p className="text-gray-500 text-sm">{tr("プロジェクトへの指示を入力してください", "Enter instructions for the project")}</p>
+            <p className="text-gray-700 text-xs mt-1">{tr("@名前 でメンション、@all で全員に通知 / 社員が返信します", "@name to mention, @all to notify everyone / employees will reply")}</p>
           </div>
         ) : messages.map(msg => (
           <div key={msg.id} className={`flex flex-col gap-1 ${msg.role === "ceo" ? "items-end" : "items-start"}`}>
             {msg.role === "agent" && (
               <p className={`text-xs font-medium ml-1 ${DEPT_COLORS[msg.department || ""] || "text-gray-400"}`}>
-                {msg.agent}（{msg.department}）
+                {msg.agent}{tr("（", " (")}{dept(msg.department)}{tr("）", ")")}
               </p>
             )}
             <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
@@ -172,10 +177,10 @@ function ChatPanel({ projectName }: { projectName: string }) {
                   {msg.mentions.map(m => `@${m}`).join(" ")}
                 </p>
               )}
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{pick(msg, "content")}</p>
             </div>
             <p className="text-gray-700 text-xs px-1">
-              {msg.role === "ceo" ? "CEO" : msg.agent} · {new Date(msg.createdAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+              {msg.role === "ceo" ? "CEO" : msg.agent} · {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
             </p>
           </div>
         ))}
@@ -185,11 +190,11 @@ function ChatPanel({ projectName }: { projectName: string }) {
       <div className="border-t border-gray-800 p-4">
         <div className="flex gap-2 items-end">
           <MentionInput value={input} onChange={setInput} onSubmit={send} agents={agents}
-            placeholder={`@名前 でメンション、@all で全員 / Enter で送信`} />
+            placeholder={tr("@名前 でメンション、@all で全員 / Enter で送信", "@name to mention, @all for everyone / Enter to send")} />
           <button onClick={() => send([...[...input.matchAll(/@(\S+)/g)].map(m => m[1])])}
             disabled={sending || !input.trim()}
             className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-shrink-0">
-            {sending ? "…" : "送信"}
+            {sending ? "…" : tr("送信", "Send")}
           </button>
         </div>
       </div>
@@ -198,6 +203,7 @@ function ChatPanel({ projectName }: { projectName: string }) {
 }
 
 function WorkspacePanel({ projectName }: { projectName: string }) {
+  const { tr } = useLang();
   const [workspace, setWorkspace] = useState<Record<string, string>>({});
   const [input, setInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -222,7 +228,7 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
       setWorkspace(prev => ({ ...prev, [projectName]: data.externalPath }));
       setInput("");
     } else {
-      setError(data.error ?? "エラーが発生しました");
+      setError(data.error ?? tr("エラーが発生しました", "Something went wrong"));
     }
     setSaving(false);
   }
@@ -234,23 +240,23 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
 
   return (
     <div className="p-6 overflow-auto h-full">
-      <h3 className="text-white font-semibold mb-1">外部ワークスペース</h3>
-      <p className="text-gray-500 text-xs mb-4">ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。</p>
+      <h3 className="text-white font-semibold mb-1">{tr("外部ワークスペース", "External workspace")}</h3>
+      <p className="text-gray-500 text-xs mb-4">{tr("ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。", "Register a local project folder so agents can see its file list.")}</p>
 
       {current ? (
         <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 mb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs text-gray-500 mb-1">登録済みパス</p>
+              <p className="text-xs text-gray-500 mb-1">{tr("登録済みパス", "Registered path")}</p>
               <p className="text-green-400 text-sm font-mono break-all">{current}</p>
             </div>
             <button onClick={remove} className="text-gray-600 hover:text-red-400 text-xs flex-shrink-0 mt-1 transition-colors">
-              解除
+              {tr("解除", "Remove")}
             </button>
           </div>
         </div>
       ) : (
-        <p className="text-gray-600 text-sm mb-4">未登録</p>
+        <p className="text-gray-600 text-sm mb-4">{tr("未登録", "Not registered")}</p>
       )}
 
       <div className="flex gap-2">
@@ -266,7 +272,7 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
           disabled={saving || !input.trim()}
           className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-shrink-0"
         >
-          {saving ? "…" : current ? "更新" : "登録"}
+          {saving ? "…" : current ? tr("更新", "Update") : tr("登録", "Register")}
         </button>
       </div>
       {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
@@ -275,6 +281,7 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
 }
 
 export default function ProjectsPage() {
+  const { tr, pick, locale } = useLang();
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, setSelected] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -302,11 +309,11 @@ export default function ProjectsPage() {
   }
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: "tasks",       label: "タスク",       count: selected?.totalTasks },
-    { key: "chat",        label: "チャット" },
-    { key: "deliverables",label: "成果物",       count: selected?.deliverables.length },
-    { key: "docs",        label: "ドキュメント",  count: selected?.docs.length },
-    { key: "workspace",   label: "パス" },
+    { key: "tasks",       label: tr("タスク", "Tasks"), count: selected?.totalTasks },
+    { key: "chat",        label: tr("チャット", "Chat") },
+    { key: "deliverables",label: tr("成果物", "Deliverables"), count: selected?.deliverables.length },
+    { key: "docs",        label: tr("ドキュメント", "Docs"), count: selected?.docs.length },
+    { key: "workspace",   label: tr("パス", "Path") },
   ];
 
   return (
@@ -314,12 +321,12 @@ export default function ProjectsPage() {
       {/* Project list */}
       <div className="w-64 flex-shrink-0 border-r border-gray-800 flex flex-col">
         <div className="p-5 border-b border-gray-800">
-          <h2 className="text-lg font-bold text-white">プロジェクト</h2>
-          <p className="text-gray-500 text-sm mt-0.5">{projects.length}件</p>
+          <h2 className="text-lg font-bold text-white">{tr("プロジェクト", "Projects")}</h2>
+          <p className="text-gray-500 text-sm mt-0.5">{tr(`${projects.length}件`, `${projects.length} ${projects.length === 1 ? "project" : "projects"}`)}</p>
         </div>
         <div className="flex-1 overflow-auto">
           {loading ? (
-            <p className="text-gray-600 text-sm p-5">読み込み中...</p>
+            <p className="text-gray-600 text-sm p-5">{tr("読み込み中...", "Loading...")}</p>
           ) : (
             projects.map(proj => {
               const pct = proj.totalTasks > 0 ? Math.round((proj.doneTasks / proj.totalTasks) * 100) : 0;
@@ -333,7 +340,7 @@ export default function ProjectsPage() {
                 >
                   <div className="flex items-center gap-2 mb-1.5">
                     <span>{PROJECT_ICONS[proj.name] || "📁"}</span>
-                    <span className="text-white text-sm font-semibold">{proj.name}</span>
+                    <span className="text-white text-sm font-semibold">{pick(proj, "name")}</span>
                     {proj.deliverables.length > 0 && (
                       <span className="ml-auto text-xs bg-indigo-900/60 text-indigo-400 px-1.5 py-0.5 rounded-full">
                         {proj.deliverables.length}
@@ -345,7 +352,7 @@ export default function ProjectsPage() {
                       <div className="h-1 bg-gray-800 rounded-full overflow-hidden mt-2">
                         <div className={`h-full rounded-full ${progressColor(pct)}`} style={{ width: `${pct}%` }} />
                       </div>
-                      <p className="text-gray-600 text-xs mt-1">{proj.doneTasks}/{proj.totalTasks} 完了</p>
+                      <p className="text-gray-600 text-xs mt-1">{tr(`${proj.doneTasks}/${proj.totalTasks} 完了`, `${proj.doneTasks}/${proj.totalTasks} done`)}</p>
                     </div>
                   )}
                 </button>
@@ -364,14 +371,14 @@ export default function ProjectsPage() {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">{PROJECT_ICONS[selected.name] || "📁"}</span>
                 <div>
-                  <h2 className="text-xl font-bold text-white">{selected.name}</h2>
-                  {selected.brief && <p className="text-gray-500 text-sm">{selected.brief}</p>}
+                  <h2 className="text-xl font-bold text-white">{pick(selected, "name")}</h2>
+                  {selected.brief && <p className="text-gray-500 text-sm">{pick(selected, "brief")}</p>}
                 </div>
               </div>
               {selected.totalTasks > 0 && (
                 <div className="mt-3">
                   <div className="flex justify-between text-xs text-gray-500 mb-1">
-                    <span>進捗</span>
+                    <span>{tr("進捗", "Progress")}</span>
                     <span>{selected.doneTasks}/{selected.totalTasks}</span>
                   </div>
                   <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
@@ -408,7 +415,7 @@ export default function ProjectsPage() {
                 <div className="p-6 overflow-auto h-full">
                   <div className="space-y-2 max-w-2xl">
                     {selected.tasks.length === 0 ? (
-                      <p className="text-gray-600 text-sm">tasks.md が見つかりません</p>
+                      <p className="text-gray-600 text-sm">{tr("tasks.md が見つかりません", "tasks.md not found")}</p>
                     ) : selected.tasks.map((task, i) => (
                       <div key={i} className={`flex items-start gap-3 rounded-xl px-4 py-3 border ${
                         task.done ? "border-green-900/30 bg-green-950/10" : "border-gray-800 bg-gray-900"
@@ -417,7 +424,7 @@ export default function ProjectsPage() {
                           {task.done ? "✓" : "○"}
                         </span>
                         <span className={`text-sm ${task.done ? "text-gray-500 line-through" : "text-gray-200"}`}>
-                          {task.text}
+                          {pick(task, "text")}
                         </span>
                       </div>
                     ))}
@@ -434,8 +441,8 @@ export default function ProjectsPage() {
                   {selected.deliverables.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-64">
                       <p className="text-4xl mb-3">📭</p>
-                      <p className="text-gray-600">成果物はまだありません</p>
-                      <p className="text-gray-700 text-sm mt-1">社員がタスクを実行すると deliverables/ に追加されます</p>
+                      <p className="text-gray-600">{tr("成果物はまだありません", "No deliverables yet")}</p>
+                      <p className="text-gray-700 text-sm mt-1">{tr("社員がタスクを実行すると deliverables/ に追加されます", "They appear in deliverables/ as employees complete tasks")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-3">
@@ -451,8 +458,8 @@ export default function ProjectsPage() {
                             <span className="text-lg">{f.name.endsWith(".md") ? "📄" : "📝"}</span>
                             <span className="text-white text-sm font-medium truncate">{f.name}</span>
                           </div>
-                          <p className="text-gray-500 text-xs line-clamp-2">{f.content.replace(/^#+\s*/gm, "").slice(0, 100)}</p>
-                          <p className="text-gray-700 text-xs mt-2">{new Date(f.updatedAt).toLocaleDateString("ja-JP")}</p>
+                          <p className="text-gray-500 text-xs line-clamp-2">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 100)}</p>
+                          <p className="text-gray-700 text-xs mt-2">{new Date(f.updatedAt).toLocaleDateString(locale)}</p>
                         </button>
                       ))}
                     </div>
@@ -464,7 +471,7 @@ export default function ProjectsPage() {
                 <div className="p-6 overflow-auto h-full">
                   <div className="grid grid-cols-2 gap-3">
                     {selected.docs.length === 0 ? (
-                      <p className="text-gray-600 text-sm col-span-2">ドキュメントが見つかりません</p>
+                      <p className="text-gray-600 text-sm col-span-2">{tr("ドキュメントが見つかりません", "No documents found")}</p>
                     ) : selected.docs.map(f => (
                       <button
                         key={f.name}
@@ -477,7 +484,7 @@ export default function ProjectsPage() {
                           <span className="text-lg">📋</span>
                           <span className="text-white text-sm font-medium">{f.name}</span>
                         </div>
-                        <p className="text-gray-500 text-xs line-clamp-2">{f.content.replace(/^#+\s*/gm, "").slice(0, 80)}</p>
+                        <p className="text-gray-500 text-xs line-clamp-2">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 80)}</p>
                       </button>
                     ))}
                   </div>
@@ -491,17 +498,17 @@ export default function ProjectsPage() {
             <div className="w-96 flex-shrink-0 border-l border-gray-800 flex flex-col">
               <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between flex-shrink-0">
                 <p className="text-white text-sm font-medium truncate">{selectedFile.name}</p>
-                <button onClick={() => setSelectedFile(null)} className="text-gray-600 hover:text-gray-400 text-lg ml-2">✕</button>
+                <button onClick={() => setSelectedFile(null)} className="text-gray-600 hover:text-gray-400 text-lg ml-2" aria-label={tr("閉じる", "Close")}>✕</button>
               </div>
               <div className="flex-1 overflow-auto p-4">
-                <MarkdownPreview content={selectedFile.content} />
+                <MarkdownPreview content={pick(selectedFile, "content")} />
               </div>
             </div>
           )}
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-gray-600">プロジェクトを選択してください</p>
+          <p className="text-gray-600">{tr("プロジェクトを選択してください", "Select a project")}</p>
         </div>
       )}
     </div>

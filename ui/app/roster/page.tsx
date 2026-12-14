@@ -1,20 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useLang } from "@/lib/i18n";
 
 type Agent = { key: string; full_name: string; department: string; emoji: string };
 type Task = { id: string; description: string; owner: string; status: string; priority: string };
-type Project = { id: string; name: string; tasks: Task[] };
+type Project = { id: string; name: string; name_en?: string; tasks: Task[] };
 
-const DEPT_ORDER = ["秘書", "PM", "開発", "インフラ", "リサーチ", "マーケ", "データ分析", "経理", "法務", "個人サポート", "QA"];
+const DEPT_ORDER = ["秘書", "PM", "開発", "インフラ", "リサーチ", "マーケ", "データ分析", "経理", "法務", "個人サポート", "QA"]; // i18n-ignore
 const STATUS_COLORS: Record<string, string> = {
   in_progress: "bg-indigo-900/50 text-indigo-300 border-indigo-700/50",
   pending:     "bg-gray-800 text-gray-500 border-gray-700",
   done:        "bg-green-900/40 text-green-500 border-green-800/40",
-};
-const STATUS_LABEL: Record<string, string> = {
-  in_progress: "実行中",
-  pending:     "待機中",
-  done:        "完了",
 };
 const PRIORITY_DOT: Record<string, string> = {
   high:   "bg-red-500",
@@ -22,9 +18,17 @@ const PRIORITY_DOT: Record<string, string> = {
   low:    "bg-gray-500",
 };
 
+type OwnedTask = Task & { projectName: string; projectName_en?: string };
+
 export default function RosterPage() {
+  const { tr, pick, dept } = useLang();
+  const STATUS_LABEL: Record<string, string> = {
+    in_progress: tr("実行中", "Running"),
+    pending:     tr("待機中", "Pending"),
+    done:        tr("完了", "Done"),
+  };
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [taskMap, setTaskMap] = useState<Record<string, Task & { projectName: string }>>({});
+  const [taskMap, setTaskMap] = useState<Record<string, OwnedTask>>({});
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -36,7 +40,7 @@ export default function RosterPage() {
       setAgents(agentData);
 
       // 社員名 → 最新タスクのマップを作成
-      const map: Record<string, Task & { projectName: string }> = {};
+      const map: Record<string, OwnedTask> = {};
       for (const proj of (stateData.projects || []) as Project[]) {
         for (const task of proj.tasks) {
           const existing = map[task.owner];
@@ -45,7 +49,7 @@ export default function RosterPage() {
           const newP = priority[task.status as keyof typeof priority] ?? 0;
           const curP = existing ? (priority[existing.status as keyof typeof priority] ?? 0) : -1;
           if (newP > curP) {
-            map[task.owner] = { ...task, projectName: proj.name };
+            map[task.owner] = { ...task, projectName: proj.name, projectName_en: proj.name_en };
           }
         }
       }
@@ -55,12 +59,12 @@ export default function RosterPage() {
   }, []);
 
   const filtered = agents.filter(a =>
-    a.full_name.includes(search) || a.key.includes(search) || a.department.includes(search)
+    a.full_name.includes(search) || a.key.includes(search) || a.department.includes(search) || dept(a.department).toLowerCase().includes(search.toLowerCase())
   );
 
-  const byDept = DEPT_ORDER.reduce<Record<string, Agent[]>>((acc, dept) => {
-    const list = filtered.filter(a => a.department === dept);
-    if (list.length > 0) acc[dept] = list;
+  const byDept = DEPT_ORDER.reduce<Record<string, Agent[]>>((acc, d) => {
+    const list = filtered.filter(a => a.department === d);
+    if (list.length > 0) acc[d] = list;
     return acc;
   }, {});
   filtered.forEach(a => {
@@ -75,17 +79,17 @@ export default function RosterPage() {
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white">社員名簿</h2>
+          <h2 className="text-2xl font-bold text-white">{tr("社員名簿", "Roster")}</h2>
           <p className="text-gray-500 text-sm mt-1">
-            登録済みAI社員 {agents.length}名
+            {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
             {activeCount > 0 && (
-              <span className="ml-3 text-indigo-400">● {activeCount}名が実行中</span>
+              <span className="ml-3 text-indigo-400">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
             )}
           </p>
         </div>
         <input
           type="text"
-          placeholder="名前・部署で検索..."
+          placeholder={tr("名前・部署で検索...", "Search by name or department...")}
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="bg-gray-900 border border-gray-700 text-white text-sm rounded-lg px-4 py-2 w-56 placeholder-gray-600 focus:outline-none focus:border-indigo-500"
@@ -93,15 +97,15 @@ export default function RosterPage() {
       </div>
 
       {loading ? (
-        <p className="text-gray-600">読み込み中...</p>
+        <p className="text-gray-600">{tr("読み込み中...", "Loading...")}</p>
       ) : (
         <div className="space-y-8">
-          {Object.entries(byDept).map(([dept, deptAgents]) => (
-            <section key={dept}>
+          {Object.entries(byDept).map(([d, deptAgents]) => (
+            <section key={d}>
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
                 <span>{deptAgents[0]?.emoji}</span>
-                {dept}部署
-                <span className="text-gray-700">— {deptAgents.length}名</span>
+                {tr(`${d}部署`, `${dept(d)}`)}
+                <span className="text-gray-700">— {tr(`${deptAgents.length}名`, `${deptAgents.length}`)}</span>
               </h3>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {deptAgents.map(agent => {
@@ -123,7 +127,7 @@ export default function RosterPage() {
                           {agent.emoji}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-white font-semibold text-sm truncate">{agent.full_name}</p>
+                          <p className="text-white font-semibold text-sm truncate">{pick(agent, "full_name")}</p>
                           <p className="text-gray-500 text-xs">{agent.key}</p>
                         </div>
                         {task?.status === "in_progress" && (
@@ -137,13 +141,13 @@ export default function RosterPage() {
                           <div className="flex items-center gap-1.5 mb-1">
                             <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[task.priority] || "bg-gray-500"}`} />
                             <span className="text-xs font-medium">{STATUS_LABEL[task.status] || task.status}</span>
-                            <span className="text-xs opacity-60 ml-auto truncate">{task.projectName}</span>
+                            <span className="text-xs opacity-60 ml-auto truncate">{pick(task, "projectName")}</span>
                           </div>
-                          <p className="text-xs opacity-80 line-clamp-2 leading-relaxed">{task.description}</p>
+                          <p className="text-xs opacity-80 line-clamp-2 leading-relaxed">{pick(task, "description")}</p>
                         </div>
                       ) : (
                         <div className="rounded-lg border border-gray-800 px-3 py-2">
-                          <p className="text-xs text-gray-600">タスクなし</p>
+                          <p className="text-xs text-gray-600">{tr("タスクなし", "No task")}</p>
                         </div>
                       )}
                     </div>

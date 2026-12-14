@@ -9,6 +9,7 @@ export type Channel = {
   name: string;
   type: "general" | "escalation" | "project" | "custom";
   description: string;
+  description_en?: string;  // English variant for the JA/EN switch
   members: string[];
   createdAt: string;
   lastMessageAt?: string;
@@ -55,12 +56,12 @@ function initDefaults(existing: Channel[]): Channel[] {
 
   if (!ids.has("general")) defaults.push({
     id: "general", name: "general", type: "general",
-    description: "全社アナウンス・雑談", members: ["all"],
+    description: "全社アナウンス・雑談", description_en: "Company-wide announcements and casual chat", members: ["all"],
     createdAt: new Date().toISOString(),
   });
   if (!ids.has("escalations")) defaults.push({
     id: "escalations", name: "escalations", type: "escalation",
-    description: "緊急アラート", members: ["all"],
+    description: "緊急アラート", description_en: "Urgent alerts", members: ["all"],
     createdAt: new Date().toISOString(),
   });
 
@@ -72,7 +73,7 @@ function initDefaults(existing: Channel[]): Channel[] {
       if (deleted.has(e.name)) continue;  // 削除済みリストにあればスキップ
       if (!ids.has(e.name)) defaults.push({
         id: e.name, name: e.name, type: "project",
-        description: `${e.name} プロジェクトチャンネル`, members: [] as string[],
+        description: `${e.name} プロジェクトチャンネル`, description_en: `${e.name} project channel`, members: [] as string[],
         createdAt: new Date().toISOString(),
       });
     }

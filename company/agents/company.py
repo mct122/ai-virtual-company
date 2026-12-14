@@ -2047,6 +2047,8 @@ def _process_escalations(client):
         for f in sorted(d.iterdir()):
             if f.suffix not in (".txt", ".md") or f.name.startswith("README"):
                 continue
+            if f.stem.endswith(".en"):  # English sibling for the UI's JA/EN switch, not a separate escalation
+                continue
             item = _parse_escalation_file(f)
             if not item:
                 continue

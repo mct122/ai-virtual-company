@@ -1,0 +1,4 @@
+[Request] Maple Bakery pickup slots (30 minutes or 1 hour?)
+Filed by: Morgan (PM)
+
+The database design (slots table) is waiting on this decision. Please send us the client's answer.
