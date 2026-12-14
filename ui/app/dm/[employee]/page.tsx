@@ -58,10 +58,10 @@ export default function DmPage() {
     return (
       <div className="h-full overflow-auto" data-testid="dm-not-found">
         <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
-          <p className="label-mono text-xs text-neon mb-3">{tr("// 404 · ダイレクトメッセージ", "// 404 · DIRECT MESSAGE")}</p>
-          <h1 className="page-title text-[36px] md:text-[52px] text-fg break-words">{tr("社員が見つかりません", "Employee not found")}</h1>
+          <p className="pill bg-neon/10 text-neon mb-4">404</p>
+          <h1 className="page-title text-[32px] md:text-[44px] text-fg break-words">{tr("社員が見つかりません", "Employee not found")}</h1>
           <p className="text-soft mt-5">{tr(`「${employee}」という社員はいません。`, `There is no employee called "${employee}".`)}</p>
-          <Link href="/roster" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
+          <Link href="/roster" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-full transition-colors">
             {tr("社員名簿を見る", "View the roster")}
           </Link>
         </div>
@@ -73,19 +73,19 @@ export default function DmPage() {
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex-shrink-0 px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4">
-        <Avatar name={displayName} size="lg" />
+        <Avatar name={displayName} size="md" />
         <div className="min-w-0">
-          <h1 className="text-fg font-bold text-[28px] md:text-[32px] tracking-tight leading-none truncate">{displayName}</h1>
+          <h1 className="text-fg font-semibold text-xl leading-tight truncate">{displayName}</h1>
           {/* Always there (blank until the roster has loaded), so the header keeps its height (layout shift). */}
-          <p data-testid="dm-department" className="label-mono text-[11px] text-dim mt-2 min-h-[1lh]">{agentInfo?.department ? dept(agentInfo.department) : "\u00a0"}</p>
+          <p data-testid="dm-department" className="text-xs text-dim mt-0.5 min-h-[1lh]">{agentInfo?.department ? dept(agentInfo.department) : "\u00a0"}</p>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden sm:flex items-center gap-1.5 label-mono text-[11px] text-neon">
+          <span className="hidden sm:flex items-center gap-1.5 text-xs text-neon">
             <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse" />
             {tr("オンライン", "Online")}
           </span>
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
-            className={`w-8 h-8 flex items-center justify-center rounded-[10px] border transition-colors ${
+            className={`w-8 h-8 flex items-center justify-center rounded-full border transition-colors ${
               searchOpen ? "border-neon text-neon bg-hover" : "border-transparent text-dim hover:text-neon hover:bg-hover"
             }`}
             title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")} aria-expanded={searchOpen}>
@@ -97,7 +97,7 @@ export default function DmPage() {
       {/* Search bar */}
       {searchOpen && (
         <div className="flex-shrink-0 px-6 py-3 border-b border-line">
-          <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-2">
+          <div className="flex items-center gap-2 bg-panel border border-neon rounded-[16px] px-3 py-2">
             <Search className="w-4 h-4 text-dim" aria-hidden="true" />
             <input ref={searchInputRef} type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
               aria-label={tr("メッセージを検索", "Search messages")}
@@ -105,7 +105,7 @@ export default function DmPage() {
               className="flex-1 bg-transparent text-sm text-fg placeholder:text-dim focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
             />
-            {searchQuery && <span className="bg-neon text-ink font-mono text-[11px] font-bold px-2 py-0.5 rounded-full">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
+            {searchQuery && <span className="bg-neon text-ink tabular-nums text-xs font-bold px-2 py-0.5 rounded-full">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
             {searchQuery && (
               <button onClick={() => setSearchQuery("")} className="text-dim hover:text-neon transition-colors" aria-label={tr("閉じる", "Close")}>
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -123,8 +123,8 @@ export default function DmPage() {
               <div key={i} className="flex gap-3 pl-3">
                 <div className="w-9 h-9 rounded-full bg-raised flex-shrink-0 animate-pulse" />
                 <div className="space-y-2 flex-1 max-w-[60%]">
-                  <div className="h-2.5 w-28 bg-raised rounded animate-pulse" />
-                  <div className={`h-3 bg-raised rounded animate-pulse ${i % 2 === 0 ? "w-56" : "w-80"}`} />
+                  <div className="h-2.5 w-28 bg-raised rounded-full animate-pulse" />
+                  <div className={`h-3 bg-raised rounded-full animate-pulse ${i % 2 === 0 ? "w-56" : "w-80"}`} />
                 </div>
               </div>
             ))}
@@ -147,7 +147,7 @@ export default function DmPage() {
                 {showDate && (
                   <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-px bg-line" />
-                    <span className="label-mono text-[11px] text-dim">{formatDate(msg.createdAt, locale)}</span>
+                    <span className="text-xs text-dim">{formatDate(msg.createdAt, locale)}</span>
                     <div className="flex-1 h-px bg-line" />
                   </div>
                 )}

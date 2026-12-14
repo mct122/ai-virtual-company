@@ -120,7 +120,7 @@ test("ST-054 the demo refusal notice is shown in the active language", async () 
   await page.click('[data-testid="send-button"]');
   const notice = page.locator('[data-testid="demo-notice"]');
   await notice.waitFor({ state: "visible" });
-  assert.match(await notice.innerText(), /デモモード/);
+  assert.match(await notice.innerText(), /読み取り専用のデモ/);
   assert.doesNotMatch(await notice.innerText(), /read-only demo/i);
   await closeAll(page);
 });

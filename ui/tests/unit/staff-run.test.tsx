@@ -29,14 +29,14 @@ describe("StaffRun", () => {
     installFetch({ [URL_]: () => RUN });
     render(<StaffRun />);
     const section = await screen.findByRole("region", { name: "Finance expense check (staff task)" });
-    expect(section).toHaveTextContent("STAFF TASK · FINANCE EXPENSE CHECK · REAL RUN");
+    expect(section).toHaveTextContent("Real run Staff task · finance expense check");
     expect(screen.getByTestId("staff-run-model")).toHaveTextContent(
-      "Model: qwen2.5:7b-instruct (Ollama, local) — not Claude. Staff member: Reese (Finance).");
+      "qwen2.5:7b-instruct (Ollama, local, not Claude) · Reese, Finance");
     expect(screen.getByTestId("staff-run-timing")).toHaveTextContent(
-      "Run on 2026-12-14 on a laptop CPU: 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded, not replayed.");
+      "Run on 2026-12-14 on a laptop CPU: 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded.");
     expect(screen.getByTestId("staff-run-reply").textContent).toBe(RUN.replies[0]);
     const rows = screen.getAllByRole("row").slice(1).map(r => r.textContent);
-    expect(rows).toEqual(["Software¥30,000¥33,300OVER budget¥3,300", "Travel¥40,000¥26,900within budget-¥13,100",
+    expect(rows).toEqual(["Software¥30,000¥33,300Over budget¥3,300", "Travel¥40,000¥26,900within budget-¥13,100",
       "Marketing¥50,000¥50,000exactly at budget¥0"]);
     expect(screen.getByTestId("staff-run-check")).toHaveTextContent("Uncategorized: 0. Input total ¥129,300 (reconciled by code).");
     expect(section).toHaveTextContent(RUN.report);
@@ -49,7 +49,7 @@ describe("StaffRun", () => {
     act(() => setLang("ja"));
     render(<StaffRun />);
     const section = await screen.findByRole("region", { name: "経費チェック（経理スタッフ）" });
-    expect(section).toHaveTextContent("スタッフの作業 · 経費チェック · 実録");
+    expect(section).toHaveTextContent("実録 スタッフの作業 · 経費チェック");
     expect(screen.getByTestId("staff-run-model")).toHaveTextContent("Claude ではありません");
     expect(screen.getByTestId("staff-run-timing")).toHaveTextContent(/^2026-12-14 に実行: モデル呼び出し 1 回、モデルの時間 98.8 秒、2,946 トークン/);
     expect(screen.getAllByTestId("staff-run-reply").map(e => e.textContent)).toEqual(["not json", RUN.replies[0]]);
@@ -82,7 +82,7 @@ describe("StaffRun", () => {
     render(<StaffRun />);
     const box = await screen.findByTestId("staff-run-review");
     expect(box).toHaveTextContent("Needs review (flagged by code)");
-    expect(box).toHaveTextContent("within ±5% of the budget (exactly 5% included; a ¥0 budget is never flagged)");
+    expect(box).toHaveTextContent("Flags spending within ±5% of budget (not ¥0 budgets)");
     expect(screen.getAllByRole("listitem").map(li => li.textContent)).toEqual([
       "Marketing: spent ¥50,000 is within ±5% of the ¥50,000 budget (¥0)",
       "Travel: spent ¥12,600 is within ±5% of the ¥12,000 budget (¥600)",

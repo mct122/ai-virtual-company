@@ -14,7 +14,7 @@ type Tab = "tasks" | "chat" | "deliverables" | "docs" | "workspace";
 
 // Segmented tab button (active = solid lime)
 function segClass(active: boolean) {
-  return `font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1.5 rounded-[8px] transition-colors flex items-center gap-1.5 ${
+  return `tabular-nums text-xs px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${
     active ? "bg-neon text-ink font-semibold" : "text-dim hover:text-fg hover:bg-hover"
   }`;
 }
@@ -63,8 +63,7 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       <header className={`px-5 md:px-10 pt-6 md:pt-10 pb-6 md:pb-8 border-b border-line flex-shrink-0 ${selected ? "max-md:hidden" : ""}`}>
-        <p className="label-mono text-xs text-neon mb-3">{tr("// 02 · プロジェクト", "// 02 · PROJECTS")}</p>
-        <h1 className="page-title text-[36px] md:text-[52px] text-fg">{tr("プロジェクト", "Projects")}</h1>
+        <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("プロジェクト", "Projects")}</h1>
         <p className="text-dim mt-4">{tr(`${projects.length}件`, `${projects.length} ${projects.length === 1 ? "project" : "projects"}`)}</p>
       </header>
 
@@ -72,9 +71,9 @@ export default function ProjectsPage() {
       {/* Project list (on mobile it gives way to the detail view once a project is picked) */}
       <div className={`w-full md:w-72 flex-shrink-0 md:border-r border-line overflow-auto p-4 space-y-3 ${selected ? "max-md:hidden" : ""}`}>
           {loading ? (
-            <p role="status" className="label-mono text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+            <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && projects.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
           ) : projects.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("プロジェクトはまだありません", "No projects yet")}</p>
           ) : (
@@ -85,13 +84,13 @@ export default function ProjectsPage() {
                   key={proj.name}
                   onClick={() => selectProject(proj)}
                   data-active={selected?.name === proj.name ? "true" : undefined}
-                  className="card-glow w-full text-left bg-panel border border-line rounded-[14px] p-4"
+                  className="card-glow w-full text-left bg-panel border border-line rounded-[22px] p-4"
                 >
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true">{PROJECT_ICONS[proj.name] || "📁"}</span>
                     <span className="font-sans text-fg text-sm font-semibold truncate">{pick(proj, "name")}</span>
                     {proj.deliverables.length > 0 && (
-                      <span className="ml-auto bg-neon text-ink font-mono text-[10px] font-bold px-1.5 rounded">
+                      <span className="ml-auto bg-neon text-ink tabular-nums text-xs font-bold px-1.5 rounded-full">
                         {proj.deliverables.length}
                       </span>
                     )}
@@ -101,7 +100,7 @@ export default function ProjectsPage() {
                       <div className="h-1 bg-line rounded-full overflow-hidden mt-3">
                         <div className="h-full rounded-full bg-neon" style={{ width: `${pct}%` }} />
                       </div>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim mt-1.5">{tr(`${proj.doneTasks}/${proj.totalTasks} 完了`, `${proj.doneTasks}/${proj.totalTasks} done`)}</p>
+                      <p className="tabular-nums text-xs text-dim mt-1.5">{tr(`${proj.doneTasks}/${proj.totalTasks} 完了`, `${proj.doneTasks}/${proj.totalTasks} done`)}</p>
                     </div>
                   )}
                 </button>
@@ -130,7 +129,7 @@ export default function ProjectsPage() {
               </div>
               {selected.totalTasks > 0 && (
                 <div className="mt-4 max-w-2xl">
-                  <div className="flex justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-dim mb-1.5">
+                  <div className="flex justify-between tabular-nums text-xs text-dim mb-1.5">
                     <span>{tr("進捗", "Progress")}</span>
                     <span className="text-neon">{selected.doneTasks}/{selected.totalTasks}</span>
                   </div>
@@ -142,7 +141,7 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               )}
-              <div role="tablist" className="inline-flex max-w-full overflow-x-auto p-1 gap-1 mt-5 bg-panel border border-line rounded-[12px]">
+              <div role="tablist" className="inline-flex max-w-full overflow-x-auto p-1 gap-1 mt-5 bg-panel border border-line rounded-full">
                 {tabs.map(t => (
                   <button
                     key={t.key}
@@ -153,7 +152,7 @@ export default function ProjectsPage() {
                   >
                     {t.label}
                     {t.count !== undefined && t.count > 0 && (
-                      <span className={`text-[10px] px-1.5 rounded ${tab === t.key ? "bg-ink text-neon" : "bg-raised text-dim"}`}>
+                      <span className={`text-xs px-1.5 rounded-full ${tab === t.key ? "bg-ink text-neon" : "bg-raised text-dim"}`}>
                         {t.count}
                       </span>
                     )}
@@ -170,8 +169,8 @@ export default function ProjectsPage() {
                     {selected.tasks.length === 0 ? (
                       <p className="text-dim text-sm">{tr("tasks.md が見つかりません", "tasks.md not found")}</p>
                     ) : selected.tasks.map((task, i) => (
-                      <div key={i} className="card-glow flex items-start gap-3 rounded-[14px] px-4 py-3 border border-line bg-panel">
-                        <span className={`font-mono text-[10px] uppercase tracking-[0.08em] rounded border px-1.5 py-px flex-shrink-0 mt-0.5 ${
+                      <div key={i} className="card-glow flex items-start gap-3 rounded-[22px] px-4 py-3 border border-line bg-panel">
+                        <span className={`tabular-nums text-xs rounded-full border px-1.5 py-px flex-shrink-0 mt-0.5 ${
                           task.done ? "bg-neon text-ink border-neon font-bold" : "border-line text-dim"
                         }`}>
                           {task.done ? tr("完了", "Done") : tr("未着手", "Pending")}
@@ -204,7 +203,7 @@ export default function ProjectsPage() {
                           key={f.name}
                           onClick={() => setSelectedFile(selectedFile?.name === f.name ? null : f)}
                           data-active={selectedFile?.name === f.name ? "true" : undefined}
-                          className="group card-glow text-left rounded-[14px] border border-line bg-panel p-4"
+                          className="group card-glow text-left rounded-[22px] border border-line bg-panel p-4"
                         >
                           <div className="flex items-center gap-2 mb-2">
                             {f.name.endsWith(".md")
@@ -213,7 +212,7 @@ export default function ProjectsPage() {
                             <span className="font-sans text-fg text-sm font-semibold truncate">{f.name}</span>
                           </div>
                           <p className="text-dim text-xs line-clamp-2 leading-relaxed">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 100)}</p>
-                          <p className="font-mono text-[11px] text-dim mt-2">{new Date(f.updatedAt).toLocaleDateString(locale)}</p>
+                          <p className="tabular-nums text-xs text-dim mt-2">{new Date(f.updatedAt).toLocaleDateString(locale)}</p>
                         </button>
                       ))}
                     </div>
@@ -231,7 +230,7 @@ export default function ProjectsPage() {
                         key={f.name}
                         onClick={() => setSelectedFile(selectedFile?.name === f.name ? null : f)}
                         data-active={selectedFile?.name === f.name ? "true" : undefined}
-                        className="group card-glow text-left rounded-[14px] border border-line bg-panel p-4"
+                        className="group card-glow text-left rounded-[22px] border border-line bg-panel p-4"
                       >
                         <div className="flex items-center gap-2 mb-2">
                           <ClipboardList size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />
@@ -250,7 +249,7 @@ export default function ProjectsPage() {
           {selectedFile && tab !== "chat" && (
             <div className="w-96 flex-shrink-0 border-l border-line bg-panel flex flex-col max-md:absolute max-md:inset-0 max-md:w-full max-md:z-20 max-md:border-l-0">
               <div className="px-4 py-3 border-b border-line flex items-center justify-between flex-shrink-0">
-                <p className="font-mono text-xs text-fg truncate">{selectedFile.name}</p>
+                <p className="tabular-nums text-xs text-fg truncate">{selectedFile.name}</p>
                 <button onClick={() => setSelectedFile(null)} className="text-dim hover:text-neon ml-2 transition-colors" aria-label={tr("閉じる", "Close")}>
                   <X size={16} aria-hidden="true" />
                 </button>

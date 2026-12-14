@@ -23,16 +23,16 @@ const clock = (ms: number) => {
 function PhaseChip({ phase }: { phase: CardView["phase"] }) {
   const { tr } = useLang();
   const label = {
-    waiting: tr("待機中", "WAITING"),
-    thinking: tr("考え中", "THINKING"),
-    writing: tr("書いています…", "WRITING…"),
-    done: tr("完了", "DONE"),
+    waiting: tr("待機中", "Waiting"),
+    thinking: tr("考え中", "Thinking"),
+    writing: tr("書いています…", "Writing…"),
+    done: tr("完了", "Done"),
   }[phase];
   const tone = phase === "done" ? "bg-neon text-ink border-neon"
     : phase === "waiting" ? "text-dim border-line" : "text-neon border-neon";
   return (
     <span data-testid="phase-chip"
-      className={`label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-200 ${tone}`}>
+      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-200 ${tone}`}>
       {label}
       {phase === "thinking" && <ThinkingDots />}
     </span>
@@ -51,9 +51,9 @@ function ThinkingDots() {
 function Skeleton() {
   return (
     <div data-testid="thinking-skeleton" aria-hidden="true" className="space-y-2.5 py-1">
-      <div className="vc-shimmer h-2.5 rounded bg-line w-11/12" />
-      <div className="vc-shimmer h-2.5 rounded bg-line w-9/12" />
-      <div className="vc-shimmer h-2.5 rounded bg-line w-10/12" />
+      <div className="vc-shimmer h-2.5 rounded-full bg-line w-11/12" />
+      <div className="vc-shimmer h-2.5 rounded-full bg-line w-9/12" />
+      <div className="vc-shimmer h-2.5 rounded-full bg-line w-10/12" />
     </div>
   );
 }
@@ -67,12 +67,12 @@ function AgentCard({ step, view, testId = "agent-card", handoff, children }: {
   return (
     <article data-testid={testId} data-role={step.role} data-phase={view.phase}
       data-active={live ? "true" : undefined} data-handoff={handoff === "sent" ? "sent" : undefined} aria-busy={live}
-      className={`card-glow bg-panel border border-line rounded-[14px] p-5 min-w-0`}>
+      className={`card-glow bg-panel border border-line rounded-[22px] p-5 min-w-0`}>
       <div className="flex items-center gap-3 mb-4">
         <Avatar name={pick(step, "name")} highlight={view.phase !== "waiting"} />
         <div className="min-w-0 flex-1">
-          <p className="font-sans font-semibold text-fg truncate">{pick(step, "name")}</p>
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim truncate">{pick(step, "phase")}</p>
+          <p className="font-semibold text-fg truncate">{pick(step, "name")}</p>
+          <p className="text-xs text-dim truncate">{pick(step, "phase")}</p>
         </div>
         <PhaseChip phase={view.phase} />
       </div>
@@ -101,7 +101,7 @@ function Handoff({ roles, states, flowing }: { roles: string[]; states: HandoffS
   return (
     <div data-testid="handoff" data-flowing={flowing ? "true" : undefined}
       className="vc-flow relative flex flex-wrap items-center gap-2 border-l-2 border-line ml-5 py-1.5 pl-4">
-      <p className="label-mono text-[11px] text-dim">
+      <p className="text-xs text-dim">
         {tr("↓ COO が1つの方針にまとめる", "↓ COO merges them into one plan")}
       </p>
       <ul className="flex gap-1.5" aria-label={tr("COO への引き継ぎ", "Hand-off to the COO")}>
@@ -114,7 +114,7 @@ function Handoff({ roles, states, flowing }: { roles: string[]; states: HandoffS
             <m.li key={`${role}-${st}`} data-testid="handoff-chip" data-state={st}
               initial={still || st === "pending" ? false : { scale: 0.85, opacity: 0.4 }}
               animate={{ scale: 1, opacity: 1 }} transition={tween(MOTION.chipMs, still, st === "sent" ? chipDelayMs(i, still) : 0)}
-              className={`label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors duration-200 ${tone}`}>
+              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-colors duration-200 ${tone}`}>
               {/* The tick is always there (hidden while pending) so the chip never changes width. */}
               <span aria-hidden="true" className={st === "pending" ? "opacity-0" : undefined}>✓ </span>{role}<span className="sr-only">{`: ${label}`}</span>
             </m.li>
@@ -131,12 +131,12 @@ function MergedFrom({ roles }: { roles: string[] }) {
   const still = useStill();
   return (
     <div data-testid="merged-from" className="flex flex-wrap items-center gap-1.5 -mt-1 mb-3">
-      <span className="label-mono text-[10px] text-dim">{tr("統合元", "Merged from")}</span>
+      <span className="text-xs text-dim">{tr("統合元", "Merged from")}</span>
       {roles.map((role, i) => (
         <m.span key={role} data-testid="merged-chip"
           initial={still ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
           transition={tween(MOTION.chipMs, still, chipDelayMs(i, still))}
-          className="label-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-neon text-neon">
+          className="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-neon text-neon">
           {role}
         </m.span>
       ))}
@@ -235,14 +235,13 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
   const roles = script.parallel.map(s => s.role);
   const handoff = view.parallel.map(c => handoffState(c.phase === "done", view.stages.final !== "pending"));
   const finalShown = view.final.phase !== "waiting";
-  const btn = "inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border font-mono text-[11px] uppercase tracking-[0.08em] font-bold disabled:opacity-40 disabled:cursor-not-allowed";
+  const btn = "inline-flex items-center gap-1.5 h-9 px-4 rounded-full border text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
 
   return (
     <section data-testid="board-replay" data-status={state.status} data-stage={view.stageIndex}
       aria-label={tr("取締役会議のリプレイ", "Board meeting replay")} className="min-w-0">
       {/* Controls */}
-      <div className="bg-panel border border-line rounded-[14px] p-4 mb-5 flex flex-wrap items-center gap-3">
-        <span className="bg-neon text-ink label-mono text-[11px] font-bold px-2 py-1 rounded">{tr("リプレイ", "REPLAY")}</span>
+      <div className="bg-panel border border-line rounded-[22px] p-3 pl-4 mb-5 flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-2">
           <button type="button" data-testid="replay-toggle" onClick={() => dispatch({ type: "TOGGLE" })}
             aria-label={playing ? tr("リプレイを一時停止", "Pause replay") : tr("リプレイを再生", "Play replay")}
@@ -270,7 +269,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           <div className="h-1 flex-1 rounded-full bg-line overflow-hidden" aria-hidden="true">
             <div className="h-full bg-neon" style={{ width: `${(state.t / TOTAL_MS) * 100}%` }} />
           </div>
-          <span data-testid="replay-clock" className="font-mono text-[11px] text-dim tabular-nums">
+          <span data-testid="replay-clock" className="text-xs text-dim tabular-nums">
             {clock(state.t)} / {clock(TOTAL_MS)}
           </span>
         </div>
@@ -284,9 +283,9 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           const s = view.stages[id];
           return (
             <li key={id} data-testid="replay-step" data-state={s} aria-current={s === "active" ? "step" : undefined}
-              className={`rounded-[14px] border px-3 py-2.5 min-w-0 ${
+              className={`rounded-[16px] border px-3 py-2.5 min-w-0 ${
                 s === "active" ? "border-neon bg-neon text-ink" : s === "done" ? "border-line bg-panel text-fg" : "border-line text-dim"}`}>
-              <span className="font-mono text-[10px] font-bold block">
+              <span className="text-xs font-semibold tabular-nums block">
                 {s === "done" ? "✓ " : ""}{String(i + 1).padStart(2, "0")}
                 <span className="sr-only">{s === "done" ? tr("（完了）", " (done)") : s === "active" ? tr("（進行中）", " (current)") : ""}</span>
               </span>
@@ -298,26 +297,26 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
 
       {/* CEO */}
       <div data-testid="ceo-card" data-active={ceoActive ? "true" : undefined}
-        className={`rounded-[14px] p-6 mb-5 border ${ceoActive || view.stageIndex > 0 ? "bg-neon text-ink border-neon" : "bg-panel text-fg border-line"}`}>
-        <p className="label-mono text-[11px] font-bold mb-2">{tr("CEO の指示", "CEO instruction")}</p>
-        <p className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-[-0.02em] break-words">{pick(meeting, "instruction")}</p>
+        className={`rounded-[22px] p-6 mb-5 border ${ceoActive || view.stageIndex > 0 ? "bg-neon text-ink border-neon" : "bg-panel text-fg border-line"}`}>
+        <p className="text-xs font-semibold mb-2">{tr("CEO の指示", "CEO instruction")}</p>
+        <p className="font-semibold text-xl md:text-2xl leading-snug tracking-[-0.01em] break-words">{pick(meeting, "instruction")}</p>
       </div>
 
       <div className="space-y-5">
         <AgentCard step={script.agenda} view={view.agenda} testId="agenda-card" />
 
-        <p className="label-mono text-[11px] text-dim border-l-2 border-line ml-5 py-1.5 pl-4">
+        <p className="text-xs text-dim border-l-2 border-line ml-5 py-1.5 pl-4">
           {tr("↓ CTO・CMO・CFO が同時に意見を出す", "↓ CTO, CMO and CFO give their views at the same time")}
         </p>
         <div ref={parallelRef} data-testid="parallel-cards" className="grid grid-cols-1 lg:grid-cols-3 gap-5 scroll-mt-6">
           {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} handoff={handoff[i]} />)}
         </div>
 
-        <aside data-testid="why-parallel" className="border border-line rounded-[14px] p-4 text-sm text-soft leading-relaxed">
-          <p className="label-mono text-[11px] text-neon mb-1.5">{tr("なぜ並列？", "Why parallel?")}</p>
+        <aside data-testid="why-parallel" className="border border-line rounded-[22px] p-4 text-sm text-soft leading-relaxed">
+          <p className="text-xs font-semibold text-neon mb-1">{tr("なぜ並列？", "Why parallel?")}</p>
           <p>{tr(
-            "3人は互いの回答を見る前に、それぞれ自分の意見を出します。最初の回答に全員が引きずられるのを防げます。さらに、3つの意見を順番ではなく同時に集めるので速く終わります（main.py では anyio で並列実行）。",
-            "Each of the three answers on their own before seeing the others, so nobody anchors on the first answer. It's also faster: three opinions come back at once instead of one after another (main.py runs them in parallel with anyio).",
+            "3人は他の回答を見ずに答えるので、最初の意見に引きずられず、しかも速く終わります。",
+            "Each answers without seeing the others, so nobody anchors on the first view, and it's faster.",
           )}</p>
         </aside>
 
@@ -333,8 +332,8 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           </m.div>
         ) : (
           <div data-testid="final-plan" data-phase="waiting"
-            className="border-2 border-dashed border-line-strong rounded-[14px] p-8 text-center">
-            <p className="label-mono text-xs text-dim">{tr("最終方針はここに表示されます", "Final plan appears here")}</p>
+            className="border-2 border-dashed border-line-strong rounded-[22px] p-8 text-center">
+            <p className="text-sm text-dim">{tr("最終方針はここに表示されます", "Final plan appears here")}</p>
           </div>
         )}
         </div>

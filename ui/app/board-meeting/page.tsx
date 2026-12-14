@@ -54,15 +54,14 @@ export default function BoardMeetingPage() {
   };
 
   if (failed) return <div role="alert" className="px-5 md:px-10 py-10 text-soft">{tr("サンプルの取締役会議を読み込めませんでした。時間をおいて再読み込みしてください。", "Couldn't load the sample board meeting. Please reload the page in a moment.")}</div>;
-  if (!sample || !current) return <div role="status" className="px-5 md:px-10 py-10 label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</div>;
+  if (!sample || !current) return <div role="status" className="px-5 md:px-10 py-10 text-xs text-dim">{tr("読み込み中...", "Loading...")}</div>;
 
   return (
     <div className="h-full overflow-auto overflow-x-hidden" tabIndex={0} role="region" aria-label={tr("取締役会議", "Board meeting")}>
       <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 min-w-0">
         <header className="mb-8">
-          <p className="label-mono text-xs text-neon mb-3">{tr("// 01 · 取締役会", "// 01 · BOARD")}</p>
-          <h1 className="page-title text-[36px] md:text-[52px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
-          <p className="text-dim mt-4 max-w-3xl leading-relaxed">{pick(current, "_note")}</p>
+          <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
+          <p className="text-dim text-sm mt-3 max-w-3xl leading-relaxed">{pick(current, "_note")}</p>
         </header>
 
         <AskTheBoard scenarios={sample.scenarios ?? []} selected={scenario} onPick={pickScenario} disabled={loading} />

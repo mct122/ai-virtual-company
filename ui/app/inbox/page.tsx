@@ -88,9 +88,9 @@ export default function InboxPage() {
       <div className={`w-full md:w-80 flex-shrink-0 md:border-r border-line flex flex-col min-h-0 ${selected ? "max-md:hidden" : ""}`}>
         <div className="px-5 pt-6 pb-4 border-b border-line">
           <div className="flex items-start justify-between gap-2 mb-5">
-            <h1 className="page-title text-[40px] font-bold tracking-tight text-fg">{tr("受信箱", "Inbox")}</h1>
+            <h1 className="page-title text-[32px] text-fg">{tr("受信箱", "Inbox")}</h1>
             {!loading && (
-              <span className="mt-1 bg-neon text-ink font-mono text-[11px] font-bold px-2 py-0.5 rounded-full">{items.length}</span>
+              <span className="mt-1 bg-neon text-ink tabular-nums text-xs font-bold px-2 py-0.5 rounded-full">{items.length}</span>
             )}
           </div>
           <div className="flex gap-2 mb-4">
@@ -98,26 +98,26 @@ export default function InboxPage() {
               onClick={runDispatch}
               disabled={dispatching}
               title={tr("社員にタスクを振り分けて実行", "Assign tasks to employees and run them")}
-              className="flex-1 text-xs font-semibold border border-neon text-neon hover:bg-neon hover:text-ink disabled:opacity-50 px-3 py-2 rounded-[10px] transition-colors"
+              className="flex-1 text-xs font-semibold border border-neon text-neon hover:bg-neon hover:text-ink disabled:opacity-50 px-3 py-2 rounded-full transition-colors"
             >
               {dispatching ? tr("実行中…", "Running…") : tr("▶ 実行", "▶ Run")}
             </button>
             <button
               onClick={() => setShowForm(!showForm)}
               aria-expanded={showForm}
-              className="flex-1 text-xs font-semibold bg-neon hover:bg-neon-hover text-ink px-3 py-2 rounded-[10px] transition-colors"
+              className="flex-1 text-xs font-semibold bg-neon hover:bg-neon-hover text-ink px-3 py-2 rounded-full transition-colors"
             >
               {tr("＋ 新規", "+ New")}
             </button>
           </div>
           {/* Filter tabs */}
-          <div className="flex gap-1 p-1 bg-panel border border-line rounded-[12px]">
+          <div className="flex gap-1 p-1 bg-panel border border-line rounded-full">
             {["all", "urgent", "policy", "task"].map(t => (
               <button
                 key={t}
                 onClick={() => setFilter(t)}
                 aria-pressed={filter === t}
-                className={`flex-1 text-xs px-2 py-1.5 rounded-[8px] transition-colors ${
+                className={`flex-1 text-xs px-2 py-1.5 rounded-full transition-colors ${
                   filter === t ? "bg-neon text-ink font-semibold" : "text-dim hover:text-fg hover:bg-hover"
                 }`}
               >
@@ -160,13 +160,13 @@ export default function InboxPage() {
                 onClick={submit}
                 disabled={submitting || !form.content.trim()}
                 data-testid="inbox-submit"
-                className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-50 text-ink text-sm font-semibold py-2 rounded-[10px] transition-colors"
+                className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-50 text-ink text-sm font-semibold py-2 rounded-full transition-colors"
               >
                 {submitting ? tr("送信中...", "Sending...") : tr("送信", "Send")}
               </button>
               <button
                 onClick={() => setShowForm(false)}
-                className="text-dim hover:text-fg text-sm px-3 py-2 rounded-[10px] hover:bg-hover transition-colors"
+                className="text-dim hover:text-fg text-sm px-3 py-2 rounded-full hover:bg-hover transition-colors"
               >
                 {tr("キャンセル", "Cancel")}
               </button>
@@ -176,9 +176,9 @@ export default function InboxPage() {
 
         {/* Dispatch log */}
         {dispatchLog && (
-          <div className="mx-3 mt-3 bg-panel border border-line rounded-[14px] p-3">
+          <div className="mx-3 mt-3 bg-panel border border-line rounded-[16px] p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="label-mono text-[11px] text-neon">{tr("実行ログ", "Run log")}</p>
+              <p className="text-xs text-neon">{tr("実行ログ", "Run log")}</p>
               <button onClick={() => setDispatchLog(null)} className="text-dim hover:text-neon transition-colors" aria-label={tr("閉じる", "Close")}>
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -190,9 +190,9 @@ export default function InboxPage() {
         {/* Items */}
         <div className="flex-1 overflow-auto p-3 space-y-2">
           {loading ? (
-            <p role="status" className="label-mono text-[11px] text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
+            <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && items.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
           ) : filtered.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("メッセージはありません", "No messages")}</p>
           ) : (
@@ -201,13 +201,13 @@ export default function InboxPage() {
                 key={item.name}
                 onClick={() => setSelected(item)}
                 data-active={selected?.name === item.name ? "true" : undefined}
-                className="w-full text-left px-4 py-3 bg-panel border border-line rounded-[14px] card-glow"
+                className="w-full text-left px-4 py-3 bg-panel border border-line rounded-[22px] card-glow"
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`font-mono text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 rounded-full border ${TYPE_COLORS[item.type]}`}>
+                  <span className={`tabular-nums text-xs px-2 py-0.5 rounded-full border ${TYPE_COLORS[item.type]}`}>
                     {TYPE_LABELS[item.type]}
                   </span>
-                  <span className="font-mono text-[11px] text-dim ml-auto">
+                  <span className="tabular-nums text-xs text-dim ml-auto">
                     {new Date(item.createdAt).toLocaleDateString(locale)}
                   </span>
                 </div>
@@ -229,15 +229,15 @@ export default function InboxPage() {
               {tr("一覧に戻る", "Back to list")}
             </button>
             <div className="flex items-center gap-3 mb-5">
-              <span className={`font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1 rounded-full border ${TYPE_COLORS[selected.type]}`}>
+              <span className={`tabular-nums text-xs px-3 py-1 rounded-full border ${TYPE_COLORS[selected.type]}`}>
                 {TYPE_LABELS[selected.type]}
               </span>
-              <span className="font-mono text-[11px] text-dim">
+              <span className="tabular-nums text-xs text-dim">
                 {new Date(selected.createdAt).toLocaleString(locale)}
               </span>
             </div>
             <h2 className="text-2xl md:text-[32px] font-bold tracking-tight leading-tight text-fg mb-6 break-words">{pick(selected, "name")}</h2>
-            <div className="bg-panel border border-line rounded-[14px] p-6">
+            <div className="bg-panel border border-line rounded-[22px] p-6">
               <pre className="text-fg/90 text-sm leading-relaxed whitespace-pre-wrap font-sans">{pick(selected, "content")}</pre>
             </div>
           </div>

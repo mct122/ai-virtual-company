@@ -64,10 +64,10 @@ export default function ChannelPage() {
     return (
       <div className="h-full overflow-auto" data-testid="channel-not-found">
         <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
-          <p className="label-mono text-xs text-neon mb-3">{tr("// 404 · チャンネル", "// 404 · CHANNEL")}</p>
-          <h1 className="page-title text-[36px] md:text-[52px] text-fg break-words">{tr("チャンネルが見つかりません", "Channel not found")}</h1>
+          <p className="pill bg-neon/10 text-neon mb-4">404</p>
+          <h1 className="page-title text-[32px] md:text-[44px] text-fg break-words">{tr("チャンネルが見つかりません", "Channel not found")}</h1>
           <p className="text-soft mt-5">{tr(`「#${id}」というチャンネルはありません。`, `There is no channel called "#${id}".`)}</p>
-          <Link href="/channels/general" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
+          <Link href="/channels/general" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-full transition-colors">
             {tr("#general に戻る", "Back to #general")}
           </Link>
         </div>
@@ -96,7 +96,7 @@ export default function ChannelPage() {
       )}
 
       {loadFailed && (
-        <p role="alert" data-testid="load-error" className="flex-shrink-0 mx-4 mt-3 text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+        <p role="alert" data-testid="load-error" className="flex-shrink-0 mx-4 mt-3 text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">
           {tr("メッセージを読み込めませんでした。自動で再試行します…", "Couldn't load messages. Retrying automatically…")}
         </p>
       )}
@@ -129,7 +129,7 @@ export default function ChannelPage() {
           disabled={sending}
           channelMembers={channel?.projectMembers ?? (channel?.members?.includes("all") ? undefined : channel?.members)}
         />
-        {sending && <p className="label-mono text-dim text-[11px] mt-2 text-center">{tr("送信中... エージェントが対応します", "Sending… the agents will respond")}</p>}
+        {sending && <p className="text-dim text-xs mt-2 text-center">{tr("送信中... エージェントが対応します", "Sending… the agents will respond")}</p>}
       </div>
 
       {/* Members panel */}

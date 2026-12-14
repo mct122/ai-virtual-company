@@ -56,13 +56,13 @@ export function MentionInput({ value, onChange, onSubmit, agents, placeholder }:
   return (
     <div className="relative flex-1">
       {suggestions.length > 0 && (
-        <div className="absolute bottom-full left-0 mb-2 w-64 bg-raised border border-line-strong rounded-[14px] shadow-xl overflow-hidden z-10">
+        <div className="absolute bottom-full left-0 mb-2 w-64 bg-raised border border-line-strong rounded-[16px] shadow-xl overflow-hidden z-10">
           {suggestions.map((s, i) => (
             <button key={s.key} onMouseDown={e => { e.preventDefault(); insertMention(s); }}
               className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm ${i === sugIdx ? "bg-neon text-ink" : "text-fg hover:bg-hover"}`}>
               <Avatar name={s.key === "all" ? "all" : pick(s, "full_name")} size="sm" />
               <span className="font-medium">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
-              {s.department && <span className="font-mono text-[10px] uppercase ml-auto opacity-80">{dept(s.department)}</span>}
+              {s.department && <span className="tabular-nums text-xs ml-auto opacity-80">{dept(s.department)}</span>}
             </button>
           ))}
         </div>

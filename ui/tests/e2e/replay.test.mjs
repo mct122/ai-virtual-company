@@ -32,7 +32,7 @@ async function openReplay(page, query = "") {
   await page.waitForSelector(R);
 }
 
-test("ST-070 ?autoplay=1 plays in English: steps advance, CTO/CMO/CFO overlap, every card reaches DONE", { timeout: 90000 }, async () => {
+test("ST-070 ?autoplay=1 plays in English: steps advance, CTO/CMO/CFO overlap, every card reaches Done", { timeout: 90000 }, async () => {
   const page = await newPage(browser);
   await openReplay(page, "?autoplay=1");
   assert.equal(await status(page), "playing");
@@ -50,7 +50,7 @@ test("ST-070 ?autoplay=1 plays in English: steps advance, CTO/CMO/CFO overlap, e
     const p = [...document.querySelectorAll('[data-testid="agent-card"]')].map(e => e.dataset.phase);
     return p.filter(x => x === "writing").length >= 2;
   });
-  assert.ok((await page.getByText("WRITING…").count()) >= 2);
+  assert.ok((await page.getByText("Writing…").count()) >= 2);
 
   await waitPhases(page, () => [...document.querySelectorAll('[data-testid="agent-card"]')].every(e => e.dataset.phase === "done"), 40000);
   assert.deepEqual(await phases(page), ["done", "done", "done"]);
@@ -99,7 +99,7 @@ test("ST-072 an Ask-the-board chip plays its pre-written answer through the repl
   await openReplay(page);
   assert.equal(await page.locator('[data-testid="ask-the-board"] textarea, [data-testid="ask-the-board"] input').count(), 0);
   assert.equal(await page.locator("main textarea").count(), 0, "no free-text send in the demo board view");
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /ask the board any question/);
+  assert.match(await page.innerText('[data-testid="ask-hint"]'), /takes any question/);
 
   const chip = page.getByRole("button", { name: "Hire a part-time designer?" });
   await chip.click();
@@ -285,8 +285,8 @@ const recordedSteps = (page, id = "recorded-saas-costs") => page.evaluate(id =>
 test("ST-085 the recorded meeting: labelled as a real run, real timing shown, every answer verbatim, WBS in the transcript", async () => {
   const page = await newPage(browser);
   await openReplay(page);
-  assert.match(await page.innerText(REC), /REAL RUN\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /REAL RUN: meetings recorded from real model runs, unedited/);
+  assert.match(await page.innerText(REC), /Real run\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
+  assert.match(await page.innerText('[data-testid="ask-hint"]'), /Real run chips replay recorded model runs, unedited/);
   assert.equal(await page.locator('[data-testid="recorded-note"]').count(), 0, "no note on the scripted sample");
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
@@ -333,7 +333,7 @@ test("ST-087 the first recording (700-token cap) is kept as a second, labelled o
   await openReplay(page);
   const recorded = await page.$$eval('[data-recorded="true"]', els => els.map(e => e.dataset.scenario));
   assert.deepEqual(recorded, ["recorded-saas-costs", "recorded-saas-costs-cap700"], "the complete run comes first");
-  assert.match(await page.innerText(REC700), /REAL RUN\s*Cut SaaS costs by 20% \(first run · 700-token cap\)/);
+  assert.match(await page.innerText(REC700), /Real run\s*Cut SaaS costs by 20% \(first run · 700-token cap\)/);
   await page.click(REC700);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(REC700, "aria-pressed"), "true");
@@ -353,12 +353,12 @@ test("ST-088 route suggestion: shown for each instruction with its reasons (EN +
   await openReplay(page);
   const hint = '[data-testid="route-hint"]';
   assert.equal(await page.getAttribute(hint, "data-route"), "board");
-  assert.match(await page.innerText(hint), /SUGGESTED ROUTE · RULE-BASED[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
+  assert.match(await page.innerText(hint), /Suggested route\s*Rule-based[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(hint, "data-route"), "single");
   assert.equal(await page.innerText('[data-testid="route-hint-text"]'), "Suggested: single answer — mentions finance; money (costs).");
-  assert.match(await page.innerText(hint), /the meeting you picked plays either way/);
+  assert.match(await page.innerText(hint), /Your pick plays either way/);
   await page.waitForFunction(() => ["playing", "done"].includes(document.querySelector('[data-testid="board-replay"]')?.dataset.status));
   await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
   await page.waitForFunction(() => document.querySelector('[data-testid="route-hint-text"]')?.textContent?.startsWith("おすすめ: 1 回の回答"));
@@ -406,15 +406,15 @@ test("ST-089 the Finance staff run under the replay: labelled real run on the lo
   await section.scrollIntoViewIfNeeded();
   assert.ok(await section.isVisible());
   const text = await section.innerText();
-  assert.match(text, /STAFF TASK · FINANCE EXPENSE CHECK · REAL RUN/);
+  assert.match(text, /Real run\s*Staff task · finance expense check/);
   assert.equal(await page.innerText('[data-testid="staff-run-model"]'),
-    "Model: qwen2.5:7b-instruct (Ollama, local) — not Claude. Staff member: Reese (Finance).");
+    "qwen2.5:7b-instruct (Ollama, local, not Claude) · Reese, Finance");
   assert.equal(await page.innerText('[data-testid="staff-run-timing"]'),
-    "Run on 2026-12-14 on a laptop CPU (Intel i7-1280P, no GPU): 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded, not replayed.");
+    "Run on 2026-12-14 on a laptop CPU (Intel i7-1280P, no GPU): 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded.");
   assert.deepEqual(await page.$$eval('[data-testid="staff-run-reply"]', els => els.map(e => e.textContent)), run.replies);
   const rows = await page.$$eval('[data-testid="staff-run-table"] tbody tr', trs => trs.map(t => [...t.children].map(c => c.textContent)));
-  assert.deepEqual(rows[0], ["Software", "¥30,000", "¥33,300", "OVER budget", "¥3,300"]);
-  assert.deepEqual(rows.map(r => r[3]), ["OVER budget", "within budget", "OVER budget", "OVER budget"]);
+  assert.deepEqual(rows[0], ["Software", "¥30,000", "¥33,300", "Over budget", "¥3,300"]);
+  assert.deepEqual(rows.map(r => r[3]), ["Over budget", "within budget", "Over budget", "Over budget"]);
   assert.equal(await page.innerText('[data-testid="staff-run-check"]'), "Uncategorized: 0. Input total ¥129,300 (reconciled by code).");
   // The Markdown report as the code wrote it is one click away.
   await page.getByText("Report text as produced (Markdown, by code)").click();
@@ -431,7 +431,7 @@ test("ST-090 the Finance staff run in Japanese on a 390 px phone: Japanese label
   await page.waitForSelector(STAFF);
   const run = await staffRun(page);
   await page.locator(STAFF).scrollIntoViewIfNeeded();
-  assert.match(await page.innerText(STAFF), /スタッフの作業 · 経費チェック · 実録[\s\S]*Claude ではありません[\s\S]*モデルの返答（原文のまま）[\s\S]*コードが計算した報告/);
+  assert.match(await page.innerText(STAFF), /実録\s*スタッフの作業 · 経費チェック[\s\S]*Claude ではありません[\s\S]*モデルの返答（原文のまま）[\s\S]*コードが計算した報告/);
   assert.match(await page.innerText('[data-testid="staff-run-timing"]'), /^2026-12-14 に ノート PC の CPU.* で実行: モデル呼び出し 1 回、モデルの時間 98.8 秒、2,946 トークン/);
   assert.equal(await page.textContent('[data-testid="staff-run-reply"]'), run.replies[0]);
   const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]'),
@@ -453,9 +453,9 @@ test("ST-091 the Finance staff run's 'Needs review' box: the code's ±5% / uncat
     assert.ok(await box.isVisible());
     const text = await box.innerText();
     if (lang === "en") {
-      assert.match(text, /Needs review \(flagged by code\)[\s\S]*within ±5% of the budget \(exactly 5% included/i); // heading is upper-cased by CSS
+      assert.match(text, /Needs review \(flagged by code\)[\s\S]*within ±5% of budget \(not ¥0 budgets\)/);
       assert.equal(await page.innerText('[data-testid="staff-run-review-none"]'), "Nothing flagged.");
-      assert.match(await page.innerText('[data-testid="staff-run-review-noconf"]'), /before the prompt asked for a confidence mark/);
+      assert.match(await page.innerText('[data-testid="staff-run-review-noconf"]'), /Recorded before the prompt asked for a confidence mark/);
     } else {
       assert.match(text, /要確認（コードが判定）[\s\S]*±5% 以内/);
       assert.equal(await page.innerText('[data-testid="staff-run-review-none"]'), "印の付いたものはありません。");

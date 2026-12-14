@@ -1,6 +1,6 @@
 export function MarkdownPreview({ content }: { content: string }) {
   return (
-    <div className="text-sm text-soft leading-relaxed space-y-1 font-mono">
+    <div className="text-sm text-soft leading-relaxed space-y-1 tabular-nums">
       {content.split("\n").map((line, i) => {
         if (/^### /.test(line)) return <p key={i} className="text-neon font-bold mt-4">{line.replace(/^### /, "")}</p>;
         if (/^## /.test(line)) return <p key={i} className="text-fg font-bold text-base mt-5">{line.replace(/^## /, "")}</p>;

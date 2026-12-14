@@ -87,7 +87,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
   return (
     <div className="relative">
       {mentionOpen && mentionOptions.length > 0 && (
-        <div className="absolute bottom-full mb-2 left-0 bg-panel border border-line rounded-[14px] shadow-2xl shadow-black/60 w-72 overflow-hidden z-20 max-h-56 overflow-y-auto py-1">
+        <div className="absolute bottom-full mb-2 left-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/60 w-72 overflow-hidden z-20 max-h-56 overflow-y-auto py-1">
           {mentionOptions.map((a, i) => (
             <button key={a.key} onMouseDown={() => insertMention(a)}
               className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-sm transition-colors border-l-2 ${
@@ -97,7 +97,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
                 ? <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon" aria-hidden="true"><AtSign className="w-3.5 h-3.5" /></span>
                 : <Avatar name={a.full_name} size="sm" highlight={i === mentionIdx} />}
               <span className="font-medium truncate">{a.key === "all" ? "@all" : pick(a, "full_name")}</span>
-              {a.department && <span className="font-mono text-[11px] uppercase text-dim ml-auto shrink-0">{dept(a.department)}</span>}
+              {a.department && <span className="tabular-nums text-xs text-dim ml-auto shrink-0">{dept(a.department)}</span>}
             </button>
           ))}
         </div>
@@ -108,8 +108,8 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
           {pendingFiles.map(pf => (
             <div key={pf.id} className="relative group flex-shrink-0">
               {pf.preview
-                ? <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-[14px] border border-line" />
-                : <div className="flex items-center gap-1.5 bg-panel border border-line rounded-[14px] px-2.5 py-2 max-w-[160px]">
+                ? <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-[16px] border border-line" />
+                : <div className="flex items-center gap-1.5 bg-panel border border-line rounded-[16px] px-2.5 py-2 max-w-[160px]">
                     <span className="text-dim"><FileIcon type={pf.file.type} /></span>
                     <span className="text-soft text-xs truncate">{pf.file.name}</span>
                   </div>
@@ -125,7 +125,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 
       <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")} aria-label={tr("ファイルを添付", "Attach files")}>
+          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")} aria-label={tr("ファイルを添付", "Attach files")}>
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>
         <textarea
@@ -137,7 +137,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
           onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
         />
         <button onClick={handleSubmit} disabled={busy || (!value.trim() && pendingFiles.length === 0)} data-testid="send-button"
-          className="flex-shrink-0 h-8 min-w-[64px] flex items-center justify-center bg-neon hover:bg-neon-hover disabled:opacity-40 disabled:hover:bg-neon text-ink px-4 rounded-[10px] text-sm transition-colors font-semibold">
+          className="flex-shrink-0 h-8 min-w-[64px] flex items-center justify-center bg-neon hover:bg-neon-hover disabled:opacity-40 disabled:hover:bg-neon text-ink px-4 rounded-full text-sm transition-colors font-semibold">
           {uploading ? <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" /> : tr("送信", "Send")}
         </button>
       </div>
@@ -145,7 +145,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
       <input ref={fileInputRef} type="file" multiple className="hidden"
         accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.js,.tsx,.jsx"
         onChange={e => e.target.files && addFiles(e.target.files)} />
-      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
+      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[16px] px-3 py-2 mt-2">{uploadError}</p>}
     </div>
   );
 }

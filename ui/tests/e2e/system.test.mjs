@@ -437,7 +437,7 @@ describe("ST-030 responsive layout", () => {
     await open(page, "/channels/general");
     const box = await page.locator('[data-testid="send-button"]').boundingBox();
     assert.ok(box && box.y + box.height <= VIEWPORTS.mobile.height, `send button bottom ${box?.y + box?.height}`);
-    assert.ok(await page.locator('[data-testid="demo-banner"]').isVisible(), "demo banner not scrolled away");
+    assert.ok(await page.locator('[data-testid="demo-badge"]:visible').first().isVisible(), "demo badge not scrolled away");
     await closeAll(page);
   });
 });
@@ -454,11 +454,13 @@ test("ST-040 <html lang> follows the stored language on first paint after hydrat
   await closeAll(en);
 });
 
-test("ST-041 the demo banner is on every page", async () => {
-  const page = await newPage(browser);
-  for (const p of PAGES) {
-    await open(page, p, { settle: 50 });
-    assert.ok(await page.locator('[data-testid="demo-banner"]').isVisible(), p);
+test("ST-041 the Demo badge is on screen on every page (desktop sidebar, mobile top bar)", async () => {
+  for (const viewport of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
+    const page = await newPage(browser, { viewport });
+    for (const p of PAGES) {
+      await open(page, p, { settle: 50 });
+      assert.equal(await page.locator('[data-testid="demo-badge"]:visible').count(), 1, `${viewport.width}px ${p}`);
+    }
+    await closeAll(page);
   }
-  await closeAll(page);
 });

@@ -43,15 +43,18 @@ export function RouteHint({ instruction }: { instruction: string }) {
   };
   return (
     <aside data-testid="route-hint" data-route={s.route} aria-label={tr("進め方の提案", "Suggested route")}
-      className="border border-line-strong rounded-[14px] p-4 mb-5 text-sm text-soft leading-relaxed">
-      <p className="label-mono text-[11px] text-neon font-bold mb-1.5">{tr("進め方の提案 · ルールベース", "SUGGESTED ROUTE · RULE-BASED")}</p>
+      className="bg-panel border border-line rounded-[22px] p-4 mb-5 text-sm text-soft leading-relaxed">
+      <p className="flex items-center gap-2 mb-1.5">
+        <span className="text-xs font-semibold text-neon">{tr("進め方の提案", "Suggested route")}</span>{" "}
+        <span className="pill border border-line text-dim font-normal">{tr("ルールベース", "Rule-based")}</span>
+      </p>
       <p data-testid="route-hint-text">
         <span className="font-semibold text-fg">{s.route === "board" ? tr("おすすめ: 取締役会議", "Suggested: board meeting") : tr("おすすめ: 1 回の回答", "Suggested: single answer")}</span>
         {" — "}{s.reasons.map(reason).join(tr("。", "; "))}{tr("。", ".")}
       </p>
-      <p className="mt-1.5 text-xs text-dim">{tr(
-        "指示の中の言葉（部門・お金・リスク・顧客・ローンチ）と長さから決める提案です。AI は使わず、選んだ会議はそのまま再生されます。",
-        "A suggestion from the words in the instruction (departments, money, risk, clients, launch) and its length. No AI call, and the meeting you picked plays either way.",
+      <p className="mt-1 text-xs text-dim">{tr(
+        "キーワードと長さから判定（AI は不使用）。選んだ会議はそのまま再生されます。",
+        "From keywords and length, no AI call. Your pick plays either way.",
       )}</p>
     </aside>
   );
