@@ -2,7 +2,7 @@
 import { useLang } from "@/lib/i18n";
 import { useEscape } from "@/components/use-escape";
 
-// チャンネル削除確認モーダル
+// Channel delete confirmation modal
 export function DeleteChannelDialog({ channelId, onCancel, onConfirm }: {
   channelId: string; onCancel: () => void; onConfirm: () => void;
 }) {
@@ -22,7 +22,7 @@ export function DeleteChannelDialog({ channelId, onCancel, onConfirm }: {
   );
 }
 
-// 削除エラートースト
+// Delete error toast
 export function DeleteErrorToast({ message, onClose }: { message: string; onClose: () => void }) {
   const { tr } = useLang();
   return (

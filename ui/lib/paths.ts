@@ -1,7 +1,7 @@
 import path from "path";
 import { execSync } from "child_process";
 
-// AI Virtual Company のルートディレクトリ（ui/ の一つ上）
+// Root directory of AI Virtual Company (one level above ui/)
 // Override with COMPANY_ROOT if the UI is started from another directory.
 // In demo mode (DEMO_MODE=true) the UI reads the bundled fictional data in ui/demo-data/.
 export const ROOT = process.env.DEMO_MODE === "true"
@@ -10,7 +10,7 @@ export const ROOT = process.env.DEMO_MODE === "true"
     ? path.resolve(process.env.COMPANY_ROOT)
     : path.resolve(process.cwd(), "..");
 
-// Python 実行ファイルのパス（shell:true なしで確実に起動できるフルパス）
+// Path to the Python executable (a full path that launches reliably without shell:true)
 function resolvePython(): string {
   // Explicit override (e.g. a virtualenv): PYTHON_PATH=/path/to/python
   if (process.env.PYTHON_PATH) return process.env.PYTHON_PATH;

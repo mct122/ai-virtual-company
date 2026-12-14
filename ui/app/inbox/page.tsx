@@ -54,7 +54,7 @@ export default function InboxPage() {
       const res = await fetch("/api/dispatch", { method: "POST" });
       const data = await res.json();
       setDispatchLog(data.output || apiError(data, tr, tr("完了", "Done")));
-      // 実行後に受信箱を更新
+      // Refresh the inbox after running
       const updated = await fetch("/api/inbox").then(r => r.json()).catch(() => null);
       if (Array.isArray(updated)) setItems(updated);
     } catch (e) {

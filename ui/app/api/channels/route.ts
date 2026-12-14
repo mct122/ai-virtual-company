@@ -66,12 +66,12 @@ function initDefaults(existing: Channel[]): Channel[] {
     createdAt: new Date().toISOString(),
   });
 
-  // プロジェクトフォルダから自動生成（削除済みはスキップ）
+  // Generated automatically from project folders (deleted ones are skipped)
   try {
     const entries = fs.readdirSync(PATHS.projects, { withFileTypes: true });
     for (const e of entries) {
       if (!e.isDirectory() || e.name.startsWith("_") || e.name.startsWith(".")) continue;
-      if (deleted.has(e.name)) continue;  // 削除済みリストにあればスキップ
+      if (deleted.has(e.name)) continue;  // Skip if it is in the deleted list
       if (!ids.has(e.name)) defaults.push({
         id: e.name, name: e.name, type: "project",
         description: `${e.name} プロジェクトチャンネル`, description_en: `${e.name} project channel`, members: [] as string[],

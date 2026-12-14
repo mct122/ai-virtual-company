@@ -16,8 +16,8 @@ type Project = {
   tasks: Task[];
   totalTasks: number;
   doneTasks: number;
-  deliverables: FileItem[];   // deliverables/ の成果物（社員が作ったもの）
-  docs: FileItem[];           // brief/scope/wbs/etc の文書
+  deliverables: FileItem[];   // Deliverables in deliverables/ (things the employees made)
+  docs: FileItem[];           // Documents such as brief/scope/wbs
 };
 
 const DOC_FILES = ["brief.md", "scope.md", "wbs.md", "test_spec.md"];
@@ -52,7 +52,7 @@ export async function GET() {
     const entries = fs.readdirSync(projectsDir, { withFileTypes: true });
     const projects: Project[] = [];
 
-    // 削除済みプロジェクトを除外（_deleted.json）
+    // Exclude deleted projects (_deleted.json)
     let deleted: Set<string> = new Set();
     try {
       const deletedFile = path.join(PATHS.channels, "_deleted.json");
@@ -63,7 +63,7 @@ export async function GET() {
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       if (entry.name.startsWith("_") || entry.name.startsWith(".")) continue;
-      if (deleted.has(entry.name)) continue; // 削除済みはスキップ
+      if (deleted.has(entry.name)) continue; // Skip deleted ones
 
       const dir = path.join(projectsDir, entry.name);
       let brief = "";
@@ -90,7 +90,7 @@ export async function GET() {
         }
       }
 
-      // 成果物: deliverables/ 内のファイル（社員がプログラムで作ったアウトプット）
+      // Deliverables: files in deliverables/ (output the employees produced with programs)
       const deliverables: FileItem[] = [];
       const deliverablesDir = path.join(dir, "deliverables");
       try {
@@ -105,7 +105,7 @@ export async function GET() {
         deliverables.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       } catch { /* no deliverables dir */ }
 
-      // ドキュメント: 固定MDファイル群
+      // Documents: the fixed set of MD files
       const docs: FileItem[] = [];
       for (const docName of DOC_FILES) {
         const fp = path.join(dir, docName);
@@ -146,9 +146,9 @@ export async function POST(req: Request) {
     const id = name.trim().toLowerCase().replace(/[^\w\u3040-\u9fff\u30a0-\u30ff\u4e00-\u9fff-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
     if (!id) return NextResponse.json({ ok: false, error: "無効な名前です" }, { status: 400 });
 
-    // _deleted.json を先に確認（ソフト削除済みなら再作成を許可）
-    // ※ Windowsでフォルダリネームが失敗した場合もフォルダが残るため、
-    //   _deleted.json が正として既存フォルダを無視する
+    // Check _deleted.json first (allow re-creation if soft-deleted)
+    // Note: the folder also remains when the rename fails on Windows, so
+    //   _deleted.json is authoritative and the existing folder is ignored
     let wasDeleted = false;
     const deletedFile = path.join(PATHS.channels, "_deleted.json");
     try {
@@ -167,13 +167,13 @@ export async function POST(req: Request) {
     if (!wasDeleted && fs.existsSync(projectDir)) {
       return NextResponse.json({ ok: false, error: "同名のプロジェクトが既に存在します" }, { status: 409 });
     }
-    // 削除済み再作成の場合、残っている古いコンテンツを完全に削除してからフレッシュに作る
+    // When re-creating a deleted project, fully remove the leftover old content and start fresh
     if (wasDeleted && fs.existsSync(projectDir)) {
       try { fs.rmSync(projectDir, { recursive: true, force: true }); } catch { /* ok */ }
     }
     fs.mkdirSync(projectDir, { recursive: true });
 
-    // create channels/{id}/ directory（古いメッセージも削除）
+    // create channels/{id}/ directory (old messages are removed too)
     const channelDir = path.join(PATHS.channels, id);
     if (wasDeleted && fs.existsSync(channelDir)) {
       try { fs.rmSync(channelDir, { recursive: true, force: true }); } catch { /* ok */ }
@@ -184,7 +184,7 @@ export async function POST(req: Request) {
     const channelsFile = path.join(PATHS.channels, "channels.json");
     let channels: object[] = [];
     try { channels = JSON.parse(fs.readFileSync(channelsFile, "utf-8")); } catch { /* ok */ }
-    // members は kickoff 後に PM が設定するため初期は空（全員に通知しない）
+    // members starts empty because the PM sets it after kickoff (nobody is notified)
     const newChannel = { id, name: name.trim(), type: "project", description: (description || "").trim(), members: [] as string[], createdAt: new Date().toISOString() };
     channels.push(newChannel);
     fs.writeFileSync(channelsFile, JSON.stringify(channels, null, 2), "utf-8");

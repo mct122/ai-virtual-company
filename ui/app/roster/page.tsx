@@ -42,12 +42,12 @@ export default function RosterPage() {
     ]).then(([agentData, stateData]) => {
       setAgents(Array.isArray(agentData) ? agentData : []);
 
-      // 社員名 → 最新タスクのマップを作成
+      // Build a map of employee name to latest task
       const map: Record<string, OwnedTask> = {};
       for (const proj of (stateData.projects || []) as Project[]) {
         for (const task of proj.tasks) {
           const existing = map[task.owner];
-          // in_progress > pending > done の優先順位で上書き
+          // Overwrite by priority: in_progress > pending > done
           const priority = { in_progress: 2, pending: 1, done: 0 };
           const newP = priority[task.status as keyof typeof priority] ?? 0;
           const curP = existing ? (priority[existing.status as keyof typeof priority] ?? 0) : -1;
@@ -130,7 +130,7 @@ export default function RosterPage() {
                         data-active={running ? "true" : undefined}
                         className="card-glow bg-panel border border-line rounded-[14px] p-5"
                       >
-                        {/* 社員情報 */}
+                        {/* Employee info */}
                         <div className="flex items-center gap-3 mb-4">
                           <Avatar name={pick(agent, "full_name")} highlight={running} />
                           <div className="min-w-0">
@@ -143,7 +143,7 @@ export default function RosterPage() {
                           />
                         </div>
 
-                        {/* タスク表示 */}
+                        {/* Task display */}
                         {task ? (
                           <div className="rounded-[10px] border border-line bg-raised px-3 py-2.5">
                             <div className="flex items-center gap-2 mb-1.5">

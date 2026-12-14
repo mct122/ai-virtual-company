@@ -73,7 +73,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json(readMessages(id));
 }
 
-// PATCH: メッセージ編集
+// PATCH: edit a message
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -91,7 +91,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   return NextResponse.json({ ok: true });
 }
 
-// DELETE: メッセージ削除
+// DELETE: delete a message
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -104,7 +104,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const msgs = readMessages(id);
   const filtered = msgs.filter(m => m.id !== msgId);
   writeMessages(id, filtered);
-  // ピン留めからも削除
+  // Also remove it from the pins
   const pinsPath = path.join(PATHS.channels, id, "pins.json");
   try {
     const pins: string[] = JSON.parse(fs.readFileSync(pinsPath, "utf-8"));
@@ -142,10 +142,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   writeMessages(id, msgs);
   updateLastMessageAt(id, msg.createdAt);
 
-  // inbox ファイル生成 → dispatch
-  // メンバー未設定（新規プロジェクト）でも dispatch する: Python 側がキックオフ or スキップを判断
+  // Create the inbox file, then dispatch
+  // Dispatch even when no members are set (new project): the Python side decides whether to kick off or skip
   const members = getChannelMembers(id);
-  const isSystemChannel = members.includes("all");  // general / escalations は "all" を持つ
+  const isSystemChannel = members.includes("all");  // general / escalations hold "all"
   const hasMembers      = members.length > 0;
 
   if (hasMembers || !isSystemChannel) {

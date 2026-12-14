@@ -1,12 +1,12 @@
 import type { DmSummary, SidebarAgent, SidebarChannel } from "./types";
 
-// localStorage を直接読んで判定（Reactステートのタイムラグを回避）
+// Decide by reading localStorage directly (avoids React state lag)
 export function getStoredLastRead(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem("vc_lastRead") || "{}"); }
   catch { return {}; }
 }
 
-// Next.jsのusePathname()は日本語等をURLエンコードして返す場合があるため安全にデコード
+// Next.js usePathname() may return Japanese etc. URL-encoded, so decode it safely
 export function safeDecode(pathname: string): string {
   try { return decodeURIComponent(pathname); } catch { return pathname; }
 }
@@ -35,7 +35,7 @@ function byLatest(ta: string | undefined, tb: string | undefined) {
   return new Date(tb).getTime() - new Date(ta).getTime();
 }
 
-// 最新順ソート（lastMessageAt降順、なければ末尾）
+// Sort newest first (lastMessageAt descending; entries without it go last)
 export function sortByLatest<T extends { lastMessageAt?: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => byLatest(a.lastMessageAt, b.lastMessageAt));
 }

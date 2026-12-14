@@ -15,7 +15,7 @@ type DmMessage = {
   createdAt: string;
 };
 
-// ─── メンション補完入力 ────────────────────────────────────────────
+// ─── Mention autocomplete input ────────────────────────────────────────────
 function MentionInput({
   value, onChange, onSubmit, agents, placeholder,
 }: {
@@ -33,7 +33,7 @@ function MentionInput({
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
     const v = e.target.value;
     onChange(v);
-    // @ の後のテキストを検索
+    // Search the text after the @
     const before = v.slice(0, e.target.selectionStart ?? v.length);
     const m = before.match(/@(\S*)$/);
     if (m) {
@@ -124,7 +124,7 @@ function MentionInput({
   );
 }
 
-// ─── DM チャットパネル ────────────────────────────────────────────
+// ─── DM chat panel ────────────────────────────────────────────
 function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[]; onBack: () => void }) {
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [input, setInput] = useState("");
@@ -224,7 +224,7 @@ function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[
   );
 }
 
-// ─── メインページ ─────────────────────────────────────────────────
+// ─── Main page ─────────────────────────────────────────────────
 export default function ChatPage() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [selected, setSelected] = useState<Agent | null>(null);

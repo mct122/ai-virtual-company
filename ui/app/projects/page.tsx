@@ -35,7 +35,7 @@ export default function ProjectsPage() {
         setProjects(data);
         setFailed(false);
         setLoading(false);
-        // 選択中プロジェクトを最新データで同期（ポーリング時のリセット防止）
+        // Sync the selected project with the latest data (prevents a reset on polling)
         setSelected(prev => prev ? (data.find(p => p.name === prev.name) ?? prev) : null);
       }).catch(() => { setFailed(true); setLoading(false); });
     }

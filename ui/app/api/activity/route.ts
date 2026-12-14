@@ -16,7 +16,7 @@ type ActivityItem = {
 
 /**
  * GET /api/activity
- * 直近のエージェント発言（全チャンネル合計で最新N件）を返す
+ * Returns the most recent agent messages (latest N across all channels)
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
     }
   } catch { /* no channels */ }
 
-  // 新着順ソートして件数制限
+  // Sort newest first and cap the count
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return NextResponse.json(items.slice(0, limit));
 }

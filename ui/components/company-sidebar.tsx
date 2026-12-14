@@ -67,7 +67,7 @@ export function CompanySidebar() {
       setChannels(c => c.filter(ch => ch.id !== id));
       if (safeDecode(pathname) === `/channels/${id}`) router.push("/channels/general");
     } else {
-      // 失敗時はモーダルを閉じずにエラーをトーストで表示
+      // On failure, keep the modal open and show the error as a toast
       setDeleteConfirmId(null);
       setDeleteError(apiError(data, tr, tr("削除できませんでした", "Could not delete")));
     }
@@ -136,13 +136,13 @@ export function CompanySidebar() {
           }))}
           {!collapsed["channels"] && navLink({ href: "/board-meeting", icon: "◆", label: "board-meeting" })}
 
-          {/* Project channels - 最新順 */}
+          {/* Project channels - newest first */}
           {sectionLabel("Projects", "projects", <AddButton label={tr("プロジェクトを作成", "Create project")} onClick={() => setShowCreateProject(true)} />)}
           {!collapsed["projects"] && projectChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON.project, label: pick(ch, "name"), unread: isChannelUnread(ch, pathname), deletable: ch.id,
           }))}
 
-          {/* Custom channels - 最新順 */}
+          {/* Custom channels - newest first */}
           {customChannels.length > 0 && (
             <>
               {sectionLabel("Custom", "custom")}
@@ -162,7 +162,7 @@ export function CompanySidebar() {
             { href: "/chat", icon: "#", label: tr("チャット", "Chat") },
           ].map(item => navLink(item))}
 
-          {/* Team (DMs) with status lights - 最新順 */}
+          {/* Team (DMs) with status lights - newest first */}
           {sectionLabel(agents.length ? tr(`チーム · ${agents.length}エージェント`, `Team · ${agents.length} agents`) : tr("チーム", "Team"), "dms")}
           {!collapsed["dms"] && <StatusLegend />}
           {!collapsed["dms"] && sortedAgents.map(a => navLink({

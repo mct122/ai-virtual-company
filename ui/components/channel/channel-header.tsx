@@ -49,7 +49,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
         )}
         <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wide text-dim mr-2">{memberCount}</span>
 
-        {/* メンバーボタン（プロジェクトチャンネルのみ） */}
+        {/* Members button (project channels only) */}
         {channel?.type === "project" && (
           <button onClick={onToggleMembers}
             title={tr("メンバー管理", "Manage members")}
@@ -65,7 +65,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
           </button>
         )}
 
-        {/* ピン留めボタン */}
+        {/* Pin button */}
         <button onClick={onTogglePins}
           title={tr("ピン留めメッセージ", "Pinned messages")}
           aria-label={pinnedCount ? tr(`ピン留めメッセージ ${pinnedCount}`, `Pinned messages ${pinnedCount}`) : tr("ピン留めメッセージ", "Pinned messages")}
@@ -79,7 +79,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
           )}
         </button>
 
-        {/* 検索ボタン */}
+        {/* Search button */}
         <button onClick={onToggleSearch}
           title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")}
           aria-expanded={searchOpen}
@@ -87,7 +87,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
           <Search className="w-4 h-4" aria-hidden="true" />
         </button>
 
-        {/* 設定ボタン（escalation以外） */}
+        {/* Settings button (all but escalation) */}
         {channel?.type !== "general" && channel?.type !== "escalation" && (
           <button onClick={onOpenSettings}
             title={tr("チャンネル設定", "Channel settings")} aria-label={tr("チャンネル設定", "Channel settings")}

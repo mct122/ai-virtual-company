@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { markRead } from "@/lib/chat-format";
 import type { Agent, DmMessage } from "./types";
 
-const POLL_MS = 3_000; // ポーリング間隔（ms）
+const POLL_MS = 3_000; // Polling interval (ms)
 
 /** The DM partner from the roster (null until known), and whether the URL names nobody. */
 export function useDmAgent(employee: string) {
@@ -19,7 +19,7 @@ export function useDmAgent(employee: string) {
       setAgentInfo(found);
       setMissingKey(found === null ? employee : null);
     }).catch(() => { /* keep the page usable; the header falls back to the URL name */ });
-    // このDMを既読にする
+    // Mark this DM as read
     markRead(`dm_${employee}`, new Date().toISOString());
   }, [employee]);
 
@@ -39,14 +39,14 @@ export function useDmMessages(employee: string) {
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .catch(() => null);
     if (data === null) {
-      setLoadedFor(employee); // エラー時も初期ローディングは解除（無限ローディング防止）
+      setLoadedFor(employee); // Clear the initial loading state on error too (avoids infinite loading)
       return;
     }
     setMessages(data);
     setLoadedFor(employee);
     const countChanged = data.length !== lastCountRef.current;
     lastCountRef.current = data.length;
-    // ページを開いている間は常に既読更新
+    // Keep marking as read while the page is open
     markRead(`dm_${employee}`, data.length > 0 ? data[data.length - 1].createdAt : new Date().toISOString());
     if (countChanged) {
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);

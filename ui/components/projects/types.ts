@@ -14,4 +14,4 @@ export type Project = {
   docs: FileItem[];
 };
 
-export const POLL_MS = 3_000; // ポーリング間隔（ms）
+export const POLL_MS = 3_000; // Polling interval (ms)

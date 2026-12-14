@@ -7,8 +7,8 @@ import { isDemoMode } from "@/lib/demo";
 export const dynamic = "force-dynamic";
 
 
-// 監視対象ディレクトリ
-// channels/ : channels.json + 各チャンネルフォルダ内の messages.json など
+// Directories to watch
+// channels/ : channels.json + messages.json etc. inside each channel folder
 // dm/       : company/agents/dm/*.json
 const WATCH_DIRS = [
   path.join(ROOT, "channels"),
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     start(controller) {
       let closed = false;
 
-      // SSEイベント送信ヘルパー
+      // Helper for sending SSE events
       const send = (event: string, data: unknown) => {
         if (closed) return;
         try {
@@ -34,14 +34,14 @@ export async function GET(req: NextRequest) {
             )
           );
         } catch {
-          // コントローラーが閉じている場合は無視
+          // Ignore if the controller is already closed
         }
       };
 
-      // 接続確立を通知
+      // Notify that the connection is established
       send("connected", { ts: new Date().toISOString() });
 
-      // デバウンスタイマー（300ms以内の連続変更をまとめて1回のpushにする）
+      // Debounce timer (merges changes within 300ms into a single push)
       let debounceTimer: NodeJS.Timeout | null = null;
       const debouncedNotify = () => {
         if (debounceTimer) clearTimeout(debounceTimer);
@@ -50,53 +50,53 @@ export async function GET(req: NextRequest) {
         }, 300);
       };
 
-      // fs.watch ウォッチャーをまとめて管理
+      // Manage the fs.watch watchers together
       const watchers: fs.FSWatcher[] = [];
 
       for (const dir of WATCH_DIRS) {
         try {
-          // ディレクトリが存在しない場合はスキップ
+          // Skip if the directory does not exist
           if (!fs.existsSync(dir)) continue;
 
-          // recursive: true でサブディレクトリ（各チャンネルフォルダ）も監視
+          // recursive: true also watches subdirectories (each channel folder)
           const watcher = fs.watch(dir, { recursive: true }, (eventType, filename) => {
-            // JSONファイルの変化のみ対象
+            // Only JSON file changes matter
             if (!filename || !filename.toString().endsWith(".json")) return;
             debouncedNotify();
           });
 
           watcher.on("error", () => {
-            // ウォッチエラーは無視（ディレクトリ削除など）
+            // Ignore watch errors (e.g. directory deleted)
           });
 
           watchers.push(watcher);
         } catch {
-          // ウォッチ開始失敗は無視
+          // Ignore failure to start watching
         }
       }
 
-      // keepalive: 30秒ごとに ping を送信して接続を維持
+      // keepalive: send a ping every 30 seconds to keep the connection open
       const pingInterval = setInterval(() => {
         send("ping", { ts: new Date().toISOString() });
       }, 30_000);
 
-      // クライアント切断時のクリーンアップ
+      // Clean up when the client disconnects
       req.signal.addEventListener("abort", () => {
         closed = true;
 
-        // デバウンスタイマーを停止
+        // Stop the debounce timer
         if (debounceTimer) clearTimeout(debounceTimer);
 
-        // keepaliveタイマーを停止
+        // Stop the keepalive timer
         clearInterval(pingInterval);
 
-        // 全ウォッチャーを停止
+        // Stop all watchers
         for (const watcher of watchers) {
-          try { watcher.close(); } catch { /* 無視 */ }
+          try { watcher.close(); } catch { /* ignore */ }
         }
 
-        // ストリームを閉じる
-        try { controller.close(); } catch { /* 無視 */ }
+        // Close the stream
+        try { controller.close(); } catch { /* ignore */ }
       });
     },
   });
@@ -106,7 +106,7 @@ export async function GET(req: NextRequest) {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       "Connection": "keep-alive",
-      // Nginx のバッファリングを無効化（SSEがリアルタイムに届くように）
+      // Disable Nginx buffering (so SSE arrives in real time)
       "X-Accel-Buffering": "no",
     },
   });

@@ -7,7 +7,7 @@ import { useEscape } from "@/components/use-escape";
 import { formatTime } from "@/lib/chat-format";
 import type { Agent, Message } from "./types";
 
-// ピン留めパネル
+// Pins panel
 export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
   pinnedIds: string[]; messages: Message[]; onClose: () => void; onUnpin: (id: string) => void;
 }) {
@@ -45,7 +45,7 @@ export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
   );
 }
 
-// メンバーパネル
+// Members panel
 export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpdate }: {
   channelId: string; agents: Agent[]; projectMembers: string[];
   onClose: () => void; onUpdate: (m: string[]) => void;
