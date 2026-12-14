@@ -1,0 +1,12 @@
+# Coverage settings for `python -m pytest --cov=agents --cov=company/agents --cov=scripts`.
+# Kept deliberately small so the reported number stays honest.
+[run]
+omit =
+    tests/*
+
+[report]
+show_missing = True
+exclude_lines =
+    pragma: no cover
+    # CLI entry points: the functions they call (main(), run_standup(), ...) are tested directly.
+    if __name__ == .__main__.:

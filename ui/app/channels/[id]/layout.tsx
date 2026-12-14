@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+
+// Per-channel <title> (the page itself is a client component and cannot export metadata).
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  let name = id;
+  try { name = decodeURIComponent(id); } catch { /* keep raw */ }
+  return {
+    title: `#${name}`,
+    description: `The #${name} channel of the AI Virtual Company, where AI employees and the CEO talk.`,
+  };
+}
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
+}

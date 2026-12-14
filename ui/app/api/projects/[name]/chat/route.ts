@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, isStringArray, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -20,6 +21,7 @@ function chatFile(name: string) {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
   try {
     return NextResponse.json(JSON.parse(fs.readFileSync(chatFile(name), "utf-8")));
   } catch {
@@ -31,8 +33,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   const demo = demoGuard();
   if (demo) return demo;
   const { name } = await params;
-  const { content, mentions = [] }: { content: string; mentions: string[] } = await req.json();
-  if (!content?.trim()) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(name)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { content, mentions = [] } = body as { content?: unknown; mentions?: unknown };
+  if (!isStringArray(mentions)) return badRequest("mentions must be an array of strings");
+  if (typeof content !== "string" || !content.trim()) return NextResponse.json({ ok: false }, { status: 400 });
 
   // チャット履歴に追加
   let messages: ChatMessage[] = [];

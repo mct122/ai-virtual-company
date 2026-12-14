@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, isStringArray, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -68,6 +69,7 @@ function getChannelMembers(channelId: string): string[] {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
   return NextResponse.json(readMessages(id));
 }
 
@@ -76,8 +78,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { msgId, content }: { msgId: string; content: string } = await req.json();
-  if (!msgId || content === undefined) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId, content } = body as { msgId?: unknown; content?: unknown };
+  if (typeof msgId !== "string" || !msgId || typeof content !== "string") return NextResponse.json({ ok: false }, { status: 400 });
   const msgs = readMessages(id);
   const idx = msgs.findIndex(m => m.id === msgId);
   if (idx === -1) return NextResponse.json({ ok: false }, { status: 404 });
@@ -91,8 +96,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { msgId }: { msgId: string } = await req.json();
-  if (!msgId) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId } = body as { msgId?: unknown };
+  if (typeof msgId !== "string" || !msgId) return NextResponse.json({ ok: false }, { status: 400 });
   const msgs = readMessages(id);
   const filtered = msgs.filter(m => m.id !== msgId);
   writeMessages(id, filtered);
@@ -109,9 +117,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const demo = demoGuard();
   if (demo) return demo;
   const { id } = await params;
-  const { content, mentions = [], attachments = [] }: {
-    content: string; mentions: string[]; attachments: Attachment[];
-  } = await req.json();
+  if (!isSafeSegment(id)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { content, mentions = [], attachments = [] } = body as {
+    content?: string; mentions?: string[]; attachments?: Attachment[];
+  };
+  if ((content !== undefined && typeof content !== "string") || !isStringArray(mentions) || !Array.isArray(attachments)) {
+    return badRequest("content must be a string, mentions an array of strings and attachments an array");
+  }
 
   if (!content?.trim() && attachments.length === 0) return NextResponse.json({ ok: false }, { status: 400 });
   if (content && content.length > 10000) return NextResponse.json({ ok: false, error: "メッセージが長すぎます（上限10,000文字）" }, { status: 400 });

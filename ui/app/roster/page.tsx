@@ -33,13 +33,14 @@ export default function RosterPage() {
   const [taskMap, setTaskMap] = useState<Record<string, OwnedTask>>({});
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/roster").then(r => r.json()),
       fetch("/api/state").then(r => r.json()),
     ]).then(([agentData, stateData]) => {
-      setAgents(agentData);
+      setAgents(Array.isArray(agentData) ? agentData : []);
 
       // 社員名 → 最新タスクのマップを作成
       const map: Record<string, OwnedTask> = {};
@@ -57,7 +58,7 @@ export default function RosterPage() {
       }
       setTaskMap(map);
       setLoading(false);
-    });
+    }).catch(() => { setFailed(true); setLoading(false); });
   }, []);
 
   const filtered = agents.filter(a =>
@@ -79,11 +80,11 @@ export default function RosterPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-6xl mx-auto px-10 py-10 space-y-10">
+      <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 space-y-10">
         <header className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="label-mono text-xs text-neon mb-3">{tr("// 03 · 名簿", "// 03 · ROSTER")}</p>
-            <h1 className="page-title text-[52px] text-fg">{tr("社員名簿", "Roster")}</h1>
+            <h1 className="page-title text-[36px] md:text-[52px] text-fg">{tr("社員名簿", "Roster")}</h1>
             <p className="text-dim mt-4">
               {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
               {activeCount > 0 && (
@@ -91,7 +92,7 @@ export default function RosterPage() {
               )}
             </p>
           </div>
-          <label className="relative block">
+          <label className="relative block w-full sm:w-auto">
             <span className="sr-only">{tr("名前・部署で検索...", "Search by name or department...")}</span>
             <Search size={16} aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
             <input
@@ -99,13 +100,17 @@ export default function RosterPage() {
               placeholder={tr("名前・部署で検索...", "Search by name or department...")}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="bg-panel border border-line text-fg text-sm rounded-[14px] pl-10 pr-4 py-2.5 w-72 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon transition-colors"
+              className="bg-panel border border-line text-fg text-sm rounded-[14px] pl-10 pr-4 py-2.5 w-full sm:w-72 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon transition-colors"
             />
           </label>
         </header>
 
         {loading ? (
-          <p className="label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</p>
+          <p role="status" className="label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</p>
+        ) : failed ? (
+          <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">{tr("社員名簿を読み込めませんでした。再読み込みしてください。", "Couldn't load the roster. Please reload the page.")}</p>
+        ) : Object.keys(byDept).length === 0 ? (
+          <p className="text-dim text-sm" data-testid="empty-state">{search ? tr(`「${search}」に一致する社員はいません`, `No employees match "${search}"`) : tr("社員がまだ登録されていません", "No employees registered yet")}</p>
         ) : (
           <div className="space-y-10">
             {Object.entries(byDept).map(([d, deptAgents]) => (

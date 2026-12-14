@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}));
+
+import { CompanySidebar } from "@/components/company-sidebar";
+
+const channels = [
+  { id: "general", name: "general", type: "general", description: "", lastMessageAt: "2026-12-01T00:00:00Z" },
+  { id: "maple-bakery", name: "maple-bakery", type: "project", description: "" },
+  { id: "random", name: "random", type: "custom", description: "" },
+];
+const roster = [{ key: "Morgan", full_name: "Morgan（プロジェクトマネージャー）", full_name_en: "Morgan (Project Manager)", emoji: "📋", department: "PM" }];
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  localStorage.clear();
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/channels" && init?.method === "POST") {
+      return new Response(JSON.stringify({ ok: true, channel: { id: "new-ch", name: "new-ch", type: "custom", description: "" } }));
+    }
+    const body = url === "/api/channels" ? channels : url === "/api/dm" ? { Morgan: { lastMessageAt: "2026-12-02T00:00:00Z" } } : url === "/api/roster" ? roster : {};
+    return new Response(JSON.stringify(body));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("Notification", { permission: "default", requestPermission: vi.fn(async () => "granted") });
+  // jsdom has no EventSource: the sidebar falls back to polling.
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("CompanySidebar (smoke)", () => {
+  it("UT-UI-106 loads channels, projects, custom channels and staff from the API", async () => {
+    render(<CompanySidebar />);
+    expect((await screen.findAllByText("maple-bakery")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("general").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("random").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Morgan \(Project Manager\)/)).length).toBeGreaterThan(0);
+    const urls = fetchMock.mock.calls.map(c => c[0]);
+    for (const u of ["/api/channels", "/api/dm", "/api/roster"]) expect(urls).toContain(u);
+  });
+
+  it("UT-UI-107 opens the create-channel dialog and posts the new channel", async () => {
+    const user = userEvent.setup();
+    render(<CompanySidebar />);
+    await screen.findAllByText("maple-bakery");
+    await user.click(screen.getAllByRole("button", { name: "Create channel" })[0]);
+    const input = screen.getByPlaceholderText("e.g. marketing-2026");
+    await user.type(input, "new-ch");
+    const createButtons = screen.getAllByRole("button", { name: "Create" });
+    await user.click(createButtons[createButtons.length - 1]);
+    const post = fetchMock.mock.calls.find(c => c[0] === "/api/channels" && c[1]?.method === "POST");
+    expect(post).toBeDefined();
+    expect(JSON.parse(post![1].body)).toMatchObject({ name: "new-ch", members: ["all"] });
+  });
+
+  it("UT-UI-108 shows the language toggle inside the sidebar", async () => {
+    render(<CompanySidebar />);
+    await screen.findAllByText("maple-bakery");
+    const toggles = screen.getAllByTestId("language-toggle");
+    expect(toggles.length).toBeGreaterThan(0);
+    expect(within(toggles[0]).getAllByRole("radio")).toHaveLength(2);
+  });
+});

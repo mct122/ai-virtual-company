@@ -300,9 +300,11 @@ def get_reflection_task_count(agent_key: str) -> int:
         if not reflection_file.exists():
             return len(tasks)
         # 最後のリフレクション日時以降のタスクを数える
-        last_reflect_mtime = reflection_file.stat().st_mtime
+        # datetime 同士で比較する（datetime.min.timestamp() は Windows で OSError になり、
+        # completed_at が1件でも不正だと全体が 0 件扱いになっていた）
+        last_reflect_dt = datetime.fromtimestamp(reflection_file.stat().st_mtime)
         count = sum(1 for t in tasks
-                    if _parse_datetime(t.get("completed_at", "")).timestamp() > last_reflect_mtime)
+                    if _parse_datetime(t.get("completed_at", "")) > last_reflect_dt)
         return count
     except Exception:
         return 0
@@ -457,8 +459,8 @@ def build_agent_system(agent_key: str, extra: str = "", project_name: str | None
         )
 
     if reflection:
-        # 直近のリフレクションのみ（最初の ## セクション = 最新）
-        last_block = reflection.split("## ")[1].strip() if "## " in reflection else reflection.strip()
+        # 直近のリフレクションのみ（save_reflection は追記なので最後の ## セクション = 最新）
+        last_block = reflection.split("## ")[-1].strip() if "## " in reflection else reflection.strip()
         if last_block:
             parts.append(
                 f"【あなた自身の自律リフレクション（直近の洞察）— 行動の指針にすること】\n## {last_block}"

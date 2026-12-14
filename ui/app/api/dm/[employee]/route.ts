@@ -1,4 +1,5 @@
 import { demoGuard } from "@/lib/demo";
+import { INVALID_ID, INVALID_JSON, badRequest, isSafeSegment, readJsonObject } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -33,6 +34,7 @@ function triggerDispatch() {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ employee: string }> }) {
   const { employee } = await params;
+  if (!isSafeSegment(employee)) return badRequest(INVALID_ID);
   try {
     return NextResponse.json(JSON.parse(fs.readFileSync(dmFile(employee), "utf-8")));
   } catch {
@@ -44,7 +46,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ em
   const demo = demoGuard();
   if (demo) return demo;
   const { employee } = await params;
-  const { msgId, content }: { msgId: string; content: string } = await req.json();
+  if (!isSafeSegment(employee)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId, content } = body as { msgId?: unknown; content?: unknown };
+  if (typeof msgId !== "string" || !msgId || typeof content !== "string") return NextResponse.json({ ok: false }, { status: 400 });
   let messages: DmMessage[] = [];
   try { messages = JSON.parse(fs.readFileSync(dmFile(employee), "utf-8")); } catch { return NextResponse.json({ ok: false }, { status: 404 }); }
   const idx = messages.findIndex(m => m.id === msgId);
@@ -58,7 +64,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ e
   const demo = demoGuard();
   if (demo) return demo;
   const { employee } = await params;
-  const { msgId }: { msgId: string } = await req.json();
+  if (!isSafeSegment(employee)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { msgId } = body as { msgId?: unknown };
+  if (typeof msgId !== "string" || !msgId) return NextResponse.json({ ok: false }, { status: 400 });
   let messages: DmMessage[] = [];
   try { messages = JSON.parse(fs.readFileSync(dmFile(employee), "utf-8")); } catch { return NextResponse.json({ ok: false }, { status: 404 }); }
   fs.writeFileSync(dmFile(employee), JSON.stringify(messages.filter(m => m.id !== msgId), null, 2), "utf-8");
@@ -69,7 +79,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ emp
   const demo = demoGuard();
   if (demo) return demo;
   const { employee } = await params;
-  const { content, attachments = [] }: { content: string; attachments: Attachment[] } = await req.json();
+  if (!isSafeSegment(employee)) return badRequest(INVALID_ID);
+  const body = await readJsonObject(req);
+  if (!body) return badRequest(INVALID_JSON);
+  const { content, attachments = [] } = body as { content?: string; attachments?: Attachment[] };
+  if ((content !== undefined && typeof content !== "string") || !Array.isArray(attachments)) {
+    return badRequest("content must be a string and attachments an array");
+  }
   if (!content?.trim() && attachments.length === 0) return NextResponse.json({ ok: false }, { status: 400 });
 
   let messages: DmMessage[] = [];

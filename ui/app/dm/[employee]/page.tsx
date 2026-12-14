@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
   File as FileGeneric, FileImage, FileSpreadsheet, FileText, Loader2, MoreHorizontal, Paperclip, Pencil, Search, Trash2, X,
 } from "lucide-react";
 import { MsgContent } from "@/components/msg-content";
 import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
+import { apiError } from "@/components/api-error";
+import { useEscape } from "@/components/use-escape";
 
 type Attachment = { url: string; name: string; type: string; size: number };
 type PendingFile = { id: string; file: File; preview: string | null };
@@ -138,9 +141,10 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
 function ConfirmModal({ message, onConfirm, onCancel }: {
   message: string; onConfirm: () => void; onCancel: () => void;
 }) {
+  useEscape(onCancel);
   const { tr } = useLang();
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
       <div className="bg-panel border border-line rounded-[14px] p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
         <p className="text-fg text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
@@ -155,6 +159,7 @@ function ConfirmModal({ message, onConfirm, onCancel }: {
 function EditModal({ msg, employee, onClose, onSaved }: {
   msg: DmMessage; employee: string; onClose: () => void; onSaved: () => void;
 }) {
+  useEscape(onClose);
   const { tr } = useLang();
   const [text, setText] = useState(msg.content);
   const [saving, setSaving] = useState(false);
@@ -170,13 +175,13 @@ function EditModal({ msg, employee, onClose, onSaved }: {
     });
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
-    if (!data.ok) { setError(data.error || tr("保存できませんでした", "Couldn't save")); return; }
+    if (!data.ok) { setError(apiError(data, tr, tr("保存できませんでした", "Couldn't save"))); return; }
     onSaved();
     onClose();
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("メッセージを編集", "Edit message")}>
       <div className="bg-panel border border-line rounded-[14px] p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
         <h3 className="label-mono text-[11px] text-neon mb-3">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
@@ -213,6 +218,8 @@ export default function DmPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [editMsg, setEditMsg] = useState<DmMessage | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [missingKey, setMissingKey] = useState<string | null>(null);
+  const agentMissing = missingKey === employee;
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -220,9 +227,12 @@ export default function DmPage() {
 
   useEffect(() => {
     fetch("/api/roster").then(r => r.json()).then((allAgents: Agent[]) => {
+      if (!Array.isArray(allAgents)) return;
       setAgents(allAgents);
-      setAgentInfo(allAgents.find(a => a.key === employee) ?? null);
-    });
+      const found = allAgents.find(a => a.key === employee) ?? null;
+      setAgentInfo(found);
+      setMissingKey(found === null ? employee : null);
+    }).catch(() => { /* keep the page usable; the header falls back to the URL name */ });
     // このDMを既読にする
     try {
       const stored = JSON.parse(localStorage.getItem("vc_lastRead") || "{}");
@@ -300,7 +310,7 @@ export default function DmPage() {
           attachments.push({ url: data.url, name: data.name, type: data.type, size: data.size });
           if (pf.preview) URL.revokeObjectURL(pf.preview);
         } else {
-          setUploadError(data.error || tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`));
+          setUploadError(apiError(data, tr, tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`)));
           setUploading(false);
           return;
         }
@@ -321,7 +331,7 @@ export default function DmPage() {
       });
       const data = await res.json().catch(() => ({ ok: false }));
       if (!data.ok && !res.ok) {
-        setUploadError(data.error || tr("メッセージの送信に失敗しました", "Failed to send message"));
+        setUploadError(apiError(data, tr, tr("メッセージの送信に失敗しました", "Failed to send message")));
         setSending(false);
         return;
       }
@@ -362,25 +372,40 @@ export default function DmPage() {
 
   const busy = sending || uploading;
 
+  if (agentMissing) {
+    return (
+      <div className="h-full overflow-auto" data-testid="dm-not-found">
+        <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
+          <p className="label-mono text-xs text-neon mb-3">{tr("// 404 · ダイレクトメッセージ", "// 404 · DIRECT MESSAGE")}</p>
+          <h1 className="page-title text-[36px] md:text-[52px] text-fg break-words">{tr("社員が見つかりません", "Employee not found")}</h1>
+          <p className="text-soft mt-5">{tr(`「${employee}」という社員はいません。`, `There is no employee called "${employee}".`)}</p>
+          <Link href="/roster" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
+            {tr("社員名簿を見る", "View the roster")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-5 border-b border-line flex items-center gap-4">
+      <div className="flex-shrink-0 px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4">
         <Avatar name={pick(agentInfo, "full_name") || employee} size="lg" />
         <div className="min-w-0">
           <h1 className="text-fg font-bold text-[28px] md:text-[32px] tracking-tight leading-none truncate">{pick(agentInfo, "full_name") || employee}</h1>
           {agentInfo?.department && <p className="label-mono text-[11px] text-dim mt-2">{dept(agentInfo.department)}</p>}
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <span className="flex items-center gap-1.5 label-mono text-[11px] text-neon">
-            <span className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse" />
+          <span className="hidden sm:flex items-center gap-1.5 label-mono text-[11px] text-neon">
+            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse" />
             {tr("オンライン", "Online")}
           </span>
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
             className={`w-8 h-8 flex items-center justify-center rounded-[10px] border transition-colors ${
               searchOpen ? "border-neon text-neon bg-hover" : "border-transparent text-dim hover:text-neon hover:bg-hover"
             }`}
-            title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")}>
+            title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")} aria-expanded={searchOpen}>
             <Search className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
@@ -391,7 +416,8 @@ export default function DmPage() {
         <div className="flex-shrink-0 px-6 py-3 border-b border-line">
           <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-2">
             <Search className="w-4 h-4 text-dim" aria-hidden="true" />
-            <input ref={searchInputRef} type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+            <input ref={searchInputRef} type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              aria-label={tr("メッセージを検索", "Search messages")}
               placeholder={tr("メッセージを検索…", "Search messages…")}
               className="flex-1 bg-transparent text-sm text-fg placeholder:text-dim focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
@@ -407,7 +433,7 @@ export default function DmPage() {
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-0.5">
+      <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 space-y-0.5">
         {initialLoading ? (
           <div className="space-y-5 pt-4">
             {[...Array(4)].map((_, i) => (
@@ -455,7 +481,7 @@ export default function DmPage() {
       </div>
 
       {/* Input */}
-      <div className="flex-shrink-0 px-6 py-4 border-t border-line">
+      <div className="flex-shrink-0 px-3 md:px-6 py-3 md:py-4 border-t border-line">
         {pendingFiles.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-2 px-1">
             {pendingFiles.map(pf => (
@@ -485,6 +511,7 @@ export default function DmPage() {
           </button>
           <textarea
             value={input} onChange={e => setInput(e.target.value)}
+            aria-label={tr("メッセージ", "Message")} data-testid="message-input"
             onKeyDown={e => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); if (!busy) send(); } }}
             placeholder={tr(`${pick(agentInfo, "full_name") || employee} にメッセージ… (Shift+Enterで送信)`, `Message ${pick(agentInfo, "full_name") || employee}… (Shift+Enter to send)`)}
             rows={1} disabled={busy}
@@ -492,7 +519,7 @@ export default function DmPage() {
             style={{ minHeight: "24px" }}
             onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
           />
-          <button onClick={send} disabled={busy || (!input.trim() && pendingFiles.length === 0)}
+          <button onClick={send} disabled={busy || (!input.trim() && pendingFiles.length === 0)} data-testid="send-button"
             className="flex-shrink-0 bg-neon hover:bg-neon-hover disabled:opacity-30 text-ink px-4 py-1.5 rounded-[10px] text-sm font-semibold transition-colors">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : tr("送信", "Send")}
           </button>

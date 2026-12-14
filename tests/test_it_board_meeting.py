@@ -1,0 +1,167 @@
+"""Integration tests: board-meeting orchestration in agents/company.py with the LLM mocked.
+
+Covers real concurrency of the CTO/CMO/CFO step (recorded overlap, not just wall time),
+the error path (one exec raises), the timeout gap, empty/malformed model output,
+the SDK adapter call_agent, the execution phase and the interactive CLI loop.
+"""
+import sys
+import time
+from pathlib import Path
+
+import anyio
+import pytest
+from claude_agent_sdk import AssistantMessage, ResultMessage
+from claude_agent_sdk.types import TextBlock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import agents.company as board  # noqa: E402
+
+
+class Recorder:
+    """Fake call_agent that records start/end times per call so overlap can be asserted."""
+
+    def __init__(self, delay=0.15, fail=None, reply=None):
+        self.delay, self.fail, self.reply = delay, fail or {}, reply
+        self.spans, self.calls, self.active, self.max_active = [], [], 0, 0
+
+    async def __call__(self, agent_key, prompt):
+        self.calls.append((agent_key, prompt))
+        start = time.perf_counter()
+        self.active += 1
+        self.max_active = max(self.max_active, self.active)
+        try:
+            await anyio.sleep(self.delay if agent_key in ("cto", "cmo", "cfo", "secretary", "engineer",
+                                                          "researcher", "qa") else 0)
+            if agent_key in self.fail:
+                raise self.fail[agent_key]
+            return self.reply(agent_key) if self.reply else f"<{agent_key}>"
+        finally:
+            self.active -= 1
+            self.spans.append((agent_key, start, time.perf_counter()))
+
+
+def overlap(spans, keys):
+    s = [(a, b) for k, a, b in spans if k in keys]
+    return max(a for a, _ in s) < min(b for _, b in s)  # every call started before any finished
+
+
+def test_exec_opinions_overlap_in_time(monkeypatch):
+    """IT-PY-036: CTO/CMO/CFO calls overlap (all start before any ends; 3 active at once); COO/PM steps stay sequential."""
+    rec = Recorder()
+    monkeypatch.setattr(board, "call_agent", rec)
+    start = time.perf_counter()
+    anyio.run(board.board_meeting, "Q1の方針")
+    elapsed = time.perf_counter() - start
+    assert overlap(rec.spans, {"cto", "cmo", "cfo"}) and rec.max_active == 3
+    assert elapsed < 3 * rec.delay  # sum of the three sleeps would be 0.45s
+    order = [k for k, _ in rec.calls]
+    assert order[0] == "coo" and order[-2:] == ["coo", "pm"]
+    coo_end = next(b for k, a, b in rec.spans if k == "coo")
+    assert all(a >= coo_end for k, a, b in rec.spans if k in ("cto", "cmo", "cfo"))
+
+
+def test_one_exec_failure_aborts_meeting_and_cancels_siblings(monkeypatch):
+    """IT-PY-037: if one exec raises, the task group cancels the others and the meeting raises (no partial plan, no PM step)."""
+    rec = Recorder(fail={"cmo": RuntimeError("CMO model overloaded")})
+    rec.delay = 0.05
+
+    async def slow_fail(agent_key, prompt):
+        if agent_key == "cmo":
+            rec.calls.append((agent_key, prompt))
+            raise RuntimeError("CMO model overloaded")
+        return await rec(agent_key, prompt)
+    monkeypatch.setattr(board, "call_agent", slow_fail)
+    with pytest.raises(BaseException) as ei:
+        anyio.run(board.board_meeting, "x")
+    excs = getattr(ei.value, "exceptions", [ei.value])
+    assert any("CMO model overloaded" in str(e) for e in excs)
+    assert "pm" not in [k for k, _ in rec.calls]
+
+
+def test_no_timeout_on_slow_agent_is_a_documented_gap(monkeypatch):
+    """IT-PY-038: board_meeting has no per-agent timeout (gap); an outer anyio.fail_after is the only guard and it cancels cleanly."""
+    async def hang(agent_key, prompt):
+        await anyio.sleep(10 if agent_key == "cfo" else 0)
+        return "ok"
+    monkeypatch.setattr(board, "call_agent", hang)
+
+    async def guarded():
+        with anyio.fail_after(0.2):
+            await board.board_meeting("x")
+    start = time.perf_counter()
+    with pytest.raises(TimeoutError):
+        anyio.run(guarded)
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize("reply", ["", "   ", "}{ not json ]["])
+def test_empty_or_malformed_output_is_passed_through(monkeypatch, reply):
+    """IT-PY-039: empty/garbage model text does not crash the flow; every log key exists and later prompts still include the instruction."""
+    rec = Recorder(delay=0, reply=lambda k: reply)
+    monkeypatch.setattr(board, "call_agent", rec)
+    log = anyio.run(board.board_meeting, "経費を削減")
+    assert set(log) == {"coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs"}
+    assert all(v == reply for v in log.values())
+    assert "経費を削減" in rec.calls[-1][1]
+
+
+def test_execute_tasks_parallel_roles_then_test_spec(monkeypatch):
+    """IT-PY-040: execution phase runs secretary/engineer/researcher/qa concurrently, then QA writes the test spec."""
+    rec = Recorder(delay=0.1)
+    monkeypatch.setattr(board, "call_agent", rec)
+    out = anyio.run(board.execute_tasks, "WBS本文", "方針本文")
+    assert overlap(rec.spans[:4], {"secretary", "engineer", "researcher", "qa"})
+    assert rec.calls[-1][0] == "qa" and "テスト仕様書" in rec.calls[-1][1]
+    assert set(out) == {"secretary", "engineer", "researcher", "qa", "test_spec"}
+
+
+async def _gen(*msgs):
+    for m in msgs:
+        yield m
+
+
+def test_call_agent_returns_result_message_text(monkeypatch):
+    """IT-PY-041: call_agent returns ResultMessage.result, ignores other messages, passes persona + no tools."""
+    seen = {}
+
+    def fake_query(prompt, options):
+        seen["options"] = options
+        return _gen(AssistantMessage(content=[TextBlock("draft")], model="m"),
+                    ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False,
+                                  num_turns=1, session_id="s", result="final answer"),
+                    ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False,
+                                  num_turns=1, session_id="s", result="never read"))
+    monkeypatch.setattr(board, "query", fake_query)
+    assert anyio.run(board.call_agent, "cto", "q") == "final answer"
+    assert seen["options"].allowed_tools == [] and seen["options"].max_turns == 3
+    assert seen["options"].system_prompt == board.AGENTS["cto"]["personality"]
+
+
+def test_call_agent_without_result_message_returns_empty(monkeypatch):
+    """IT-PY-042: a stream with no ResultMessage (e.g. aborted) yields '' rather than raising."""
+    monkeypatch.setattr(board, "query", lambda prompt, options: _gen(AssistantMessage(content=[], model="m")))
+    assert anyio.run(board.call_agent, "coo", "q") == ""
+
+
+def test_save_meeting_log_with_execution_phase(tmp_path, monkeypatch):
+    """IT-PY-043: meeting log includes the execution section and test spec when an execution log is given."""
+    monkeypatch.chdir(tmp_path)
+    board.save_meeting_log("指示", {"wbs": "W"}, {"engineer": "E", "test_spec": "T"})
+    body = next((tmp_path / "memory" / "meetings").glob("*.md")).read_text(encoding="utf-8")
+    assert "# 実行フェーズ" in body and "テスト仕様書骨子\nT" in body and "## 最終実行方針\n\n" in body
+
+
+def test_cli_loop_meeting_execution_and_exit(tmp_path, monkeypatch):
+    """IT-PY-044: CLI loop skips blank input, runs meeting → (y) execution → saves log, (n) skips execution, exits on 'exit'."""
+    monkeypatch.chdir(tmp_path)
+    rec = Recorder(delay=0)
+    monkeypatch.setattr(board, "call_agent", rec)
+    saved = []
+    monkeypatch.setattr(board, "save_meeting_log", lambda ins, log, ex=None: saved.append((ins, ex is not None)))
+    answers = iter(["", "新サービスを始めたい", "y", "コスト削減", "n", "exit"])
+    monkeypatch.setattr("builtins.input", lambda *a: next(answers))
+    board.run_company()
+    assert saved == [("新サービスを始めたい", True), ("コスト削減", False)]
+    keys = [k for k, _ in rec.calls]
+    assert keys.count("coo") == 4 and keys.count("secretary") == 1

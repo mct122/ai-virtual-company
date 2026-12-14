@@ -298,9 +298,10 @@ def call_agent(client, agent_key: str, user_prompt: str,
 def select_participants(topic: str) -> list:
     participants = list(CORE_PARTICIPANTS)
     topic_lower = topic.lower()
-    if any(k in topic_lower for k in LEGAL_KEYWORDS):
+    # キーワード側も lower() する（"NDA" が topic.lower() と一致しないバグの修正）
+    if any(k.lower() in topic_lower for k in LEGAL_KEYWORDS):
         participants.append("Logan")
-    if any(k in topic_lower for k in BUDGET_KEYWORDS):
+    if any(k.lower() in topic_lower for k in BUDGET_KEYWORDS):
         participants.append("Parker")
     return participants
 
@@ -976,11 +977,15 @@ def _run_project_kickoff(client, channel_id: str, overview: str):
 
     pm_key      = resolve_key(project_pm) or "Morgan"
     member_keys = []
+    resolved_info = []
     for m in members_info:
         k = resolve_key(m.get("agent", ""))
         if k:
             member_keys.append(k)
             m["agent"] = k  # 正規化
+            resolved_info.append(m)
+    # 名簿に存在しない社員名は除外する（残すと AGENTS[k] で KeyError → dispatch 全体が停止する）
+    members_info = resolved_info
 
     all_members = list(dict.fromkeys([pm_key] + member_keys))  # 重複除去・順序保持
 
@@ -1885,6 +1890,9 @@ def _auto_delegate_if_out_of_scope(client, from_agent: str, reply_text: str,
         new_agent = decision.get("agent", "").strip()
         if not new_agent or new_agent not in AGENTS:
             return False
+        if new_agent == from_agent:
+            # 自分自身への委譲は連鎖タスクの無限ループになるため行わない
+            return False
     except Exception:
         return False
 
@@ -2291,7 +2299,10 @@ def cmd_scan(_args):
             None
         )
         if existing_proj is None:
-            pid = f"P{len(state['projects'])+1:03d}"
+            # len() ベースだと削除後に既存IDと重複するため、既存IDの最大値+1を使う
+            nums = [int(p["id"][1:]) for p in state["projects"]
+                    if str(p.get("id", "")).startswith("P") and str(p.get("id", ""))[1:].isdigit()]
+            pid = f"P{(max(nums) + 1) if nums else 1:03d}"
             existing_proj = {
                 "id":          pid,
                 "name":        proj_name,
@@ -2322,9 +2333,13 @@ def cmd_scan(_args):
 
             # @タグ と #タグ を本文から除去
             desc = OWNER_RE.sub("", PRI_RE.sub("", line)).strip(" -")
+            # 保存済み description はタグ除去後なので desc でも重複判定する（再scanでの重複取り込み防止）
+            if desc in existing_descs:
+                continue
 
+            # tasks には今回追加分も append 済みなので len() だけで次の番号になる（+added は二重加算）
             task_count = len(existing_proj.get("tasks", []))
-            tid = sm.generate_task_id(existing_proj["id"], task_count + added)
+            tid = sm.generate_task_id(existing_proj["id"], task_count)
 
             existing_proj.setdefault("tasks", []).append({
                 "id":          tid,
@@ -2334,6 +2349,7 @@ def cmd_scan(_args):
                 "priority":    priority,
             })
             existing_descs.add(line)
+            existing_descs.add(desc)
             added += 1
 
         if added:

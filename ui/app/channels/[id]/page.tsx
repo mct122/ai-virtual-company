@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowDown, AtSign, Ellipsis, File, FileImage, FileSpreadsheet, FileText, Folder, Globe, Hash,
   LoaderCircle, Paperclip, Pencil, Pin, PinOff, Search, Settings, Siren, SmilePlus, Star, Trash2, Users, X,
@@ -8,6 +9,8 @@ import {
 import { MsgContent } from "@/components/msg-content";
 import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
+import { apiError } from "@/components/api-error";
+import { useEscape } from "@/components/use-escape";
 
 type Attachment = { url: string; name: string; type: string; size: number };
 type PendingFile = { id: string; file: File; preview: string | null };
@@ -251,7 +254,7 @@ function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit, onDel
 
 function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
   agents: Agent[];
-  onSubmit: (content: string, mentions: string[], attachments: Attachment[]) => Promise<void>;
+  onSubmit: (content: string, mentions: string[], attachments: Attachment[]) => Promise<boolean | void>;
   disabled: boolean;
   channelMembers?: string[];
 }) {
@@ -342,7 +345,7 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
         attachments.push({ url: data.url, name: data.name, type: data.type, size: data.size });
         if (pf.preview) URL.revokeObjectURL(pf.preview);
       } else {
-        setUploadError(data.error || tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`));
+        setUploadError(apiError(data, tr, tr(`${pf.file.name} のアップロードに失敗しました`, `Failed to upload ${pf.file.name}`)));
         setUploading(false);
         return;
       }
@@ -350,7 +353,9 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
     setPendingFiles([]);
     setUploading(false);
     const mentions = [...value.matchAll(MENTION_RE)].map(m => m[1]);
-    await onSubmit(value.trim(), mentions, attachments);
+    const accepted = await onSubmit(value.trim(), mentions, attachments);
+    // Keep the draft when the server refused the message (e.g. the read-only demo).
+    if (accepted === false) return;
     setValue("");
     if (textareaRef.current) { textareaRef.current.style.height = "auto"; }
   }
@@ -408,17 +413,18 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 
       <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")}>
+          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")} aria-label={tr("ファイルを添付", "Attach files")}>
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>
         <textarea
           ref={textareaRef} value={value} onChange={handleChange} onKeyDown={handleKeyDown}
+          aria-label={tr("メッセージ", "Message")} data-testid="message-input"
           placeholder={tr("メッセージを入力… (@でメンション、Shift+Enterで送信)", "Type a message… (@ to mention, Shift+Enter to send)")} rows={1} disabled={busy}
           className="flex-1 self-center bg-transparent text-fg text-sm placeholder:text-dim resize-none focus:outline-none leading-6 max-h-40 overflow-auto"
           style={{ minHeight: "24px" }}
           onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
         />
-        <button onClick={handleSubmit} disabled={busy || (!value.trim() && pendingFiles.length === 0)}
+        <button onClick={handleSubmit} disabled={busy || (!value.trim() && pendingFiles.length === 0)} data-testid="send-button"
           className="flex-shrink-0 h-8 min-w-[64px] flex items-center justify-center bg-neon hover:bg-neon-hover disabled:opacity-40 disabled:hover:bg-neon text-ink px-4 rounded-[10px] text-sm transition-colors font-semibold">
           {uploading ? <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" /> : tr("送信", "Send")}
         </button>
@@ -436,9 +442,10 @@ function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 function ConfirmModal({ message, onConfirm, onCancel }: {
   message: string; onConfirm: () => void; onCancel: () => void;
 }) {
+  useEscape(onCancel);
   const { tr } = useLang();
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onCancel}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
       <div className="bg-panel border border-line rounded-[14px] p-5 w-72 shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
         <p className="text-fg text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
@@ -454,6 +461,7 @@ function ConfirmModal({ message, onConfirm, onCancel }: {
 function EditModal({ msg, channelId, onClose, onSaved }: {
   msg: Message; channelId: string; onClose: () => void; onSaved: () => void;
 }) {
+  useEscape(onClose);
   const { tr } = useLang();
   const [text, setText] = useState(msg.content);
   const [saving, setSaving] = useState(false);
@@ -469,15 +477,15 @@ function EditModal({ msg, channelId, onClose, onSaved }: {
     });
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
-    if (!data.ok) { setError(data.error || tr("保存できませんでした", "Could not save")); return; }
+    if (!data.ok) { setError(apiError(data, tr, tr("保存できませんでした", "Could not save"))); return; }
     onSaved();
     onClose();
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="edit-msg-title">
       <div className="bg-panel border border-line rounded-[14px] p-5 w-[500px] max-w-[90vw] shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
-        <h3 className="text-fg font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
+        <h3 id="edit-msg-title" className="text-fg font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-ink border border-line rounded-[10px] px-3 py-2 text-sm text-fg placeholder:text-dim resize-none focus:outline-none focus:border-neon"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
@@ -499,6 +507,7 @@ function EditModal({ msg, channelId, onClose, onSaved }: {
 function ChannelSettingsModal({ channel, onClose, onSaved }: {
   channel: Channel; onClose: () => void; onSaved: (updated: Channel) => void;
 }) {
+  useEscape(onClose);
   const { tr } = useLang();
   const [name, setName] = useState(channel.name);
   const [desc, setDesc] = useState(channel.description);
@@ -518,13 +527,13 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
     const data = await res.json().catch(() => ({ ok: false }));
     setSaving(false);
     if (data.ok) { onSaved(data.channel); onClose(); }
-    else setError(data.error || tr("保存できませんでした", "Could not save"));
+    else setError(apiError(data, tr, tr("保存できませんでした", "Could not save")));
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="ch-settings-title">
       <div className="bg-panel border border-line rounded-[14px] p-5 w-[480px] max-w-[90vw] shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
-        <h3 className="text-fg font-semibold mb-4 text-sm">{tr("チャンネル設定", "Channel settings")}</h3>
+        <h3 id="ch-settings-title" className="text-fg font-semibold mb-4 text-sm">{tr("チャンネル設定", "Channel settings")}</h3>
         <div className="space-y-3">
           <div>
             <label className="label-mono text-dim text-[11px] mb-1.5 block">{tr("チャンネル名", "Channel name")}</label>
@@ -557,10 +566,11 @@ function ChannelSettingsModal({ channel, onClose, onSaved }: {
 function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
   pinnedIds: string[]; messages: Message[]; onClose: () => void; onUnpin: (id: string) => void;
 }) {
+  useEscape(onClose);
   const { tr, pick, locale } = useLang();
   const pinned = pinnedIds.map(id => messages.find(m => m.id === id)).filter(Boolean) as Message[];
   return (
-    <div className="absolute top-0 right-0 h-full w-80 bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
+    <div role="complementary" aria-label={tr("ピン留めメッセージ", "Pinned messages")} className="absolute top-16 bottom-0 right-0 w-80 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("📌 ピン留めメッセージ", "📌 Pinned messages")}</h3>
         <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors">
@@ -595,35 +605,41 @@ function MembersPanel({ channelId, agents, projectMembers, onClose, onUpdate }: 
   channelId: string; agents: Agent[]; projectMembers: string[];
   onClose: () => void; onUpdate: (m: string[]) => void;
 }) {
+  useEscape(onClose);
   const { tr, dept, pick } = useLang();
   const [members, setMembers] = useState<string[]>(projectMembers);
   const [saving, setSaving] = useState(false);
 
   async function add(key: string) {
     if (members.includes(key)) return;
+    const prev = members;
     const next = [...members, key];
     setMembers(next);
-    await fetch(`/api/projects/${channelId}/members`, {
+    const res = await fetch(`/api/projects/${channelId}/members`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key }),
-    });
+    }).catch(() => null);
+    // Roll back the optimistic update when the server refused it (e.g. the read-only demo).
+    if (!res?.ok) { setMembers(prev); return; }
     onUpdate(next);
   }
 
   async function remove(key: string) {
+    const prev = members;
     const next = members.filter(m => m !== key);
     setMembers(next);
-    await fetch(`/api/projects/${channelId}/members`, {
+    const res = await fetch(`/api/projects/${channelId}/members`, {
       method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key }),
-    });
+    }).catch(() => null);
+    if (!res?.ok) { setMembers(prev); return; }
     onUpdate(next);
   }
 
   const available = agents.filter(a => !members.includes(a.key));
 
   return (
-    <div className="absolute top-0 right-0 h-full w-72 bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
+    <div role="complementary" aria-label={tr("プロジェクトメンバー", "Project members")} className="absolute top-16 bottom-0 right-0 w-72 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("👥 プロジェクトメンバー", "👥 Project members")}</h3>
         <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-lg text-dim hover:text-neon transition-colors">
@@ -689,15 +705,24 @@ export default function ChannelPage() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [missingId, setMissingId] = useState<string | null>(null);
+  const channelMissing = missingId === id;
+  const [loadFailed, setLoadFailed] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const lastCountRef = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch(`/api/channels/${id}`).then(r => r.json()).then(setChannel);
-    fetch("/api/roster").then(r => r.json()).then(setAgents);
-    fetch(`/api/channels/${id}/pins`).then(r => r.json()).then(setPinnedIds);
+    fetch(`/api/channels/${id}`)
+      .then(r => {
+        if (r.status === 404) { setMissingId(id); return null; }
+        return r.ok ? r.json() : null;
+      })
+      .then(ch => setChannel(ch && typeof ch === "object" ? ch : null))
+      .catch(() => setChannel(null));
+    fetch("/api/roster").then(r => r.json()).then(a => { if (Array.isArray(a)) setAgents(a); }).catch(() => {});
+    fetch(`/api/channels/${id}/pins`).then(r => r.json()).then(p => { if (Array.isArray(p)) setPinnedIds(p); }).catch(() => {});
     try {
       const stored = JSON.parse(localStorage.getItem("vc_lastRead") || "{}");
       stored[id] = new Date().toISOString();
@@ -711,9 +736,15 @@ export default function ChannelPage() {
   }, [id]);
 
   const loadMessages = useCallback(async () => {
-    const data: Message[] = await fetch(`/api/channels/${id}/messages`).then(r => r.json());
-    setMessages(data);
+    const data: Message[] | null = await fetch(`/api/channels/${id}/messages`)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(d => (Array.isArray(d) ? d : null))
+      .catch(() => null);
     setInitialLoading(false);
+    // Keep what we already show; surface the failure instead of a blank / misleading empty state.
+    setLoadFailed(data === null);
+    if (data === null) return;
+    setMessages(data);
     const countChanged = data.length !== lastCountRef.current;
     lastCountRef.current = data.length;
     // ページを開いている間は常に既読更新（ポーリングのたびに更新することで未読バッジを正確に消す）
@@ -749,13 +780,14 @@ export default function ChannelPage() {
 
   async function send(content: string, mentions: string[], attachments: Attachment[]) {
     setSending(true);
-    await fetch(`/api/channels/${id}/messages`, {
+    const res = await fetch(`/api/channels/${id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, mentions, attachments }),
-    });
+    }).catch(() => null);
     setSending(false);
     loadMessages();
+    return !!res?.ok;
   }
 
   function handleDelete(msgId: string) {
@@ -763,14 +795,14 @@ export default function ChannelPage() {
   }
 
   async function confirmDelete(msgId: string) {
-    await fetch(`/api/channels/${id}/messages`, {
+    const res = await fetch(`/api/channels/${id}/messages`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ msgId }),
-    });
+    }).catch(() => null);
     setDeleteConfirmId(null);
     loadMessages();
-    setPinnedIds(prev => prev.filter(p => p !== msgId));
+    if (res?.ok) setPinnedIds(prev => prev.filter(p => p !== msgId));
   }
 
   function handleBookmark(msgId: string) {
@@ -786,20 +818,21 @@ export default function ChannelPage() {
   }
 
   async function handlePin(msgId: string, isPinned: boolean) {
+    // Only reflect the change once the server accepted it (the read-only demo refuses).
     if (isPinned) {
-      await fetch(`/api/channels/${id}/pins`, {
+      const res = await fetch(`/api/channels/${id}/pins`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ msgId }),
-      });
-      setPinnedIds(prev => prev.filter(p => p !== msgId));
+      }).catch(() => null);
+      if (res?.ok) setPinnedIds(prev => prev.filter(p => p !== msgId));
     } else {
-      await fetch(`/api/channels/${id}/pins`, {
+      const res = await fetch(`/api/channels/${id}/pins`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ msgId }),
-      });
-      setPinnedIds(prev => [msgId, ...prev.filter(p => p !== msgId)]);
+      }).catch(() => null);
+      if (res?.ok) setPinnedIds(prev => [msgId, ...prev.filter(p => p !== msgId)]);
     }
   }
 
@@ -815,10 +848,25 @@ export default function ChannelPage() {
       active ? "bg-neon/10 text-neon border-neon" : "text-dim border-transparent hover:text-neon hover:bg-raised"
     }`;
 
+  if (channelMissing) {
+    return (
+      <div className="h-full overflow-auto" data-testid="channel-not-found">
+        <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
+          <p className="label-mono text-xs text-neon mb-3">{tr("// 404 · チャンネル", "// 404 · CHANNEL")}</p>
+          <h1 className="page-title text-[36px] md:text-[52px] text-fg break-words">{tr("チャンネルが見つかりません", "Channel not found")}</h1>
+          <p className="text-soft mt-5">{tr(`「#${id}」というチャンネルはありません。`, `There is no channel called "#${id}".`)}</p>
+          <Link href="/channels/general" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
+            {tr("#general に戻る", "Back to #general")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full relative">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-3.5 border-b border-line flex items-center gap-3">
+      <div className="flex-shrink-0 h-16 px-4 md:px-6 border-b border-line flex items-center gap-3">
         <span className="w-9 h-9 shrink-0 rounded-[10px] border border-line bg-panel flex items-center justify-center text-neon">
           <ChannelIcon className="w-4 h-4" aria-hidden="true" />
         </span>
@@ -828,7 +876,7 @@ export default function ChannelPage() {
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           {channel?.projectMembers && (
-            <div className="flex -space-x-1 mr-1">
+            <div className="hidden sm:flex -space-x-1 mr-1">
               {channel.projectMembers.slice(0, 5).map(k => {
                 const a = agents.find(ag => ag.key === k);
                 return a ? (
@@ -839,12 +887,14 @@ export default function ChannelPage() {
               })}
             </div>
           )}
-          <span className="font-mono text-[11px] uppercase tracking-wide text-dim mr-2">{memberCount}</span>
+          <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wide text-dim mr-2">{memberCount}</span>
 
           {/* メンバーボタン（プロジェクトチャンネルのみ） */}
           {channel?.type === "project" && (
             <button onClick={() => { setMembersOpen(p => !p); if (pinsOpen) setPinsOpen(false); }}
-              title={tr("メンバー管理", "Manage members")} aria-label={tr("メンバー管理", "Manage members")}
+              title={tr("メンバー管理", "Manage members")}
+              aria-label={channel.projectMembers?.length ? tr(`メンバー管理 ${channel.projectMembers.length}`, `Manage members ${channel.projectMembers.length}`) : tr("メンバー管理", "Manage members")}
+              aria-expanded={membersOpen}
               className={iconBtn(membersOpen)}>
               <Users className="w-4 h-4" aria-hidden="true" />
               {channel.projectMembers && channel.projectMembers.length > 0 && (
@@ -857,7 +907,9 @@ export default function ChannelPage() {
 
           {/* ピン留めボタン */}
           <button onClick={() => { setPinsOpen(p => !p); if (membersOpen) setMembersOpen(false); }}
-            title={tr("ピン留めメッセージ", "Pinned messages")} aria-label={tr("ピン留めメッセージ", "Pinned messages")}
+            title={tr("ピン留めメッセージ", "Pinned messages")}
+            aria-label={pinnedIds.length ? tr(`ピン留めメッセージ ${pinnedIds.length}`, `Pinned messages ${pinnedIds.length}`) : tr("ピン留めメッセージ", "Pinned messages")}
+            aria-expanded={pinsOpen}
             className={iconBtn(pinsOpen)}>
             <Pin className="w-4 h-4" aria-hidden="true" />
             {pinnedIds.length > 0 && (
@@ -870,6 +922,7 @@ export default function ChannelPage() {
           {/* 検索ボタン */}
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
             title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")}
+            aria-expanded={searchOpen}
             className={iconBtn(searchOpen)}>
             <Search className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -890,7 +943,8 @@ export default function ChannelPage() {
         <div className="flex-shrink-0 px-6 py-2.5 border-b border-line">
           <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-1.5">
             <Search className="w-4 h-4 text-dim shrink-0" aria-hidden="true" />
-            <input ref={searchInputRef} type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+            <input ref={searchInputRef} type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              aria-label={tr("メッセージを検索", "Search messages")}
               placeholder={tr("メッセージを検索…", "Search messages…")}
               className="flex-1 bg-transparent text-sm text-fg placeholder:text-dim focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
@@ -906,6 +960,12 @@ export default function ChannelPage() {
             )}
           </div>
         </div>
+      )}
+
+      {loadFailed && (
+        <p role="alert" data-testid="load-error" className="flex-shrink-0 mx-4 mt-3 text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+          {tr("メッセージを読み込めませんでした。自動で再試行します…", "Couldn't load messages. Retrying automatically…")}
+        </p>
       )}
 
       {/* Messages */}
@@ -976,7 +1036,7 @@ export default function ChannelPage() {
       )}
 
       {/* Input */}
-      <div className="flex-shrink-0 px-6 py-4 border-t border-line">
+      <div className="flex-shrink-0 px-3 md:px-6 py-3 md:py-4 border-t border-line">
         <ChatInput
           agents={agents}
           onSubmit={send}

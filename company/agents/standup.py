@@ -341,38 +341,39 @@ def run_standup():
         def flush(self):
             _orig_stdout.flush()
     sys.stdout = Tee()
+    # 例外時も stdout を必ず戻す（戻さないと以降の出力が Tee に乗っ取られたままになる）
+    try:
+        # ヘッダー
+        print("\n" + "="*60)
+        print("  🌅 AI Virtual Company — 朝の定例会議")
+        print(f"  {now.strftime('%Y-%m-%d %H:%M')} ({['月','火','水','木','金','土','日'][now.weekday()]}曜日)")
+        print("="*60)
 
-    # ヘッダー
-    print("\n" + "="*60)
-    print("  🌅 AI Virtual Company — 朝の定例会議")
-    print(f"  {now.strftime('%Y-%m-%d %H:%M')} ({['月','火','水','木','金','土','日'][now.weekday()]}曜日)")
-    print("="*60)
+        # アラートがあれば先に鳴らす
+        if alerts:
+            play_alert()
+            print("\n" + "🚨"*20)
+            print("  ⚠️  アラートがあります")
+            print("🚨"*20)
+            for a in alerts:
+                print(f"  {a}")
+            print()
 
-    # アラートがあれば先に鳴らす
-    if alerts:
-        play_alert()
-        print("\n" + "🚨"*20)
-        print("  ⚠️  アラートがあります")
-        print("🚨"*20)
-        for a in alerts:
-            print(f"  {a}")
-        print()
+        if active_tasks:
+            print(f"\n📋 本日のアクティブタスク: {len(active_tasks)}件")
+            print("─"*60)
+            run_task_review(client, active_tasks, alerts)
+        else:
+            print("\n✅ 本日のタスクはありません。")
+            print("─"*60)
+            run_casual_chat(client)
 
-    if active_tasks:
-        print(f"\n📋 本日のアクティブタスク: {len(active_tasks)}件")
-        print("─"*60)
-        run_task_review(client, active_tasks, alerts)
-    else:
-        print("\n✅ 本日のタスクはありません。")
-        print("─"*60)
-        run_casual_chat(client)
-
-    print("\n" + "="*60)
-    print("  定例会議終了")
-    print("="*60 + "\n")
-
-    # stdout を戻してログ保存
-    sys.stdout = _orig_stdout
+        print("\n" + "="*60)
+        print("  定例会議終了")
+        print("="*60 + "\n")
+    finally:
+        # stdout を戻してログ保存
+        sys.stdout = _orig_stdout
     save_daily_report(now, log_buf.getvalue(), alerts)
 
 # ────────────────────────────
