@@ -11,7 +11,7 @@ export function LanguageToggle() {
   const { lang, setLang } = useLang();
   return (
     <div role="radiogroup" aria-label="Language" data-testid="language-toggle"
-      className="inline-flex rounded-lg border border-[#2d2f33] bg-[#0d1117] p-0.5 text-xs">
+      className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs">
       {OPTIONS.map(o => {
         const active = lang === o.value;
         return (
@@ -19,7 +19,7 @@ export function LanguageToggle() {
             data-lang={o.value}
             onClick={() => setLang(o.value)}
             className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-              active ? "bg-indigo-600 text-white" : "text-[#8b949e] hover:text-white hover:bg-[#2d2f33]"
+              active ? "bg-neon text-ink" : "text-dim hover:text-white hover:bg-line"
             }`}>
             {o.label}
           </button>

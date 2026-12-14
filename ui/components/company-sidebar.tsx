@@ -29,8 +29,8 @@ function NotificationBell() {
       title={permission === "denied" ? tr("通知がブロックされています（ブラウザ設定から変更してください）", "Notifications are blocked (change this in your browser settings)") : tr("通知を有効にする", "Enable notifications")}
       className={`w-6 h-6 flex items-center justify-center rounded transition-colors text-sm ${
         permission === "denied"
-          ? "text-[#3d4048] cursor-not-allowed"
-          : "text-[#5d6270] hover:text-yellow-400 hover:bg-[#2d2f33]"
+          ? "text-line-strong cursor-not-allowed"
+          : "text-dim hover:text-yellow-400 hover:bg-line"
       }`}
     >
       🔔
@@ -85,32 +85,32 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="bg-panel border border-line rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
         <h2 className="text-white font-bold text-lg mb-5">{tr("チャンネルを作成", "Create channel")}</h2>
         <div className="space-y-4">
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("チャンネル名", "Channel name")}</label>
+            <label className="text-dim text-xs font-semibold uppercase mb-1 block">{tr("チャンネル名", "Channel name")}</label>
             <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
               placeholder={tr("例: marketing-2026", "e.g. marketing-2026")}
-              className={`w-full bg-[#0d1117] border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 ${error ? "border-red-500/70" : "border-[#2d2f33]"}`} />
+              className={`w-full bg-panel border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon ${error ? "border-red-500/70" : "border-line"}`} />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("説明（任意）", "Description (optional)")}</label>
+            <label className="text-dim text-xs font-semibold uppercase mb-1 block">{tr("説明（任意）", "Description (optional)")}</label>
             <input value={desc} onChange={e => setDesc(e.target.value)}
               placeholder={tr("このチャンネルの目的", "What is this channel for?")}
-              className="w-full bg-[#0d1117] border border-[#2d2f33] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500" />
+              className="w-full bg-panel border border-line text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon" />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-2 block">{tr("メンバー", "Members")}</label>
+            <label className="text-dim text-xs font-semibold uppercase mb-2 block">{tr("メンバー", "Members")}</label>
             <div className="space-y-1 max-h-40 overflow-auto">
               <button onClick={() => toggleMember("all")}
-                className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes("all") ? "bg-indigo-600 text-white" : "text-[#8b949e] hover:bg-[#2d2f33]"}`}>
+                className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes("all") ? "bg-neon text-ink" : "text-dim hover:bg-line"}`}>
                 <span>📢</span><span>{tr("全員（@all）", "Everyone (@all)")}</span>
               </button>
               {agents.map(a => (
                 <button key={a.key} onClick={() => toggleMember(a.key)}
-                  className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes(a.key) ? "bg-indigo-600 text-white" : "text-[#8b949e] hover:bg-[#2d2f33]"}`}>
+                  className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${members.includes(a.key) ? "bg-neon text-ink" : "text-dim hover:bg-line"}`}>
                   <span>{a.emoji}</span><span>{pick(a, "full_name")}</span>
                   <span className="text-xs opacity-60 ml-auto">{dept(a.department)}</span>
                 </button>
@@ -120,10 +120,10 @@ function CreateChannelModal({ agents, onClose, onCreated }: {
           {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm py-2 rounded-lg transition-colors font-medium">
+              className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink text-sm py-2 rounded-lg transition-colors font-medium">
               {loading ? tr("作成中...", "Creating...") : tr("作成", "Create")}
             </button>
-            <button onClick={onClose} className="px-4 text-[#8b949e] hover:text-white text-sm py-2 rounded-lg hover:bg-[#2d2f33] transition-colors">
+            <button onClick={onClose} className="px-4 text-dim hover:text-white text-sm py-2 rounded-lg hover:bg-line transition-colors">
               {tr("キャンセル", "Cancel")}
             </button>
           </div>
@@ -161,31 +161,31 @@ function CreateProjectModal({ onClose, onCreated }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="bg-panel border border-line rounded-2xl w-96 p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
         <h2 className="text-white font-bold text-lg mb-1">{tr("新しいプロジェクト", "New project")}</h2>
-        <p className="text-[#5d6270] text-xs mb-5">{tr("プロジェクトを作成すると、AIエージェントが自動でアサインされます。", "AI agents are assigned automatically when you create a project.")}</p>
+        <p className="text-dim text-xs mb-5">{tr("プロジェクトを作成すると、AIエージェントが自動でアサインされます。", "AI agents are assigned automatically when you create a project.")}</p>
         <div className="space-y-4">
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("プロジェクト名", "Project name")}</label>
+            <label className="text-dim text-xs font-semibold uppercase mb-1 block">{tr("プロジェクト名", "Project name")}</label>
             <input value={name} onChange={e => { setName(e.target.value); setError(""); }}
               onKeyDown={e => e.key === "Enter" && create()}
               placeholder={tr("例: ECサイトリニューアル", "e.g. E-commerce site redesign")}
-              className={`w-full bg-[#0d1117] border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 ${error ? "border-red-500/70" : "border-[#2d2f33]"}`} />
+              className={`w-full bg-panel border text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon ${error ? "border-red-500/70" : "border-line"}`} />
           </div>
           <div>
-            <label className="text-[#8b949e] text-xs font-semibold uppercase mb-1 block">{tr("概要（任意）", "Summary (optional)")}</label>
+            <label className="text-dim text-xs font-semibold uppercase mb-1 block">{tr("概要（任意）", "Summary (optional)")}</label>
             <textarea value={desc} onChange={e => setDesc(e.target.value)}
               placeholder={tr("プロジェクトの目的・背景を簡単に...", "Briefly describe the goal and background...")}
               rows={3}
-              className="w-full bg-[#0d1117] border border-[#2d2f33] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 resize-none" />
+              className="w-full bg-panel border border-line text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-neon resize-none" />
           </div>
           {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm py-2 rounded-lg transition-colors font-medium">
+              className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink text-sm py-2 rounded-lg transition-colors font-medium">
               {loading ? tr("作成中...", "Creating...") : tr("プロジェクトを作成", "Create project")}
             </button>
-            <button onClick={onClose} className="px-4 text-[#8b949e] hover:text-white text-sm py-2 rounded-lg hover:bg-[#2d2f33] transition-colors">
+            <button onClick={onClose} className="px-4 text-dim hover:text-white text-sm py-2 rounded-lg hover:bg-line transition-colors">
               {tr("キャンセル", "Cancel")}
             </button>
           </div>
@@ -424,21 +424,21 @@ export function CompanySidebar() {
     return (
       <div className="group relative mx-1">
         <Link href={href} className={`flex items-center gap-2 px-3 py-1 rounded-md text-sm transition-colors ${
-          active ? "bg-indigo-600 text-white"
-          : danger ? "text-red-400/80 hover:bg-[#2d2f33] hover:text-red-300"
-          : unread ? "text-white font-semibold hover:bg-[#2d2f33]"
-          : "text-[#9ea3b0] hover:bg-[#2d2f33] hover:text-white"
+          active ? "bg-neon text-ink"
+          : danger ? "text-red-400/80 hover:bg-line hover:text-red-300"
+          : unread ? "text-fg font-semibold hover:bg-line"
+          : "text-soft hover:bg-line hover:text-white"
         }`}>
           <span className="w-4 text-center text-xs">{icon}</span>
           <span className="truncate flex-1">{label}</span>
           {unread && (
-            <span className="w-2 h-2 rounded-full bg-indigo-400 flex-shrink-0 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-neon flex-shrink-0 animate-pulse" />
           )}
         </Link>
         {deletable && (
           <button
             onClick={(e) => deleteChannel(deletable, e)}
-            className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center w-5 h-5 rounded text-[#5d6270] hover:text-red-400 hover:bg-[#3d1f1f] text-xs transition-colors"
+            className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center w-5 h-5 rounded text-dim hover:text-red-400 hover:bg-[#3d1f1f] text-xs transition-colors"
             title={tr("削除", "Delete")}
           >🗑</button>
         )}
@@ -452,7 +452,7 @@ export function CompanySidebar() {
       <div className="flex items-center justify-between px-3 pt-4 pb-1 group/section">
         <button
           onClick={() => sectionKey && toggleSection(sectionKey)}
-          className={`flex items-center gap-1 text-[#5d6270] text-xs font-semibold uppercase tracking-wider ${sectionKey ? "hover:text-[#9ea3b0] transition-colors cursor-pointer" : "cursor-default"}`}
+          className={`flex items-center gap-1 text-dim text-xs font-semibold uppercase tracking-wider ${sectionKey ? "hover:text-soft transition-colors cursor-pointer" : "cursor-default"}`}
         >
           {sectionKey && (
             <span className="text-[10px] transition-transform duration-150" style={{ display: "inline-block", transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)" }}>▾</span>
@@ -466,14 +466,14 @@ export function CompanySidebar() {
 
   return (
     <>
-      <aside className="w-60 min-h-screen bg-[#0f1117] flex flex-col border-r border-[#1e2028] flex-shrink-0">
+      <aside className="w-60 min-h-screen bg-ink flex flex-col border-r border-line flex-shrink-0">
         {/* Header */}
-        <div className="px-4 py-4 border-b border-[#1e2028]">
+        <div className="px-4 py-4 border-b border-line">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-sm font-bold text-white">C</div>
+            <div className="w-7 h-7 rounded-lg bg-neon flex items-center justify-center text-sm font-bold text-ink">C</div>
             <div>
               <h1 className="text-white font-bold text-sm leading-none">Company Chat</h1>
-              <p className="text-[#5d6270] text-xs mt-0.5">AI Virtual Company</p>
+              <p className="text-dim text-xs mt-0.5">AI Virtual Company</p>
             </div>
           </div>
           <div className="mt-3">
@@ -486,7 +486,7 @@ export function CompanySidebar() {
           {/* System channels */}
           <SectionLabel label="Channels" sectionKey="channels" action={
             <button onClick={() => setShowCreate(true)}
-              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title={tr("チャンネルを作成", "Create channel")}>{"＋" /* i18n-ignore: icon */}</button>
+              className="text-dim hover:text-white text-base leading-none transition-colors" title={tr("チャンネルを作成", "Create channel")}>{"＋" /* i18n-ignore: icon */}</button>
           } />
           {!collapsed["channels"] && systemChannels.map(ch => (
             <NavLink key={ch.id} href={`/channels/${ch.id}`}
@@ -501,7 +501,7 @@ export function CompanySidebar() {
           {/* Project channels - 最新順 */}
           <SectionLabel label="Projects" sectionKey="projects" action={
             <button onClick={() => setShowCreateProject(true)}
-              className="text-[#5d6270] hover:text-white text-base leading-none transition-colors" title={tr("プロジェクトを作成", "Create project")}>{"＋" /* i18n-ignore: icon */}</button>
+              className="text-dim hover:text-white text-base leading-none transition-colors" title={tr("プロジェクトを作成", "Create project")}>{"＋" /* i18n-ignore: icon */}</button>
           } />
           {!collapsed["projects"] && projectChannels.map(ch => (
             <NavLink key={ch.id} href={`/channels/${ch.id}`}
@@ -529,11 +529,11 @@ export function CompanySidebar() {
         </nav>
 
         {/* CEO info */}
-        <div className="px-4 py-3 border-t border-[#1e2028] flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-indigo-900/60 flex items-center justify-center text-xs text-indigo-300 font-bold">C</div>
+        <div className="px-4 py-3 border-t border-line flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-neon/10 flex items-center justify-center text-xs text-neon font-bold">C</div>
           <div className="flex-1 min-w-0">
-            <p className="text-[#9ea3b0] text-xs font-medium">CEO</p>
-            <p className="text-[#5d6270] text-xs">CEO</p>
+            <p className="text-soft text-xs font-medium">CEO</p>
+            <p className="text-dim text-xs">CEO</p>
           </div>
           <NotificationBell />
         </div>
@@ -560,11 +560,11 @@ export function CompanySidebar() {
       {/* チャンネル削除確認モーダル */}
       {deleteConfirmId && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setDeleteConfirmId(null)}>
-          <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="bg-panel border border-line rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
             <p className="text-white text-sm mb-1">{tr(`「${deleteConfirmId}」を削除しますか？`, `Delete "${deleteConfirmId}"?`)}</p>
-            <p className="text-[#5d6270] text-xs mb-4">{tr("この操作は取り消せません。", "This cannot be undone.")}</p>
+            <p className="text-dim text-xs mb-4">{tr("この操作は取り消せません。", "This cannot be undone.")}</p>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setDeleteConfirmId(null)} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
+              <button onClick={() => setDeleteConfirmId(null)} className="px-3 py-1.5 text-sm text-soft hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
               <button onClick={() => confirmDeleteChannel(deleteConfirmId)} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">{tr("削除", "Delete")}</button>
             </div>
           </div>

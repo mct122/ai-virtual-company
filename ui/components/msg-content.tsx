@@ -21,7 +21,7 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
     } else if (m[4] !== undefined) {
       parts.push(
         <code key={`${baseKey}-c${i++}`}
-          className="bg-[#0d1117] text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-[#2d2f33]">
+          className="bg-panel text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-line">
           {m[4]}
         </code>
       );
@@ -31,8 +31,8 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
       parts.push(
         <span key={`${baseKey}-m${i++}`}
           className={known
-            ? "inline-flex items-center gap-0.5 bg-indigo-900/50 text-indigo-300 text-xs font-semibold rounded-full px-2 py-0.5 mx-0.5 border border-indigo-700/40"
-            : "text-indigo-400"
+            ? "inline-flex items-center gap-0.5 bg-neon/10 text-neon text-xs font-semibold rounded-full px-2 py-0.5 mx-0.5 border border-neon"
+            : "text-neon"
           }>
           @{name}
         </span>
@@ -87,7 +87,7 @@ export function MsgContent({
     if (seg.type === "code") {
       nodes.push(
         <pre key={`seg-${si}`}
-          className="bg-[#0d1117] border border-[#2d2f33] rounded-xl px-4 py-3 text-xs text-emerald-300 font-mono overflow-x-auto my-2 whitespace-pre">
+          className="bg-panel border border-line rounded-xl px-4 py-3 text-xs text-emerald-300 font-mono overflow-x-auto my-2 whitespace-pre">
           {seg.content}
         </pre>
       );
@@ -103,7 +103,7 @@ export function MsgContent({
         <ul key={`ul-${bsi}`} className="my-1 space-y-0.5 pl-1">
           {bulletBuffer.map(({ content: bc, li }) => (
             <li key={`li-${bsi}-${li}`} className="flex gap-2 items-start">
-              <span className="text-[#5d6270] mt-0.5 flex-shrink-0">•</span>
+              <span className="text-dim mt-0.5 flex-shrink-0">•</span>
               <span>{renderInline(bc, query, agentKeys, `ul-${bsi}-${li}`)}</span>
             </li>
           ))}
@@ -123,8 +123,8 @@ export function MsgContent({
         const cls = level === 1
           ? "text-base font-bold text-white mt-2 mb-1"
           : level === 2
-          ? "text-sm font-bold text-[#d4d8e0] mt-1.5 mb-0.5"
-          : "text-sm font-semibold text-[#9ea3b0] mt-1";
+          ? "text-sm font-bold text-fg mt-1.5 mb-0.5"
+          : "text-sm font-semibold text-soft mt-1";
         nodes.push(
           <div key={`h-${si}-${li}`} className={cls}>
             {renderInline(hm[2], query, agentKeys, `h-${si}-${li}`)}
