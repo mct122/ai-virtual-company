@@ -13,7 +13,7 @@ Instructions for agents that change the code, tests or docs of AI Virtual Compan
 | `main.py` | CLI entry for the board meeting (`python main.py`) |
 | `agents/board_meeting.py` | COO agenda -> CTO / CMO / CFO in parallel (`anyio`) -> COO plan -> PM WBS; optional execution phase |
 | `agents/meeting_router.py` | Rule-based suggestion (board meeting or single answer, with reasons) for a CEO instruction; rules in `ui/lib/route-rules.json`, shared with `ui/lib/route-suggest.ts` |
-| `agents/llm_provider.py` | Model switch for the board meeting: Claude (default) or Ollama (`LLM_PROVIDER=ollama`), standard library only |
+| `agents/llm_provider.py` | Model switch for the board meeting: Claude (default) or Ollama (`LLM_PROVIDER=ollama`), standard library only; also used by the staff local path below |
 | `agents/personas.py`, `personas_ja.py` | Executive personas, EN and JA |
 | `company/agents/company.py` | CLI for the staff company: `status`, `new`, `meeting`, `escalate`, `chat`, `run`, `assign`, `dispatch`, `scan`, `proactive`, `pdca` |
 | `company/agents/config.py` | Model, folder constants, API key loading, inbox metadata markers (`MARK_*`) |
@@ -27,12 +27,12 @@ Instructions for agents that change the code, tests or docs of AI Virtual Compan
 | `company/agents/projects.py` | Project kickoff, status, scan, `run` / `assign` |
 | `company/agents/autonomy.py` | Proactive posts and PDCA reviews |
 | `company/agents/dispatch.py` | Reads the inboxes, picks the assignee, runs the work, checks the reply |
-| `company/agents/agent_runner.py` | Claude Agent SDK runner: `DEPT_TOOLS`, `DEPT_MODEL`, `DEPT_MAX_BUDGET`, Checker mode, task logs |
+| `company/agents/agent_runner.py` | Claude Agent SDK runner: `DEPT_TOOLS`, `DEPT_MODEL`, `DEPT_MAX_BUDGET`, Checker mode, task logs; opt-in text-only local-model path for `LOCAL_TEXT_DEPTS` (`STAFF_LOCAL_DEPTS`) |
 | `company/agents/context.py` | Builds each staff agent's system prompt (persona, `CORE_VALUES`, roster, feedback, reflection, CEO memory) |
 | `company/agents/roster.py`, `roster_ja.py`, `lang.py` | The 21 staff (the only source of truth for who exists), JA prompts, `COMPANY_LANG` |
 | `company/agents/rtm.py` | Requirements traceability matrix per project |
 | `ui/` | Next.js UI. API routes in `ui/app/api/`, i18n in `ui/lib/i18n.tsx` and `ui/lib/i18n-core.ts`, demo data in `ui/demo-data/` |
-| `scripts/` | `seed_demo.py`, `build_demo_data.py`, `eval_board_meeting.py`, `eval_local.py` |
+| `scripts/` | `seed_demo.py`, `build_demo_data.py`, `eval_board_meeting.py`, `eval_local.py`, `run_local_staff.py` |
 | `tests/` | pytest suite; `fakes.py` (fake Anthropic client), `conftest.py` (`ws` temp workspace) |
 | `ja/` | Japanese originals of the rule files and docs, same paths as the English ones |
 

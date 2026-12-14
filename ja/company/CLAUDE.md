@@ -735,6 +735,9 @@ docs/issues/issue-XX/ に以下を作成:
 **上限を変更する場合**: `agent_runner.py` の `DEPT_MAX_BUDGET` と `DEFAULT_TURNS` を編集する。
 **タスクがサーキットブレーカーに引っかかる場合**: タスクを分割するか、上限を引き上げてCEOに報告する。
 
+### 無料のローカルモデル、テキストのみ（`LOCAL_TEXT_DEPTS`、オプトイン）
+`STAFF_LOCAL_DEPTS=経理`（または `finance`）を設定すると、その部門のタスクを Claude Agent SDK ではなくローカルの OpenAI 互換サーバー（`agents/llm_provider.py`、既定は Ollama）に送る。ローカルのエージェントには**ツールを渡さない**（読み書きも実行もできない）。タスクの文面だけから答え、プロンプトはいつもの社員用プロンプト＋部門の `CLAUDE.md`＋テキストのみである旨の注記。使えるのは `LOCAL_TEXT_DEPTS` に載っている部門だけ（現在は 経理。定型の経費チェックにツールが要らないため）。それ以外の値はエラーで拒否する。未設定ならこれまでどおり全部門が Claude で動く。
+
 ### HEARTBEAT 監視
 `cmd_dispatch` は実行のたびに `board/HEARTBEAT.md` を更新する。
 最終更新が30分以上前の場合、システムが止まっている可能性がある（UIの次のメッセージ送信で復旧する）。

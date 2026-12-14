@@ -344,3 +344,109 @@ def test_eval_local_preflight_and_failure_paths(fake_server, tmp_path, monkeypat
     assert ev._tokens([]) == (None, None)
     group = ExceptionGroup("tg", [lp.LocalModelError("cto down"), lp.LocalModelError("cfo down")])
     assert ev.error_text(group) == "LocalModelError: cto down; LocalModelError: cfo down"
+
+
+# ── staff agent on the local model (agent_runner, STAFF_LOCAL_DEPTS) ──────────
+
+import agent_runner as ar  # noqa: E402
+import run_local_staff as rls  # noqa: E402
+
+
+@pytest.fixture
+def no_sdk(monkeypatch, tmp_path):
+    """Task logs into tmp_path; the Claude Agent SDK must not be called on the local path."""
+    monkeypatch.setattr(ar, "LOG_BASE", tmp_path / "logs" / "tasks")
+    monkeypatch.setattr(ar, "PROJECTS_DIR", tmp_path / "projects")
+    calls = []
+
+    async def fake_query(prompt, options):
+        calls.append(options)
+        yield ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False,
+                            num_turns=1, session_id="s", total_cost_usd=0.01, result="ok")
+    monkeypatch.setattr(ar, "query", fake_query)
+    return calls
+
+
+def test_local_depts_parsing(monkeypatch):
+    """UT-PY-135: STAFF_LOCAL_DEPTS takes department keys or folder names; unset is empty; a department that needs tools is refused."""
+    monkeypatch.delenv("STAFF_LOCAL_DEPTS", raising=False)
+    assert ar.local_depts() == set()
+    for value in ("経理", "finance", " Finance , ", "経理,finance"):
+        monkeypatch.setenv("STAFF_LOCAL_DEPTS", value)
+        assert ar.local_depts() == {"経理"}
+    for bad in ("開発", "marketing", "経理,QA"):
+        monkeypatch.setenv("STAFF_LOCAL_DEPTS", bad)
+        with pytest.raises(ValueError, match="cannot run on the local model; allowed: 経理 \\(finance\\)"):
+            ar.local_depts()
+
+
+def test_local_system_prompt_has_rules_and_text_only_note(ws, monkeypatch, tmp_path):
+    """UT-PY-136: the local prompt is the staff prompt + company/finance/CLAUDE.md + the text-only note; without a rules file the rules section is left out."""
+    s = ar.build_local_system("Reese")
+    assert s.startswith("You are Reese, the Finance Assistant")
+    assert "[Your department's rules]\n# Finance Department" in s and s.endswith(ar.LOCAL_SYSTEM_EXTRA)
+    assert "You have no tools" in ar.LOCAL_SYSTEM_EXTRA
+    monkeypatch.setattr(ar, "COMPANY_DIR", tmp_path / "nowhere")
+    s2 = ar.build_local_system("Reese")
+    assert "[Your department's rules]" not in s2 and s2.endswith(ar.LOCAL_SYSTEM_EXTRA)
+
+
+def test_local_staff_task_runs_on_fake_server(ws, fake_server, no_sdk, monkeypatch):
+    """IT-PY-058: with STAFF_LOCAL_DEPTS=finance a Finance task goes to the OpenAI-compatible server (one call, no tools, no SDK); text, tokens, model and prompt are returned and logged."""
+    monkeypatch.setenv("STAFF_LOCAL_DEPTS", "finance")
+    r = ar.run_agent_task("Reese", "Total these 3 fictional expenses.", task_id="T9")
+    assert no_sdk == [] and len(fake_server.requests) == 1
+    body = fake_server.requests[0]["body"]
+    assert body["model"] == MODEL and "tools" not in body
+    assert body["messages"][0]["content"] == r.system_prompt == ar.build_local_system("Reese")
+    assert body["messages"][1] == {"role": "user", "content": "Total these 3 fictional expenses."}
+    assert r.full_text == GOOD_PLAN and not r.is_error and r.tool_calls == [] and r.changed_files == []
+    assert r.model == MODEL and r.total_cost_usd == 0.0
+    assert r.usage["prompt_tokens"] == 11 and r.usage["completion_tokens"] == 7 and r.usage["duration_s"] >= 0
+    log = r.log_path.read_text(encoding="utf-8")
+    assert f"| Model | {MODEL} (local, text only) |" in log and "| Task ID | T9 |" in log and "✅ Done" in log
+
+
+def test_other_departments_stay_on_the_sdk_and_errors_are_recorded(ws, fake_server, no_sdk, monkeypatch):
+    """IT-PY-059: other departments still use the Agent SDK while Finance is local; a down server becomes an error result, not an exception."""
+    monkeypatch.setenv("STAFF_LOCAL_DEPTS", "経理")
+    ar.run_agent_task("Riley", "research")
+    assert len(no_sdk) == 1 and fake_server.requests == []
+    monkeypatch.setenv("OLLAMA_BASE_URL", free_port_url())
+    r = ar.run_agent_task("Parker", "monthly check")
+    assert r.is_error and r.full_text.startswith("[Local model error: Cannot reach the local model server")
+    assert r.usage == {} and "❌ Error" in r.log_path.read_text(encoding="utf-8")
+    monkeypatch.delenv("STAFF_LOCAL_DEPTS")
+    ar.run_agent_task("Reese", "monthly check")
+    assert len(no_sdk) == 2  # opt-in only: unset means Claude
+
+
+def test_run_local_staff_reference_and_task():
+    """UT-PY-137: the fictional task lists 12 expenses and 4 budgets but not the hidden categories; the reference totals and over-budget amounts are computed."""
+    task = rls.task_text()
+    assert task.count("— ¥") == 12 and "Software: ¥30,000" in task
+    assert "Office supplies" in task and task.count("Office supplies") == 1  # only in the budget list
+    ref = rls.reference()
+    assert ref["totals"] == {"Software": 33300, "Travel": 26900, "Office supplies": 16100, "Marketing": 53000}
+    assert ref["over_budget"] == {"Software": 3300, "Office supplies": 1100, "Marketing": 3000}
+    assert ref["grand_total"] == 129300 and len(ref["categories"]) == 12
+
+
+def test_run_local_staff_dry_run_and_fake_server(ws, fake_server, no_sdk, tmp_path, monkeypatch):
+    """IT-PY-060: --dry-run records a canned reply without HTTP; a real run against the fake server records task, prompt, output, latency and tokens, no local paths; the env is restored."""
+    monkeypatch.delenv("STAFF_LOCAL_DEPTS", raising=False)
+    dry = json.loads(rls.main(["--dry-run", "--out-dir", str(tmp_path / "out")]).read_text(encoding="utf-8"))
+    assert dry["dry_run"] and dry["output"] == rls.CANNED_REPLY and fake_server.requests == []
+    real_path = rls.main(["--out-dir", str(tmp_path / "out")])
+    real = json.loads(real_path.read_text(encoding="utf-8"))
+    assert real_path.name == "run.json" and not real["dry_run"] and real["output"] == GOOD_PLAN
+    assert real["model"] == MODEL and real["prompt_tokens"] == 11 and real["completion_tokens"] == 7
+    assert real["task"] == rls.task_text() and real["system_prompt"].endswith(ar.LOCAL_SYSTEM_EXTRA)
+    assert real["reference"] == rls.reference() and real["latency_s"] is not None and no_sdk == []
+    dumped = real_path.read_text(encoding="utf-8")
+    for secret in (str(tmp_path), str(Path.home())):
+        assert secret not in dumped and json.dumps(secret)[1:-1] not in dumped
+    assert "STAFF_LOCAL_DEPTS" not in __import__("os").environ and ar._llm_provider.__name__ == "_llm_provider"
+    monkeypatch.setenv("STAFF_LOCAL_DEPTS", "finance")
+    rls.main(["--dry-run", "--out-dir", str(tmp_path / "out")])
+    assert __import__("os").environ["STAFF_LOCAL_DEPTS"] == "finance"

@@ -1,5 +1,5 @@
 {
-  "_note": "Example CEO instructions and the route the rules give them. Both tests/test_meeting_router.py and ui/tests/unit/route-suggest.test.ts check every case, so the Python and UI copies of the rules cannot drift apart. Expected values are what the rules return; they were not tuned to fit.",
+  "_note": "Example CEO instructions and the route the rules give them. Both tests/test_meeting_router.py and ui/tests/unit/route-suggest.test.ts check every case, so the Python and UI copies of the rules cannot drift apart. Expected values are what the rules return; they were not tuned to fit. The limit-* cases are borderline or wrong on purpose (quoted in the README under \"Where the router gets it wrong\"): they record what the rules do, not what a person would choose.",
   "cases": [
     {
       "id": "eval-p0",
@@ -192,6 +192,44 @@
       "signals": [
         "client"
       ]
+    },
+    {
+      "id": "limit-one-dept-high-risk",
+      "instruction": "Sign the new supplier contract today, it has an unlimited liability clause.",
+      "route": "single",
+      "functions": [
+        "legal"
+      ],
+      "signals": []
+    },
+    {
+      "id": "limit-passing-mention",
+      "instruction": "Thank the engineering and marketing teams for the party yesterday.",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": []
+    },
+    {
+      "id": "limit-ja-colloquial",
+      "instruction": "お客様の住所が外に漏れちゃったかもしれない。どうしよう",
+      "route": "single",
+      "functions": [],
+      "signals": [
+        "client"
+      ]
+    },
+    {
+      "id": "limit-ja-substring",
+      "instruction": "システム手帳と営業カレンダーを買っておいて",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": []
     },
     {
       "id": "empty",

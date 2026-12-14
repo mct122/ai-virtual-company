@@ -9,7 +9,7 @@
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-967%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-977%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -222,7 +222,7 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 | `OLLAMA_TIMEOUT` | `600` | 1回あたりの秒数。CPU で 7B モデルは遅い |
 | `OLLAMA_MAX_TOKENS` | `700` | 1回あたりの出力トークン上限 |
 
-サーバーが起動していない・モデルがない場合は、その旨と `ollama pull` のコマンドをエラーで示します。評価は書面の採点基準（[docs/eval-rubric.md](docs/eval-rubric.md)：具体的な行動・担当・数字・リスク・指示との整合、各 0〜2 点）で、決まったルールによる判定と同じモデルによる採点の両方を行い、待ち時間とトークン数も記録します。この切り替えが効くのは役員会議（`python main.py`）だけで、各社員は引き続き Claude Agent SDK で動きます。
+サーバーが起動していない・モデルがない場合は、その旨と `ollama pull` のコマンドをエラーで示します。評価は書面の採点基準（[docs/eval-rubric.md](docs/eval-rubric.md)：具体的な行動・担当・数字・リスク・指示との整合、各 0〜2 点）で、決まったルールによる判定と同じモデルによる採点の両方を行い、待ち時間とトークン数も記録します。この切り替えが効くのは役員会議（`python main.py`）だけです。各社員は Claude Agent SDK で動きますが、1 つの部門だけはテキストのみの仕事でローカルモデルに切り替えられます（下記）。
 
 **無料のローカルモデルでの結果**（2026-12-14。`qwen2.5:7b-instruct` の 4bit 版をノート PC の CPU で実行：Intel i7-1280P・メモリ 32 GB・GPU なし・Ollama 0.40.22。同じ架空の指示 3 つを各 1 回、n = 3）。レポート全文：[eval/LOCAL_REPORT.md](eval/LOCAL_REPORT.md)、全エージェントの生の出力：[eval/local/2026-12-14T131922Z/](eval/local/2026-12-14T131922Z/)。
 
@@ -249,6 +249,24 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 **会議そのものを見る：** 本番の実行（上限 1,500 トークン）の SaaS の費用の指示を、デモの取締役会議リプレイに無編集の記録として入れました。[/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting) の **実録 · SaaS の費用を 20% 削る** のボタンです。COO の最終方針は最後まで書き終わっています（ルール採点 7/10。この指示では単発の回答と同点）。各エージェントの発言はモデルが書いたまま（英語の原文、Markdown の記号も含めて）表示します。実際の会議は 21 分 32 秒（モデル呼び出し 6 回、13,094 トークン）かかり、リプレイは 1 分に早送りしています。同じ指示の初回の記録も 2 つめのボタンとして残し、「初回・上限 700 トークン。途中で切れている回答があります」と書いています（17 分 18 秒、10,355 トークン）。どちらも `scripts/build_demo_data.py` が生の JSON（[本番](eval/local/2026-12-14T131922Z/p1-r0-board.json)、[初回](eval/local/2026-12-14T104955Z/p1-r0-board.json)）からデモデータに組み込みます。
 
+### 社員の 1 部門をローカルモデルで動かす
+
+社員エージェントはふだん Claude Agent SDK でツールを使って動きます。定型のテキストだけの仕事なら、1 つの部門を無料のローカルモデルに切り替えられます。`STAFF_LOCAL_DEPTS=finance`（または `経理`）を設定すると、経理のタスク（`cd company/agents && python -X utf8 company.py run Reese "..."` と、`dispatch` が拾うタスク）が役員会議と同じ OpenAI 互換アダプターに送られます。経理を選んだのは、定型の仕事（経費チェック、費用のまとめ）にファイルの書き込みもコマンドも要らないからです。この経路ではエージェントに**ツールを渡しません**。チャットの呼び出し 1 回で、いつもの社員用プロンプトに経理のルール（`company/finance/CLAUDE.md`）と「ファイルは読み書きできない」という注記を足します。使えるのは `agent_runner.py` の `LOCAL_TEXT_DEPTS` に載っている部門だけで、それ以外の値は拒否します。未設定ならこれまでどおり全員が Claude で動きます。
+
+```bash
+python scripts/run_local_staff.py --dry-run   # 決まった返答、サーバー不要
+python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff/<run-id>/run.json
+```
+
+**本番 1 回の結果**（2026-12-14、n = 1。**qwen2.5:7b-instruct、ローカル、Claude ではない**。Intel i7-1280P、RAM 32 GB、GPU なし、Ollama 0.40.22。出力の上限 1,500 トークン）。無編集の記録：[eval/local-staff/2026-12-14T140911Z/run.json](eval/local-staff/2026-12-14T140911Z/run.json)（タスク、送ったシステムプロンプトそのもの、出力、所要時間、トークン数、スクリプトが計算した正解）。
+
+- **タスク**（架空）：経理アシスタントの Reese に、仮想会社の経費 12 件（1 件 ¥2,400〜¥22,000、合計 ¥129,300）と月の予算 4 つ（Software ¥30,000、Travel ¥40,000、Office supplies ¥15,000、Marketing ¥50,000）を渡し、分類して区分ごとに合計し、予算を超えた区分をすべて示すよう頼みました。
+- **時間とトークン：** 呼び出し 1 回で 135.2 秒。入力 2,762 トークン（ほとんどが社員用プロンプトと経理のルール）、出力 340 トークン。費用はかかりません（ローカル）。
+- **品質：肝心なところで間違えています。** 書き出した 10 件はすべて正しい区分に入り、Marketing の合計と超過（¥53,000、¥3,000 超過）も正しい値です。しかし 12 件のうち 2 件（HostBay のサーバー ¥9,500、タクシー ¥3,800）が抜けていて、Software の合計が ¥33,300 ではなく ¥23,800 になっています。予算を超えている 3 区分（正解：Software +¥3,300、Office supplies +¥1,100、Marketing +¥3,000）のうち、示したのは Marketing だけです。"Software: ¥23,800 (within budget)"、"Office Supplies: ¥16,100 (within budget)"（¥16,100 は予算 ¥15,000 を超えています）と書き、超えていない区分を "Travel: ¥23,100 (over budget by ¥1,100)"（予算は ¥40,000）として挙げました。返答全体が Markdown のコードブロックで囲まれてもいます。
+- **ここから言えること：** しくみ（オプトインの切り替え、ツールなし、プロンプト、記録）は動きます。ただ、この 1 回では 7B モデルの計算と漏れのなさが、人か決まった計算での合計の確認なしに経費チェックを任せられる水準ではありませんでした。n = 1 なので 1 つの例であり、測った誤り率ではありません。
+
+この実行はデモには入れていません。デモの DM 一覧はすべてのページのサイドバーに使われているので、会話を足すと全画面の基準画像が変わるためです。記録は上の JSON にあります。
+
 ### 役員会議と単発の回答の使い分け
 
 上の数字だけからの判断で、測って確かめた決まりではありません（3 題 × 1 回、小さなローカルモデル 1 つ、ルール採点とぶれの大きい 7B の採点）。[eval/blind/plans.md](eval/blind/plans.md) の案を人が目隠しで採点するまでは暫定です。
@@ -257,6 +275,18 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 - **単発の回答：** 1 つの部門で答えられる質問や、早く欲しいとき。SaaS の費用の指示では両者は同点（7 対 7）で、単発の回答の時間は約 10 分の 1 でした。
 
 **進め方の提案（ルールベース）。** `agents/meeting_router.py` がこれを明示的なルールにして `{route, reasons}` を返します。指示が 2 つ以上の部門（英語と日本語のキーワード一覧：開発、マーケ・営業、経理・予算、法務、採用・人事、リサーチ）に触れていれば、または 1 つの部門に加えて 2 つ以上のシグナル（お金、リスク、顧客、ローンチ、200 文字以上の長い指示）があれば **役員会議**、それ以外は **単発の回答** です。モデルは呼びません。`python main.py` は会議の前に提案を表示し、デモの取締役会議ページはリプレイの上に表示します（例：サンプルの指示なら「おすすめ: 取締役会議 — 関わる部門: 開発、マーケ・営業。顧客（店）。」）。提案だけで、頼んだ会議はどちらでも実行されます。キーワード一覧としきい値は `ui/lib/route-rules.json` にあり、Python と UI の両方が使い、同じ例（`tests/fixtures/routing_cases.json`）で確かめています。評価の 3 題では、予約サイトのパッケージ → 役員会議、SaaS の費用 → 単発（経理だけが出てくる）、既存の 3 社への AI チャットボット → 役員会議 になりました。ルールはこの結果に合わせて調整していません。SaaS の題は役員会議と単発が同点だった題でもありますが、n = 3 ではルールが正しいことの裏付けにはなりません。
+
+#### ルーターが間違えるところ
+
+キーワードのルールは単語を見ているだけで、意味は見ていません。[`tests/fixtures/routing_cases.json`](tests/fixtures/routing_cases.json) の `limit-*` のケースは、人なら別の判断をする指示に対してルールが実際に返す結果を記録したものです。このファイルの他のケースと同じく期待値はルーターが実際に返す値で、正しく見えるようにルールを変えてはいません。
+
+| 指示 | ルーターの結果 | 示される理由 | 何が間違いか |
+|---|---|---|---|
+| "Sign the new supplier contract today, it has an unlimited liability clause."（新しい仕入先との契約に今日署名して。無制限の賠償責任条項がある） | 単発 | mentions 1 function(s): legal | 無制限の賠償責任は法務とお金の大きなリスクですが、"liability"、"unlimited"、"today" はどのキーワード一覧にもないので、シグナルが 1 つも立ちません。部門 1 つでシグナルなしは単発のままです。 |
+| "Thank the engineering and marketing teams for the party yesterday."（昨日のパーティーについて開発チームとマーケチームにお礼を伝えて） | 役員会議 | mentions 2 function(s): engineering, marketing | 2 つの部門は話のついでに出てくるだけで、お礼の連絡に会議は要りません。ルールは部門名を数えるだけで、判断を求められているかどうかは見ません。 |
+| 「お客様の住所が外に漏れちゃったかもしれない。どうしよう」 | 単発 | no department or function named; client: お客 | 個人情報の漏えいの可能性です。一覧には「個人情報」はあっても「住所」「漏れ」はなく、くだけた言い方で部門名も出てこないので、顧客のシグナルしか立ちません。 |
+
+これは単語が足りないのではなく、キーワードのルールそのものの限界です。同義語や言い換え（liability と "legal"、漏れ と「個人情報」）を扱えず、単語が依頼の中心なのか、ついでに出てきただけなのかも区別できません。日本語のキーワードは部分一致なので、別の語の中でも反応します（4 つ目のケース「システム手帳と営業カレンダーを買っておいて」は文房具の買い物ですが、「システム」が開発、「営業」がマーケ・営業と数えられて役員会議になります）。単語を足せばこれらは直っても、別のケースが壊れます。意味を読むには指示ごとにモデルを呼ぶ必要があり、それを避けるのがこのルールの目的です。だから結果は提案にとどめ、頼んだ会議はどちらでも実行されます。
 
 ## コスト
 
@@ -277,7 +307,7 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 967 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 957 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
+- 自動テスト 977 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 967 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
 - Python の行カバレッジ 98.9%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
@@ -301,18 +331,18 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-自動テスト 967 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+自動テスト 977 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
 
 | スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
-| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標、役員会議か単発かの提案 | pytest | 467 |
+| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標、役員会議か単発かの提案、偽のローカルモデルサーバーでの社員 1 部門 | pytest | 477 |
 | UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 362 |
 | ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC、動きと動きを減らす設定（73）。見た目の回帰（10）。axe でのアクセシビリティ、日英（33）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 124 |
 | 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（8） | node:test | 14 |
 
 - **カバレッジ：** Python **98.9%**（CI の基準 95%）、UI は行 98.9%。
 - **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
-- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 967 件のうち 957 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
+- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 977 件のうち 967 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -345,7 +375,7 @@ ui/                Next.js チャットUI（チャンネル・DM・プロジェ�
 projects/          案件テンプレートと架空のサンプル案件
 sample_data/       scripts/seed_demo.py がコピーする架空のデモデータ
 ui/demo-data/      デモモードで返す読み取り専用データ（scripts/build_demo_data.py で生成）
-scripts/           シード・デモデータ生成・取締役会議の評価（eval_board_meeting.py：Claude API、eval_local.py：ローカルモデル）
+scripts/           シード・デモデータ生成・取締役会議の評価（eval_board_meeting.py：Claude API、eval_local.py：ローカルモデル）と run_local_staff.py（経理のタスク 1 件をローカルモデルで）
 tests/             pytest（API はモック）
 CLAUDE.md          このリポジトリのコードを扱うエージェント向けの指示
 DEFINITION_OF_DONE.md  マージ前に満たすべき条件

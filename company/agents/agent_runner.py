@@ -33,6 +33,7 @@ if sys.stdout.encoding != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 import anyio
+import anyio.to_thread
 from claude_agent_sdk import (
     query, ClaudeAgentOptions, HookMatcher,
     AssistantMessage, ResultMessage, SystemMessage,
@@ -107,6 +108,90 @@ DEPT_MAX_BUDGET: dict[str, float] = {
 }
 DEFAULT_MAX_BUDGET = 1.00
 
+# ─────────────────────────────
+# Opt-in free local model for one staff department, text only.
+# STAFF_LOCAL_DEPTS=経理 (or "finance") sends that department's tasks to the OpenAI-compatible
+# server in agents/llm_provider.py (Ollama by default: OLLAMA_BASE_URL / OLLAMA_MODEL /
+# OLLAMA_TIMEOUT / OLLAMA_MAX_TOKENS) instead of the Claude Agent SDK. The local agent gets no
+# tools: it cannot read, write or run anything, it only answers from the task text. Only the
+# departments listed here may use it: their routine work (expense checks, cost summaries) needs
+# no tools. Value: the department's rule folder under company/, added to the prompt.
+LOCAL_TEXT_DEPTS: dict[str, str] = {
+    "経理": "finance",
+}
+LOCAL_SYSTEM_EXTRA = (
+    "[Important] You are running in text-only mode on a local model. You have no tools: you "
+    "cannot open, read or write files, run code or search the web. Work only from the task text. "
+    "Reply with the result as a Markdown summary. If information is missing, list what needs "
+    "to be confirmed instead of guessing."
+)
+COMPANY_DIR    = Path(__file__).parent.parent
+
+
+def local_depts() -> set[str]:
+    """Departments switched to the local model by STAFF_LOCAL_DEPTS (comma-separated keys or folder names).
+
+    Raises ValueError for a department that is not in LOCAL_TEXT_DEPTS, so a typo or a
+    department that needs tools never silently runs somewhere else.
+    """
+    raw = os.environ.get("STAFF_LOCAL_DEPTS", "")
+    by_folder = {folder: dept for dept, folder in LOCAL_TEXT_DEPTS.items()}
+    found: set[str] = set()
+    for item in (p.strip() for p in raw.split(",")):
+        if not item:
+            continue
+        dept = item if item in LOCAL_TEXT_DEPTS else by_folder.get(item.lower())
+        if dept is None:
+            allowed = ", ".join(f"{d} ({f})" for d, f in LOCAL_TEXT_DEPTS.items())
+            raise ValueError(f"STAFF_LOCAL_DEPTS: {item!r} cannot run on the local model; allowed: {allowed}")
+        found.add(dept)
+    return found
+
+
+def build_local_system(agent_key: str) -> str:
+    """System prompt for the text-only local path: the usual staff prompt + department rules + text-only note."""
+    dept = AGENTS[agent_key]["department"]
+    rules_file = COMPANY_DIR / LOCAL_TEXT_DEPTS[dept] / "CLAUDE.md"
+    rules = rules_file.read_text(encoding="utf-8").strip() if rules_file.exists() else ""
+    extra = (f"[Your department's rules]\n{rules}\n\n" if rules else "") + LOCAL_SYSTEM_EXTRA
+    return build_agent_system(agent_key, extra=extra)
+
+
+def _llm_provider():
+    """agents/llm_provider.py from the repository root (imported lazily: the Claude path never needs it)."""
+    root = str(Path(__file__).resolve().parent.parent.parent)
+    if root not in sys.path:
+        sys.path.append(root)
+    from agents import llm_provider
+    return llm_provider
+
+
+async def _run_local(agent_key: str, task_description: str, task_id: str | None,
+                     project_name: str | None) -> "TaskResult":
+    """Run one task on the local model, text only (no tools, no file changes)."""
+    lp = _llm_provider()
+    dept = AGENTS[agent_key]["department"]
+    system = build_local_system(agent_key)
+    _, model, _ = lp.ollama_settings()
+    print(f"\n  {DEPT_EMOJI.get(dept, '🏢')} {agent_key} ({dept_label(dept)}) on the local model {model}, text only")
+    print(f"  📋 {task_description}\n")
+    usage: dict = {}
+    is_error = False
+    try:
+        res = await anyio.to_thread.run_sync(lambda: lp.ollama_chat(system, task_description))
+        text, model = res.text, res.model
+        usage = {"prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
+                 "duration_s": round(res.duration_s, 1)}
+    except lp.LocalModelError as e:
+        is_error, text = True, f"[Local model error: {e}]"
+    print(text, flush=True)
+    log_path = _save_log(agent_key, dept, task_description, text, [], is_error, None, task_id,
+                         project_name, model=f"{model} (local, text only)")
+    return TaskResult(agent_key=agent_key, task_description=task_description, full_text=text,
+                      is_error=is_error, total_cost_usd=0.0, log_path=log_path,
+                      model=model, usage=usage, system_prompt=system)
+
+
 DEFAULT_CWD    = str(Path(__file__).parent.parent.parent / "projects")
 DEFAULT_TURNS  = 30
 LOG_BASE       = Path(__file__).parent / "logs" / "tasks"
@@ -124,6 +209,9 @@ class TaskResult:
     log_path: Path | None = None
     session_id: str | None = None
     changed_files: list[str] = field(default_factory=list)
+    model: str | None = None            # set by the local path (the SDK path logs its model instead)
+    usage: dict = field(default_factory=dict)  # local path: prompt/completion tokens, duration_s
+    system_prompt: str | None = None    # local path: the exact system prompt sent
 
 # ─────────────────────────────
 def _resolve_agent(name: str) -> str | None:
@@ -140,6 +228,8 @@ async def _run(agent_key: str, task_description: str,
 
     agent  = AGENTS[agent_key]
     dept   = agent["department"]
+    if dept in local_depts():
+        return await _run_local(agent_key, task_description, task_id, project_name)
     tools  = DEPT_TOOLS.get(dept, ["Read", "Write"])
     emoji  = DEPT_EMOJI.get(dept, "🏢")
     model  = DEPT_MODEL.get(dept, DEFAULT_MODEL)
@@ -271,7 +361,8 @@ def _save_log(agent_key: str, dept: str, task: str, text: str,
               tool_calls: list, is_error: bool,
               cost: float | None, task_id: str | None,
               project_name: str | None = None,
-              changed_files: list[str] | None = None) -> Path:
+              changed_files: list[str] | None = None,
+              model: str | None = None) -> Path:
     LOG_BASE.mkdir(parents=True, exist_ok=True)
     ts   = datetime.now().strftime("%Y%m%d_%H%M")
     name = f"{ts}_{agent_key}_task.md"
@@ -287,6 +378,7 @@ def _save_log(agent_key: str, dept: str, task: str, text: str,
         f"| Task ID | {task_id or 'N/A'} |",
         f"| Status | {'❌ Error' if is_error else '✅ Done'} |",
         f"| Cost | {'$'+f'{cost:.4f}' if cost else 'N/A'} |",
+        *([f"| Model | {model} |"] if model else []),
         f"",
         f"## Task",
         f"",
