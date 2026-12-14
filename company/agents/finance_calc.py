@@ -17,6 +17,15 @@ Budget status, per category:
 - "at"    : spent == budget (exactly at the budget is not an overrun)
 - "under" : spent < budget
 
+"Needs review" flags (review_flags), computed here, never by the model:
+- (a) near budget: a category with budget > 0 whose spending is within +/-NEAR_BUDGET_PCT percent of
+  the budget, i.e. abs(spent - budget) * 100 <= NEAR_BUDGET_PCT * budget, in whole yen. Exactly 5%
+  is flagged; exactly at the budget is flagged; a budget of 0 is never flagged (any spending there is
+  already "over"). Its over / not-over call could flip with one small mislabelled expense.
+- (b) uncategorized: every expense in "uncategorized" (omitted, labelled twice, unknown category).
+- (c) low confidence: an accepted label whose entry has "confidence": "low". "confidence" is
+  optional; an entry without it (or with "high") is not flagged.
+
 Retry rule: a reply that is not JSON, or JSON that does not match REPLY_SCHEMA (shape and types),
 is sent back to the model once with the error message. Content problems inside a well-formed
 reply (unknown category, missing, duplicate or unknown id) are not retried: they go to
@@ -31,6 +40,8 @@ from typing import Callable
 
 MAX_ATTEMPTS = 2          # the first call plus one retry
 NOTE_MAX_CHARS = 300
+NEAR_BUDGET_PCT = 5       # "needs review" when spending is within +/-5% of the budget (inclusive)
+CONFIDENCE_VALUES = ("high", "low")
 
 # JSON Schema of the reply (draft 2020-12 vocabulary). schema_errors() checks exactly these rules;
 # the allowed categories and ids are listed in the prompt and checked by compute(), not here.
@@ -43,7 +54,8 @@ REPLY_SCHEMA: dict = {
             "items": {
                 "type": "object",
                 "required": ["id", "category"],
-                "properties": {"id": {"type": "integer"}, "category": {"type": "string"}},
+                "properties": {"id": {"type": "integer"}, "category": {"type": "string"},
+                               "confidence": {"type": "string", "enum": list(CONFIDENCE_VALUES)}},
             },
         },
         "note": {"type": "string"},
@@ -95,7 +107,8 @@ def classification_prompt(expenses: list[dict], categories: list[str], rules: st
     """
     cats = ", ".join(f'"{c}"' for c in categories)
     items = "\n".join(_expense_line(e) for e in expenses)
-    example = json.dumps({"assignments": [{"id": expenses[0]["id"] if expenses else 1, "category": categories[0]}],
+    example = json.dumps({"assignments": [{"id": expenses[0]["id"] if expenses else 1, "category": categories[0],
+                                           "confidence": "high"}],
                           "note": "optional short remark without any numbers"}, ensure_ascii=False)
     return (
         "Routine monthly expense check (fictional data). Your only job is to choose a budget category "
@@ -104,6 +117,8 @@ def classification_prompt(expenses: list[dict], categories: list[str], rules: st
         "Reply with only one JSON object, no Markdown and no other text, matching this JSON Schema:\n"
         f"{json.dumps(REPLY_SCHEMA)}\n"
         f"Give exactly one entry per expense id. Example of the format: {example}\n"
+        '"confidence" is optional: set it to "low" for an expense whose category you are unsure of, '
+        '"high" otherwise.\n'
         f'"note" is optional: at most {NOTE_MAX_CHARS} characters and no numbers.\n\n'
         + (f"Category rules (follow them):\n{rules.strip()}\n\n" if rules else "")
         + f"Expenses:\n{items}"
@@ -141,6 +156,8 @@ def schema_errors(obj) -> list[str]:
                 errors.append(f'assignments[{i}].id must be an integer')
             if "category" in item and not isinstance(item["category"], str):
                 errors.append(f'assignments[{i}].category must be a string')
+            if "confidence" in item and item["confidence"] not in CONFIDENCE_VALUES:
+                errors.append(f'assignments[{i}].confidence must be "high" or "low"')
     if "note" in obj and not isinstance(obj["note"], str):
         errors.append('"note" must be a string')
     return errors
@@ -218,10 +235,13 @@ def compute(expenses: list[dict], budgets: dict[str, int], assignments: list[dic
     _check_input(expenses, budgets)
     known_ids = {e["id"] for e in expenses}
     labels: dict[int, list[str]] = {e["id"]: [] for e in expenses}
+    low: set[int] = set()
     ignored = []
     for a in assignments or []:
         if a["id"] in known_ids:
             labels[a["id"]].append(a["category"])
+            if a.get("confidence") == "low":
+                low.add(a["id"])
         else:
             ignored.append({"id": a["id"], "category": a["category"], "reason": "no expense with this id"})
 
@@ -257,10 +277,35 @@ def compute(expenses: list[dict], budgets: dict[str, int], assignments: list[dic
     reconciles = categorized_total + uncategorized_total == input_total
     if not reconciles:  # pragma: no cover - guards the invariant; every path above keeps it
         raise AssertionError("totals do not reconcile to the input total")
-    return {"categories": categories, "overruns": overruns, "uncategorized": uncategorized,
-            "uncategorized_total": uncategorized_total, "ignored_assignments": ignored,
-            "assigned": {str(i): c for i, c in assigned.items()}, "input_total": input_total,
-            "categorized_total": categorized_total, "reconciles": reconciles}
+    result = {"categories": categories, "overruns": overruns, "uncategorized": uncategorized,
+              "uncategorized_total": uncategorized_total, "ignored_assignments": ignored,
+              "assigned": {str(i): c for i, c in assigned.items()}, "input_total": input_total,
+              "categorized_total": categorized_total, "reconciles": reconciles,
+              "low_confidence_ids": sorted(i for i in low if i in assigned)}
+    result["review"] = review_flags(result, expenses)
+    return result
+
+
+def near_budget(spent: int, budget: int, pct: int = NEAR_BUDGET_PCT) -> bool:
+    """True when budget > 0 and spent is within +/-pct percent of it, inclusive (whole-number arithmetic)."""
+    return budget > 0 and abs(spent - budget) * 100 <= pct * budget
+
+
+def review_flags(result: dict, expenses: list[dict]) -> dict:
+    """The "needs review" list from a compute() result: (a) near budget, (b) uncategorized, (c) low confidence.
+
+    Works on older results too: a result without "low_confidence_ids" (recorded before the field
+    existed) has no low-confidence flags.
+    """
+    by_id = {e["id"]: e for e in expenses}
+    near = [{"category": c, "budget": v["budget"], "spent": v["spent"], "difference": v["difference"]}
+            for c, v in result["categories"].items() if near_budget(v["spent"], v["budget"])]
+    unc = [{"id": u["id"], "description": u["description"], "amount": u["amount"], "reason": u["reason"]}
+           for u in result["uncategorized"]]
+    low = [{"id": i, "description": by_id[i]["description"], "amount": by_id[i]["amount"],
+            "category": result["assigned"][str(i)]} for i in result.get("low_confidence_ids", [])]
+    return {"near_budget_pct": NEAR_BUDGET_PCT, "near_budget": near, "uncategorized": unc, "low_confidence": low,
+            "needs_review": bool(near or unc or low)}
 
 
 def clean_note(note: str | None) -> tuple[str | None, str | None]:
@@ -292,6 +337,16 @@ def render_report(result: dict, note: str | None = None, failure: str | None = N
     lines += [f"- #{u['id']} {u['description']}: {yen(u['amount'])} ({u['reason']})" for u in result["uncategorized"]] or ["- none"]
     if result["uncategorized"]:
         lines.append("- Budget status above leaves these out; assign them by hand before relying on it.")
+    review = result.get("review")
+    if review is not None:
+        lines += ["", f"**Needs review** (flagged by code: spending within ±{review['near_budget_pct']}% of the budget, "
+                      "uncategorized, or marked low confidence by the model):"]
+        flagged = [f"- {n['category']}: spent {yen(n['spent'])} is within ±{review['near_budget_pct']}% of the "
+                   f"{yen(n['budget'])} budget ({yen(n['difference'])})" for n in review["near_budget"]]
+        flagged += [f"- #{u['id']} {u['description']}: uncategorized" for u in review["uncategorized"]]
+        flagged += [f"- #{x['id']} {x['description']}: labelled {x['category']}, marked low confidence"
+                    for x in review["low_confidence"]]
+        lines += flagged or ["- nothing flagged"]
     if result["ignored_assignments"]:
         lines += ["", "**Ignored model labels** (ids not in the input): "
                   + ", ".join(f"#{a['id']} -> {a['category']}" for a in result["ignored_assignments"])]

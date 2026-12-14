@@ -10,6 +10,17 @@ export type StaffRunData = {
   task: string; replies: string[]; report: string;
   categories: { category: string; budget: number; spent: number; status: "over" | "at" | "under"; difference: number }[];
   uncategorized: number; input_total: number; source?: string;
+  review?: StaffRunReview;
+};
+
+/** "Needs review" flags computed by code (finance_calc.review_flags) from the recorded run. */
+export type StaffRunReview = {
+  near_budget_pct: number;
+  near_budget: { category: string; budget: number; spent: number; difference: number }[];
+  uncategorized: { id: number; description: string; amount: number; reason: string }[];
+  low_confidence: { id: number; description: string; amount: number; category: string }[];
+  /** False when the recording was made before the prompt asked for a confidence mark. */
+  confidence_requested: boolean;
 };
 
 const REPO = "https://github.com/mct122/ai-virtual-company/blob/main/";
@@ -96,6 +107,8 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
         `Uncategorized: ${run.uncategorized}. Input total ${yen(run.input_total)} (reconciled by code).`,
       )}</p>
 
+      {run.review && <ReviewFlags review={run.review} />}
+
       <details className="mt-4 border border-line rounded-[10px]">
         <summary className="cursor-pointer select-none px-3 py-2 label-mono text-[11px] text-fg">{tr("報告の原文（Markdown、コードが生成）", "Report text as produced (Markdown, by code)")}</summary>
         <pre className="text-xs text-soft px-3 pb-3 whitespace-pre-wrap break-words font-mono">{run.report}</pre>
@@ -112,5 +125,44 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
         </p>
       )}
     </section>
+  );
+}
+
+/** The code's "needs review" list: categories near their budget, uncategorized items, items the model marked low confidence. */
+export function ReviewFlags({ review }: { review: StaffRunReview }) {
+  const { tr } = useLang();
+  const pct = review.near_budget_pct;
+  const items = [
+    ...review.near_budget.map(c => tr(
+      `${c.category}: 支出 ${yen(c.spent)} が予算 ${yen(c.budget)} の ±${pct}% 以内（差 ${yen(c.difference)}）`,
+      `${c.category}: spent ${yen(c.spent)} is within ±${pct}% of the ${yen(c.budget)} budget (${yen(c.difference)})`)),
+    ...review.uncategorized.map(u => tr(
+      `#${u.id} ${u.description}（${yen(u.amount)}）: 未分類`,
+      `#${u.id} ${u.description} (${yen(u.amount)}): uncategorized`)),
+    ...review.low_confidence.map(l => tr(
+      `#${l.id} ${l.description}（${yen(l.amount)}）: モデルが「自信なし」と付けた分類（${l.category}）`,
+      `#${l.id} ${l.description} (${yen(l.amount)}): the model marked its label (${l.category}) low confidence`)),
+  ];
+  return (
+    <div data-testid="staff-run-review" className="mt-4 border border-line rounded-[10px] p-3">
+      <h3 className="label-mono text-xs text-fg font-bold mb-1.5">{tr("要確認（コードが判定）", "Needs review (flagged by code)")}</h3>
+      <p className="text-xs text-dim leading-relaxed mb-2">{tr(
+        `次のものに印を付けます: 支出が予算の ±${pct}% 以内のカテゴリ（ちょうど ${pct}% を含む。予算 ¥0 は対象外）、未分類の経費、モデルが「自信なし（low）」と付けた経費。`,
+        `Flagged: categories whose spending is within ±${pct}% of the budget (exactly ${pct}% included; a ¥0 budget is never flagged), uncategorized expenses, and expenses the model marked "low" confidence.`,
+      )}</p>
+      {items.length > 0 ? (
+        <ul data-testid="staff-run-review-list" className="list-disc pl-5 text-sm text-soft space-y-0.5">
+          {items.map((t, i) => <li key={i}>{t}</li>)}
+        </ul>
+      ) : (
+        <p data-testid="staff-run-review-none" className="text-sm text-soft">{tr("印の付いたものはありません。", "Nothing flagged.")}</p>
+      )}
+      {!review.confidence_requested && (
+        <p data-testid="staff-run-review-noconf" className="text-xs text-dim mt-2 leading-relaxed">{tr(
+          "この記録はモデルに確信度を尋ねる前のものなので、「自信なし」の印は付きません（返答に confidence がない経費は印なし）。",
+          "This recording was made before the prompt asked for a confidence mark, so nothing can be flagged as low confidence (an entry without confidence is not flagged).",
+        )}</p>
+      )}
+    </div>
   );
 }

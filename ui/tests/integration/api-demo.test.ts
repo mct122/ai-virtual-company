@@ -192,6 +192,15 @@ describe("API in demo mode — reads", () => {
     expect((await (await route("board-meeting")).GET(req("/api/board-meeting?staff=no-such-run"))).status).toBe(404);
   });
 
+  it("IT-API-120 the Finance staff run carries the code's 'needs review' flags: ±5% rule matches the figures, no uncategorized item, no confidence asked in that recording", async () => {
+    const body = await (await (await route("board-meeting")).GET(req("/api/board-meeting?staff=finance-expense-check"))).json();
+    expect(body.review).toMatchObject({ near_budget_pct: 5, confidence_requested: false, uncategorized: [], low_confidence: [] });
+    const near = body.categories.filter((c: { budget: number; difference: number }) => c.budget > 0 && Math.abs(c.difference) * 100 <= 5 * c.budget)
+      .map((c: { category: string }) => c.category);
+    expect(body.review.near_budget.map((c: { category: string }) => c.category)).toEqual(near);
+    expect(near).toEqual([]);
+  });
+
   it("IT-API-112 an unknown scenario is 404; malformed / traversal-like ids are 400 and leak nothing", async () => {
     const { GET } = await route("board-meeting");
     const unknown = await GET(req("/api/board-meeting?scenario=no-such-scenario"));

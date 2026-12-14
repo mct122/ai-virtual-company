@@ -11,6 +11,8 @@ Usage:
     python scripts/eval_finance_sets.py --dry-run          # canned replies, no server, no network
     python scripts/eval_finance_sets.py                    # real run against Ollama (free, local)
     python scripts/eval_finance_sets.py --rules-in-prompt  # also state the category rules in the prompt
+    python scripts/eval_finance_sets.py --rescore eval/finance-sets/runs/<run-id> [--sets-file ... --labels-file ...]
+        # no model call: score a recorded run again, with the "needs review" flags, into rescore.json / rescore.md
 
 Writes eval/finance-sets/runs/<run-id>/ (<run-id>-dry for a dry run): one <set-id>.json per set
 (prompts, raw replies, parsed categories, the code-computed report, time and tokens) and
@@ -78,17 +80,34 @@ def score_set(s: dict, labels: dict[str, str], calculation: dict) -> dict:
             e = by_id[i]
             wrong.append({"id": int(i), "vendor": e.get("vendor"), "description": e["description"],
                           "amount": e["amount"], "reference": cat, "model": got.get(i)})
+    # "Needs review" flags as the code computes them for this run (older recordings: recomputed, no confidence).
+    review = calculation.get("review") or finance_calc.review_flags(calculation, s["expenses"])
+    unc_ids = {u["id"] for u in review["uncategorized"]}
+    low_ids = {x["id"] for x in review["low_confidence"]}
+    near_cats = {n["category"] for n in review["near_budget"]}
+    for w in wrong:
+        w["flagged"] = (["uncategorized"] if w["id"] in unc_ids else []) + (["low_confidence"] if w["id"] in low_ids else [])
     calls = {}
     for c in s["budgets"]:
         ref_over = ref["categories"][c]["status"] == "over"
         run_over = calculation["categories"][c]["status"] == "over"
         calls[c] = {"reference": ref["categories"][c]["status"], "run": calculation["categories"][c]["status"],
                     "reference_spent": ref["categories"][c]["spent"], "run_spent": calculation["categories"][c]["spent"],
-                    "correct": ref_over == run_over}
+                    "budget": s["budgets"][c], "correct": ref_over == run_over, "near_budget_flag": c in near_cats}
+        if not calls[c]["correct"]:
+            # the wrong or missing labels that moved money into or out of this category
+            causes = [w for w in wrong if c in (w["reference"], w["model"])]
+            calls[c]["causes"] = [w["id"] for w in causes]
+            calls[c]["caught"] = c in near_cats or any(w["flagged"] for w in causes)
     n = len(s["expenses"])
+    wrong_calls = [v for v in calls.values() if not v["correct"]]
     return {"items": n, "correct": n - len(wrong), "uncategorized": len(calculation["uncategorized"]),
             "overrun_calls_correct": sum(v["correct"] for v in calls.values()), "overrun_calls": len(calls),
-            "overrun_detail": calls, "wrong": wrong}
+            "overrun_detail": calls, "wrong": wrong,
+            "wrong_flagged": sum(1 for w in wrong if w["flagged"]),
+            "wrong_low_confidence": sum(1 for w in wrong if "low_confidence" in w["flagged"]),
+            "low_confidence": len(low_ids), "low_confidence_on_correct": len(low_ids - {w["id"] for w in wrong}),
+            "near_budget_flags": len(near_cats), "wrong_calls_caught": sum(1 for v in wrong_calls if v["caught"])}
 
 
 def _pct(a: int, b: int) -> str:
@@ -103,6 +122,10 @@ def summarize(rows: list[dict]) -> dict:
             "uncategorized": tot("uncategorized"), "uncategorized_rate": _pct(tot("uncategorized"), tot("items")),
             "overrun_calls_correct": tot("overrun_calls_correct"), "overrun_calls": tot("overrun_calls"),
             "retries": tot("retries"), "failed_sets": sum(1 for r in rows if not r["classification_ok"]),
+            "wrong": tot("items") - tot("correct"), "wrong_flagged": tot("wrong_flagged"),
+            "wrong_low_confidence": tot("wrong_low_confidence"), "low_confidence": tot("low_confidence"),
+            "low_confidence_on_correct": tot("low_confidence_on_correct"), "near_budget_flags": tot("near_budget_flags"),
+            "wrong_calls": tot("overrun_calls") - tot("overrun_calls_correct"), "wrong_calls_caught": tot("wrong_calls_caught"),
             "model_time_s": round(sum(r["model_time_s"] or 0 for r in rows), 1),
             "prompt_tokens": tot("prompt_tokens"), "completion_tokens": tot("completion_tokens")}
 
@@ -123,15 +146,26 @@ def render_summary(meta: dict, rows: list[dict], overall: dict) -> str:
                  f"| **{o['uncategorized']} ({o['uncategorized_rate']})** | **{o['overrun_calls_correct']}/{o['overrun_calls']}** "
                  f"| **{o['retries']}** | **{o['model_time_s']} s** | **{o['prompt_tokens']:,} / {o['completion_tokens']:,}** |")
     lines += ["", "## Wrong or missing labels", "",
-              "| Set | # | Vendor: description | Amount | Reference | Model |", "|---|---:|---|---:|---|---|"]
+              "| Set | # | Vendor: description | Amount | Reference | Model | Flagged for review |",
+              "|---|---:|---|---:|---|---|---|"]
     for r in rows:
         for w in r["wrong"]:
+            flag = ", ".join(f.replace("_", " ") for f in w.get("flagged", [])) or "no"
             lines.append(f"| {r['set']} | {w['id']} | {w['vendor']}: {w['description']} | {finance_calc.yen(w['amount'])} "
-                         f"| {w['reference']} | {w['model'] or '(uncategorized)'} |")
+                         f"| {w['reference']} | {w['model'] or '(uncategorized)'} | {flag} |")
     lines += ["", "## Wrong over / not-over calls", ""]
     bad = [(r["set"], c, d) for r in rows for c, d in r["overrun_detail"].items() if not d["correct"]]
     lines += [f"- {sid} {c}: reference {d['reference']} ({finance_calc.yen(d['reference_spent'])}), "
-              f"run {d['run']} ({finance_calc.yen(d['run_spent'])})" for sid, c, d in bad] or ["- none"]
+              f"run {d['run']} ({finance_calc.yen(d['run_spent'])}), budget {finance_calc.yen(d['budget'])}; "
+              f"caused by #{', #'.join(str(i) for i in d['causes']) or '-'}; "
+              f"{'flagged for review' if d['caught'] else 'not flagged'}"
+              f"{' (near budget)' if d['near_budget_flag'] else ''}" for sid, c, d in bad] or ["- none"]
+    lines += ["", "## Needs-review flags (computed by code)", "",
+              f"- Wrong or missing labels flagged (uncategorized or low confidence): {o['wrong_flagged']}/{o['wrong']} "
+              f"(low confidence: {o['wrong_low_confidence']})",
+              f"- Low-confidence marks: {o['low_confidence']} ({o['low_confidence_on_correct']} on labels that were right)",
+              f"- Categories flagged near budget (±{finance_calc.NEAR_BUDGET_PCT}%): {o['near_budget_flags']} of {o['overrun_calls']}",
+              f"- Wrong over / not-over calls flagged (near budget, or a cause flagged): {o['wrong_calls_caught']}/{o['wrong_calls']}"]
     return "\n".join(lines) + "\n"
 
 
@@ -154,6 +188,40 @@ class _DryProvider:
     ollama_chat = staticmethod(_canned_chat)
 
 
+def score_records(records: list[tuple[dict, dict]], labels: dict[str, dict[str, str]]) -> list[dict]:
+    """One row per (set, recording): score_set() plus retries, time and tokens from the recording."""
+    rows = []
+    for s, rec in records:
+        rows.append({"set": s["id"], "month": s["month"], **score_set(s, labels[s["id"]], rec["calculation"]),
+                     "classification_ok": rec["classification_ok"], "retries": max((rec["calls"] or 1) - 1, 0),
+                     "model_time_s": rec["model_time_s"], "prompt_tokens": rec["prompt_tokens"] or 0,
+                     "completion_tokens": rec["completion_tokens"] or 0})
+    return rows
+
+
+def rescore(run_dir: Path, sets_file: Path, labels_file: Path) -> Path:
+    """Score a recorded run again with the current scoring (needs-review flags included). No model call.
+
+    Reads <run_dir>/summary.json and the per-set recordings, leaves them unchanged, and writes
+    rescore.json and rescore.md next to them.
+    """
+    old = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    by_id = {s["id"]: s for s in load_sets(sets_file)["sets"]}
+    records = [(by_id[r["set"]], json.loads((run_dir / f"{r['set']}.json").read_text(encoding="utf-8")))
+               for r in old["per_set"]]
+    rows = score_records(records, load_labels(labels_file))
+    meta = {k: v for k, v in old.items() if k not in ("overall", "per_set")}
+    meta["rescored_with"] = "scripts/eval_finance_sets.py --rescore (current scoring incl. needs-review flags; no model call)"
+    overall = summarize(rows)
+    (run_dir / "rescore.json").write_text(json.dumps({**meta, "overall": overall, "per_set": rows}, ensure_ascii=False,
+                                                     indent=2) + "\n", encoding="utf-8", newline="\n")
+    md = render_summary(meta, rows, overall).replace("# Finance eval run", "# Finance eval run (rescored, no model call)", 1)
+    (run_dir / "rescore.md").write_text(md, encoding="utf-8", newline="\n")
+    print(f"Rescored {run_dir.name}: wrong labels flagged {overall['wrong_flagged']}/{overall['wrong']}, "
+          f"wrong calls flagged {overall['wrong_calls_caught']}/{overall['wrong_calls']}")
+    return run_dir
+
+
 def main(argv: list[str] | None = None) -> Path:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="canned replies, no server")
@@ -162,7 +230,10 @@ def main(argv: list[str] | None = None) -> Path:
     ap.add_argument("--sets-file", default=str(SETS_DIR / "sets.json"))
     ap.add_argument("--labels-file", default=str(SETS_DIR / "labels.json"))
     ap.add_argument("--out-dir", default=str(SETS_DIR / "runs"))
+    ap.add_argument("--rescore", metavar="RUN_DIR", help="score a recorded run again (no model call)")
     args = ap.parse_args(argv)
+    if args.rescore:
+        return rescore(Path(args.rescore), Path(args.sets_file), Path(args.labels_file))
 
     import agent_runner as ar
     if not args.dry_run:
@@ -206,14 +277,7 @@ def main(argv: list[str] | None = None) -> Path:
             os.environ["STAFF_LOCAL_DEPTS"] = saved_env
 
     # Scoring: the reference labels are read only now, after every model call.
-    labels = load_labels(Path(args.labels_file))
-    rows = []
-    for s, rec in records:
-        row = {"set": s["id"], "month": s["month"], **score_set(s, labels[s["id"]], rec["calculation"]),
-               "classification_ok": rec["classification_ok"], "retries": max((rec["calls"] or 1) - 1, 0),
-               "model_time_s": rec["model_time_s"], "prompt_tokens": rec["prompt_tokens"] or 0,
-               "completion_tokens": rec["completion_tokens"] or 0}
-        rows.append(row)
+    rows = score_records(records, load_labels(Path(args.labels_file)))
     base_url, model, timeout = llm_provider.ollama_settings()
     meta = {"run_id": run_id, "date": started.isoformat(timespec="seconds"), "dry_run": args.dry_run,
             "model": records[0][1]["model"] if records else model, "base_url": base_url,

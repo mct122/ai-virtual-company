@@ -93,7 +93,8 @@ def test_score_set_and_summary():
     perfect = efs.score_set(s, labels, right)
     assert perfect["correct"] == 8 and perfect["wrong"] == [] and perfect["overrun_calls_correct"] == 4
     assert perfect["overrun_detail"]["Travel"] == {"reference": "at", "run": "at", "reference_spent": 9800,
-                                                    "run_spent": 9800, "correct": True}
+                                                    "run_spent": 9800, "budget": 9800, "correct": True,
+                                                    "near_budget_flag": True}
     # the model calls the software bought with the travel card Travel, and leaves the laptop out
     got = [{"id": int(i), "category": c} for i, c in labels.items() if i != "5"]
     got[5]["category"] = "Travel"
@@ -110,8 +111,8 @@ def test_score_set_and_summary():
     assert (o["correct"], o["items"], o["category_accuracy"], o["uncategorized_rate"]) == (14, 16, "87.5%", "6.2%")
     assert (o["overrun_calls_correct"], o["retries"], o["model_time_s"], o["prompt_tokens"]) == (6, 1, 10.0, 150)
     md = efs.render_summary({"run_id": "r", "model": "m", "rules_in_prompt": False, "dry_run": False}, rows, o)
-    assert "| S1b | 7 | PixelForge: PixelForge licence, paid with the travel card | ¥9,800 | Software | Travel |" in md
-    assert "(uncategorized)" in md and "- S1b Travel: reference at (¥9,800), run over (¥19,600)" in md
+    assert "| S1b | 7 | PixelForge: PixelForge licence, paid with the travel card | ¥9,800 | Software | Travel | no |" in md
+    assert "(uncategorized)" in md and "- S1b Travel: reference at (¥9,800), run over (¥19,600), budget ¥9,800" in md
     assert efs._pct(1, 0) == "n/a"
     assert "- none" in efs.render_summary({"run_id": "r", "model": "m", "rules_in_prompt": True, "dry_run": True},
                                           [rows[0]], efs.summarize([rows[0]]))
@@ -151,3 +152,65 @@ def test_eval_dry_run_and_fake_server(ws, fake_server, no_sdk, tmp_path, monkeyp
     assert efs.RULES_PROMPT in fake_server.requests[-1]["body"]["messages"][1]["content"]
     assert json.loads((ruled / "summary.json").read_text(encoding="utf-8"))["rules_in_prompt"] is True
     assert os.environ["STAFF_LOCAL_DEPTS"] == "経理"
+
+
+def test_holdout_sets_are_new_and_consistent():
+    """UT-PY-154: the 4 holdout sets (8-20 expenses each) use the same categories and shape, share no vendor or description with the 8 tuning sets, include refunds and ambiguous items (rule-decided labels), and their labels cover every id."""
+    hold = efs.load_sets(efs.SETS_DIR / "holdout-sets.json")
+    hlab = efs.load_labels(efs.SETS_DIR / "holdout-labels.json")
+    assert hold["categories"] == CATS and [s["id"] for s in hold["sets"]] == ["H1", "H2", "H3", "H4"]
+    old_vendors = {e["vendor"] for s in SETS["sets"] for e in s["expenses"]}
+    old_desc = {e["description"] for s in SETS["sets"] for e in s["expenses"]}
+    for s in hold["sets"]:
+        assert 8 <= len(s["expenses"]) <= 20 and list(s["budgets"]) == CATS
+        assert any(e["amount"] < 0 for e in s["expenses"])
+        for e in s["expenses"]:
+            assert set(e) == {"id", "date", "vendor", "description", "amount"} and e["date"].startswith(s["month"])
+            assert e["vendor"] not in old_vendors and e["description"] not in old_desc
+        assert set(hlab[s["id"]]) == {str(e["id"]) for e in s["expenses"]} and set(hlab[s["id"]].values()) <= set(CATS)
+    raw = json.loads((efs.SETS_DIR / "holdout-labels.json").read_text(encoding="utf-8"))
+    assert sum(1 for items in raw["labels"].values() for v in items.values() if v.get("rule")) >= 20
+
+
+def test_scoring_counts_what_the_review_flags_would_have_caught(tmp_path):
+    """UT-PY-155: per wrong label, whether it was flagged (uncategorized / low confidence); per wrong over/not-over call, the labels that caused it and whether a reviewer was pointed at it (near budget, or a cause flagged); low-confidence marks on right labels are counted; --rescore re-scores a recording without a model call."""
+    s = SETS["sets"][1]  # S2: Travel budget 40,000, reference spent 41,800 (over)
+    labels = LABELS["S2"]
+    got = [{"id": int(i), "category": c} for i, c in labels.items()]
+    got[5] = {"id": 6, "category": "Office supplies", "confidence": "low"}   # staff lunch: wrong, marked low
+    got[0] = {"id": 1, "category": "Software", "confidence": "low"}          # right, but marked low
+    del got[9]                                                                # refund omitted
+    calc = fc.compute(s["expenses"], s["budgets"], got)
+    r = efs.score_set(s, labels, calc)
+    assert [(w["id"], w["flagged"]) for w in r["wrong"]] == [(6, ["low_confidence"]), (10, ["uncategorized"])]
+    assert (r["wrong_flagged"], r["wrong_low_confidence"], r["low_confidence"], r["low_confidence_on_correct"]) == (2, 1, 2, 1)
+    travel = r["overrun_detail"]["Travel"]
+    assert travel["correct"]  # 40,000 + 4,000 back from the missing refund: still over
+    # without the refund line missing, the lunch alone turns over into "at": a wrong call, near budget, cause flagged
+    got2 = [{"id": int(i), "category": c} for i, c in labels.items()]
+    got2[5] = {"id": 6, "category": "Office supplies"}
+    r2 = efs.score_set(s, labels, fc.compute(s["expenses"], s["budgets"], got2))
+    t2 = r2["overrun_detail"]["Travel"]
+    assert (t2["correct"], t2["causes"], t2["near_budget_flag"], t2["caught"]) == (False, [6], True, True)
+    assert r2["wrong_calls_caught"] == 1 and r2["near_budget_flags"] >= 1
+    # an old recording (no "review" in its calculation) is scored with flags recomputed by code
+    old_calc = {k: v for k, v in calc.items() if k not in ("review", "low_confidence_ids")}
+    assert efs.score_set(s, labels, old_calc)["wrong_flagged"] == 1
+    # --rescore: writes rescore.json / rescore.md next to an existing recording, touches nothing else
+    run = tmp_path / "run"
+    run.mkdir()
+    rec = {"calculation": calc, "classification_ok": True, "calls": 1, "model_time_s": 1.0,
+           "prompt_tokens": 10, "completion_tokens": 2}
+    (run / "S2.json").write_text(json.dumps(rec), encoding="utf-8")
+    (run / "summary.json").write_text(json.dumps({"run_id": "r", "model": "m", "rules_in_prompt": True, "dry_run": False,
+                                                   "per_set": [{"set": "S2"}], "overall": {}}), encoding="utf-8")
+    before = (run / "summary.json").read_text(encoding="utf-8")
+    assert efs.main(["--rescore", str(run)]) == run
+    out = json.loads((run / "rescore.json").read_text(encoding="utf-8"))
+    assert out["overall"]["wrong_flagged"] == 2 and out["overall"]["wrong"] == 2 and "rescored_with" in out
+    md = (run / "rescore.md").read_text(encoding="utf-8")
+    assert md.startswith("# Finance eval run (rescored, no model call) r")
+    assert "| S2 | 6 | Noodle Stand Kaze: Lunch on the trade-show day (staff only) | ¥1,800 | Travel | Office supplies | low confidence |" in md
+    assert "- Wrong or missing labels flagged (uncategorized or low confidence): 2/2 (low confidence: 1)" in md
+    assert "- Low-confidence marks: 2 (1 on labels that were right)" in md
+    assert (run / "summary.json").read_text(encoding="utf-8") == before
