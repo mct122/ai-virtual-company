@@ -122,4 +122,5 @@ fixes #XX
 - `docs/templates/design.md` — design document template
 - `docs/templates/todos.md` — TODO list template
 - `docs/templates/conversations/ai-human.md` — AI-human discussion log template
-- `CLAUDE.md` — company-wide rules
+- `company/CLAUDE.md` — company-wide rules
+- `CLAUDE.md` — instructions for working on this repository's code

@@ -122,4 +122,5 @@ fixes #XX
 - `docs/templates/design.md` — 設計書テンプレート
 - `docs/templates/todos.md` — TODOリストテンプレート
 - `docs/templates/conversations/ai-human.md` — AI-Human議論ログテンプレート
-- `CLAUDE.md` — 会社全体ルール
+- `company/CLAUDE.md` — 会社全体ルール
+- `CLAUDE.md` — このリポジトリのコードを扱うときの指示

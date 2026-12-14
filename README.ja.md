@@ -29,44 +29,107 @@
 2. **取締役会議**：COO エージェントが議題を設定し、**CTO・CMO・CFO が並列で意見を出し**（`anyio` タスクグループ）、COO が1つの方針にまとめます。既定は Claude で、Ollama 経由の無料ローカルモデル（`LLM_PROVIDER=ollama`）でも動きます。
 3. **ディスパッチ**：チャットのメッセージや `@メンション` はインボックスのタスクファイルになり、**PM エージェント**がチャンネルのメンバーの中から適任者に振り分けます。
 4. **実行**：各社員は **Claude Agent SDK** で動き、部署ごとにツール・モデル・コスト上限が決まっています（例：リサーチは Web 検索可、経理は編集不可）。
-5. **部署ルールをコード化**：`company/` 以下の各部署に `CLAUDE.md`（ルール）と `SKILL.md`（手順書）があり、エージェントでもターミナルの Claude Code でも同じルールが適用されます。
+5. **部署ルールはファイル**：`company/` 以下の各部署に `CLAUDE.md`（ルール）と `SKILL.md`（手順書）があり、全社ルールは `company/CLAUDE.md` にあります。Claude Code はそのフォルダで作業するときにこれを読み、社員エージェントには `company/agents/context.py` が組み立てるプロンプトで主要なルールを渡します（[アーキテクチャ](#アーキテクチャハーネス設計)）。
 6. **Human in the loop**：本番操作・クライアントへの送信・支出は CEO 承認が必須。エスカレーションは PM → チーフ・オブ・スタッフ → CEO の順。
+
+## アーキテクチャ：ハーネス設計
+
+エージェント同士のつなぎ方、それぞれに渡す情報、作業の検証、記録されるログ、人間の承認が必要なものをまとめます。各項目に実装しているファイルを書いています。
 
 ```mermaid
 flowchart TD
-    CEO([CEO - 人間]) -->|指示| UI[Next.js チャットUI<br/>チャンネル / DM / プロジェクト]
-    CEO -->|python main.py| BOARD
+    CEO([CEO - 人間])
 
-    subgraph BOARD[取締役会議 - agents/]
-        COO1[COO: 議題設定] --> CTO[CTO]
-        COO1 --> CMO[CMO]
-        COO1 --> CFO[CFO]
-        CTO --> COO2[COO: 方針を1つに]
-        CMO --> COO2
-        CFO --> COO2
+    subgraph PLAN[プランナー - agents/board_meeting.py]
+        COO1[COO: 議題設定] --> EXE[CTO・CMO・CFO が並列で意見]
+        EXE --> COO2[COO: 方針を1つに]
+        COO2 --> WBS[PM: 担当者つき WBS]
     end
 
-    BOARD -.->|LLM_PROVIDER=claude 既定| SDK[Claude Agent SDK]
-    BOARD -.->|LLM_PROVIDER=ollama| OLL[手元の Ollama<br/>無料のローカルモデル・OpenAI 互換 API]
+    CEO -->|python main.py| COO1
+    CEO -->|メッセージ・@メンション・DM| UI[Next.js UI - ui/]
+    PLAN -.->|LLM_PROVIDER| LLM[Claude Agent SDK または手元の Ollama]
+    WBS --> MEET[(memory/meetings/)]
 
-    UI -->|メッセージ + @メンション| INBOX[(inbox/ タスクファイル)]
-    INBOX --> PM[PMエージェント: 振り分け・分解<br/>company/agents/dispatch.py]
-    PM --> RUN[agent_runner.py<br/>Claude Agent SDK]
-
-    subgraph DEPTS[各部署 - company/*/CLAUDE.md + SKILL.md]
-        DEV[開発]
-        RES[リサーチ]
-        QA[QA]
-        FIN[経理]
-        LEG[法務]
-        MORE[ほか6部署]
-    end
-
-    RUN --> DEPTS
-    DEPTS -->|返信| CH[(channels/ JSON)]
+    UI -->|メタデータ行つきタスクファイル| INBOX[(inbox/ タスクファイル)]
+    INBOX --> ROUTE[PM の振り分け - dispatch.py・routing.py<br/>チャンネルのメンバーのみ]
+    ROUTE --> EXEC[実行者: 社員エージェント - agent_runner.py<br/>部署ごとのツール・モデル・予算]
+    CTX[コンテキスト - context.py・messaging.py・storage.py] --> EXEC
+    EXEC -->|返信| CH[(channels/ JSON)]
     CH -->|SSE| UI
-    DEPTS -->|承認が必要| ESC[escalations/] --> CEO
+    EXEC --> LOG[(タスクログ・agent_log・task_stack)]
+    EXEC --> CHECK{返信チェック - escalation.py}
+    CHECK -->|担当外・@メンション| INBOX
+    CHECK -->|承認が必要・情報不足| ESC[(escalations/)]
+    ESC -->|通知・board/status.md・/escalations 画面| CEO
+    EXEC --> LEARN[learning.py: 教訓・振り返り] --> CTX
 ```
+
+### 役割
+
+| 役割 | 担当 | コード | 内容 |
+|---|---|---|---|
+| プランナー | COO | `agents/board_meeting.py` | CEO の指示を議題にし、3人の意見を1つの実行計画にまとめる |
+| 助言役 | CTO・CMO・CFO | `agents/board_meeting.py` | 同じ議題に同時に回答（`anyio` タスクグループ）。ツールなし、最大3ターン |
+| タスク計画・振り分け | PM（Morgan） | `board_meeting.py`（WBS）、`company/agents/dispatch.py`、`routing.py` | WBS（担当・期限・優先度・依存関係）を作り、インボックスの各タスクをチャンネルのメンバーから1人に割り当てる |
+| 実行者 | 11部署・21名の社員 | `company/agents/roster.py`、`agent_runner.py` | Claude Agent SDK で作業。部署ごとのツール（`DEPT_TOOLS`）・モデル（`DEPT_MODEL`）・コスト上限（`DEPT_MAX_BUDGET`）・30ターン |
+| 評価者 | Checker としての QA エージェント | `agent_runner.run_checker_task` | 成果物を仕様と突き合わせ、決まった形式（一致・不一致・仕様外の追加・未実装・判定）で報告する。PM の流れから呼ぶための関数で、`dispatch.py` からはまだ自動では呼ばれない |
+
+取締役会議の実行フェーズ（任意、`execute_tasks`）では、秘書・エンジニア・リサーチャー・QA が自分の担当の進め方を書き、QA がテスト仕様書の骨子を作ります。
+
+### コンテキストの組み立てと受け渡し
+
+- **取締役会議:** 各役員のシステムプロンプトはペルソナ（`agents/personas.py`、`COMPANY_LANG=ja` なら `personas_ja.py`）。ステップ間で渡すのはテキストだけです（議題と CEO 指示 → 助言役、3つの意見 → COO、計画 → PM）。
+- **ファイルによるメッセージバス:** UI は各メッセージを `.txt` のタスクファイルとして `inbox/` に書きます。先頭は `【チャンネル: general】` のようなメタデータ行です（書式は `company/agents/config.py` の `MARK_*`）。`dispatch.py` が `inbox/`・`company/agents/inbox/`・`projects/_inbox/` を読み、処理済みファイルを `company/agents/processed/` に移します。返信は `channels/<id>/messages.json`・`company/agents/dm/<名前>.json`・`projects/<名前>/chat.json` に追記され、UI が SSE で表示します。返信中の `@メンション` は新しいインボックスファイルになり（1段まで、チャンネルのメンバーのみ）、`依存タスク` 行があるタスクは依存先が終わるまで待ちます。
+- **社員のシステムプロンプト**（`context.build_agent_system`）: ペルソナ（`roster.py`、`COMPANY_LANG=ja` なら `roster_ja.py`）＋全社の行動規範（`CORE_VALUES`：推測禁止、Checker のルール、エスカレーションの書式）＋社員名簿＋信頼する同僚（`company/agents/state/relationships.json`）＋スコア上位8件のフィードバック＋最新の振り返り＋CEO の好み。PM にはプロジェクトの RTM の未完了数（`rtm.py`）も入ります。
+- **タスクのプロンプト:** 会話の直近10件、ほかのチャンネルでのやり取り（`company/agents/state/agent_log/`）、プロジェクトの `brief.md`・`tasks.md`・`scope.md`・`wbs.md`・`notes.md`（長さを制限）、連携したワークスペースのファイル、添付ファイル（`messaging.py`、`storage.py`）。
+- **ルールファイル:** `company/CLAUDE.md`（全社ルール）と `company/<部署>/CLAUDE.md`・`SKILL.md` は、そのフォルダで作業する Claude Code 向けのルールと手順書です。`agent_runner.py` は `setting_sources` を設定していないので、SDK での実行はこれらのファイルを読み込みません。社員エージェントのルールは上のプロンプトで渡します。
+- **記憶と学習**（`learning.py`）: CEO の指摘は社員ごとのフィードバック（`company/agents/feedback/`）に、CEO の好みは `company/agents/memory/ceo_preferences.md` に、案件の事実はプロジェクトの `notes.md` に保存されます。SDK のタスクが終わるたびに1行の教訓を追加でき、5件終わるごとに振り返り（`company/agents/reflection/`）を書きます。
+
+### 検証
+
+| チェック | 確認できること | 場所 |
+|---|---|---|
+| 偽モデルを使う pytest | 振り分け、プロンプト、ディスパッチ、エスカレーション、学習、取締役会議（並列・エラー・タイムアウト・不正な出力）。`tests/fakes.py` が Anthropic クライアントを置き換え、`tests/conftest.py` が実行時フォルダをすべて一時フォルダに向けるので、有料 API を呼ぶテストはありません | `tests/`、CI でカバレッジ 95% 未満は失敗 |
+| UI テスト | Vitest の単体＋API 結合（カバレッジ閾値つき）、`test:i18n`（UI の文字列すべてに日英がある）、`test:demo`、Chrome での `test:e2e`、`test:a11y`（axe）、`test:security`、`test:visual`（Windows の基準画像） | `ui/tests/`、`.github/workflows/ci.yml` |
+| 取締役会議の評価（Claude） | 架空の固定指示3件×3回で、成功率・所要時間・トークン・コスト・計画の一貫性を測る。予算上限あり（既定 $3）。`--dry-run` は費用ゼロ | `scripts/eval_board_meeting.py` → `eval/REPORT.md` |
+| ローカルモデルの評価（Ollama） | 同じローカルモデルで「1回で直接答える」と「取締役会議」を比べ、[docs/eval-rubric.md](docs/eval-rubric.md) で採点 | `scripts/eval_local.py` → `eval/LOCAL_REPORT.md` |
+| 製品内のチェック | Checker モード（上記）、RTM の抜け漏れチェック（`rtm.py`：設計・実装・テストの抜け、`is_ready_for_release`）、デッドロック検知（`escalation.check_deadlock`：差し戻し3回で緊急エスカレーション）。いずれも関数として用意しており、現在つながっているのは RTM の未完了数（PM のプロンプト）だけです | `company/agents/` |
+
+マージ前のチェックリストは [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) にあります。
+
+### ログとトレーサビリティ
+
+| 内容 | 保存先 | 書き込み元 |
+|---|---|---|
+| 取締役会議：指示・議題・3人の意見・計画・WBS・実行フェーズ | `memory/meetings/<日時>.md` | `board_meeting.save_meeting_log` |
+| SDK のタスクごと：タスク・結果・使ったツール・変更ファイル・コスト・状態 | `company/agents/logs/tasks/`（プロジェクト名を渡したときは `projects/<案件>/deliverables/` にも） | `agent_runner._save_log` |
+| 社員ごとの全やり取り（チャンネル・DM をまたぐ） | `company/agents/state/agent_log/<社員>.jsonl` | `storage.log_agent_exchange` |
+| タスクの状態（実行中・完了・失敗、担当、チャンネル、時刻） | `company/agents/state/task_stack.json` | `storage.stack_register`、`stack_complete` |
+| 処理済みのインボックスファイル | `company/agents/processed/` | `storage.mark_processed` |
+| エスカレーションと質問リスト | `escalations/urgent/`・`escalations/normal/`、まとめは `board/status.md` | `escalation.py` |
+| ディスパッチ・自発投稿の実行記録 | `board/HEARTBEAT.md`（直近30回）、`company/agents/state/proactive_log.json`・`pdca_log.json` | `storage.update_heartbeat`、`autonomy.py` |
+| 要件のトレーサビリティ（REQ-ID → 設計 → コード → テスト） | `projects/<案件>/rtm.json` | `rtm.py` |
+| 評価の実行結果 | `eval/results/`、`eval/local/<run-id>/` | `scripts/eval_*.py` |
+
+これらは実行時のデータで、`.gitignore` で除外しています（実際に実行した評価のレポートと生データは除く。ドライランの出力は除外）。
+
+### 承認ルール
+
+**コードで強制している制限**
+- 部署ごとのツール（`DEPT_TOOLS`）：例えば `Edit` を使えるのは開発とインフラだけ、Web 検索はマーケ・リサーチ・法務・個人サポートだけ。GitHub（MCP）は5部署のみで、`GITHUB_TOKEN` があるときだけ。
+- タスクごとのコスト上限（`DEPT_MAX_BUDGET`、$0.20〜$2.00）と30ターン。上限に達すると SDK が実行を止めます。
+- 割り当てやメンションへの返信はチャンネルのメンバーだけ。メンションの連鎖は1段まで。自分自身への再委任はできません。
+- デモモード（`DEMO_MODE=true`）では書き込みとエージェント操作をすべて `403` で拒否します。
+- 社員エージェントは `permission_mode="bypassPermissions"` で動きます。許可リスト内のツール呼び出しは1回ずつ確認されず、作業フォルダはサンドボックスではありません。
+
+**コードが CEO に上げるもの**
+- 緊急・承認のキーワード（例：「障害」「承認が必要」「スコープ外」、英語の "outage" "needs approval" など）を含む返信は `escalations/urgent/` か `escalations/normal/` にファイルを書きます（`detect_escalation_in_reply`）。
+- 情報不足を示す返信は、選択肢 A / B / C つきの質問リストを書きます。CEO は `inbox/` にファイルを置いて答えます（`detect_info_shortage`）。
+- `python company/agents/company.py escalate` は PM → チーフ・オブ・スタッフ → CEO の順に上げ、会社の状態ファイルに記録します。
+- 新しいエスカレーションは Windows の通知を出し、`board/status.md` を更新します。UI では `/escalations` に一覧が出ます。
+
+**文書のルール**（`company/CLAUDE.md` の「CEO escalation criteria」と「Decision authority」）：本番操作（Railway・DB・デプロイ）は設計書と CEO 承認が必要。クライアントへのメッセージはエージェントが下書きし CEO が送る。スコープ外の作業、5万円以上の支出、法的リスク、新しい社員の追加は CEO が判断。それ以外は確認なしで進めます。これはエージェントへの指示であり、コードがこうした操作を止めるわけではありません。上のように返信の中から検知します。
 
 ## スクリーンショット
 
@@ -200,6 +263,8 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 ## 品質：テストと CI
 
+変更をマージする前に [Definition of Done（完了の定義）](DEFINITION_OF_DONE.md) をすべて満たす必要があります。
+
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
 自動テスト 896 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
@@ -239,6 +304,7 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 ```
 agents/            取締役会議（COO / CTO / CMO / CFO のペルソナと並列議論）とモデルの切り替え（llm_provider.py：Claude かローカルの Ollama）
 company/agents/    社員名簿・PM振り分け（routing.py・dispatch.py）・Agent SDK ランナー・朝会・スケジューラー。company.py は CLI
+company/CLAUDE.md  エージェント向けの全社ルール（日本語の原文は ja/company/CLAUDE.md）
 company/<部署>/    各部署の CLAUDE.md（ルール）と SKILL.md（手順書）。英語
 ja/                日本語の原文のルールとドキュメント（COMPANY_LANG=ja でエージェントも日本語に）
 ui/                Next.js チャットUI（チャンネル・DM・プロジェクト・名簿・エスカレーション）
@@ -247,6 +313,8 @@ sample_data/       scripts/seed_demo.py がコピーする架空のデモデー�
 ui/demo-data/      デモモードで返す読み取り専用データ（scripts/build_demo_data.py で生成）
 scripts/           シード・デモデータ生成・取締役会議の評価（eval_board_meeting.py：Claude API、eval_local.py：ローカルモデル）
 tests/             pytest（API はモック）
+CLAUDE.md          このリポジトリのコードを扱うエージェント向けの指示
+DEFINITION_OF_DONE.md  マージ前に満たすべき条件
 ```
 
 このリポジトリに出てくる社員・クライアントはすべて架空です。

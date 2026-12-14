@@ -818,7 +818,7 @@ PM（Morgan）がタスクをアサインするとき、以下の単位まで必
 
 ```
 AI Virtual Company/
-├── CLAUDE.md                  ← このファイル（全体ルール）
+├── CLAUDE.md                  ← このリポジトリのコードを扱うときの指示
 │
 ├── 📥 inbox/                  ← CEOが書く唯一の場所
 │   ├── task_〇〇.txt           （タスク指示）
@@ -900,6 +900,7 @@ AI Virtual Company/
 │       └── knowledge/         ← 案件固有ナレッジ・議事録
 │
 ├── company/                   ← 社内
+│   ├── CLAUDE.md              ← このファイル（全体ルール）
 │   ├── secretariat/
 │   ├── pm/
 │   ├── research/

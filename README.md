@@ -29,44 +29,107 @@ This project gives one person a small company of AI agents that **argue with eac
 2. **Board meeting:** the COO agent sets the agenda, then the **CTO, CMO and CFO agents give their views in parallel** (`anyio` task group), and the COO merges them into one plan. It runs on Claude by default, or on a free local model through Ollama (`LLM_PROVIDER=ollama`).
 3. **Dispatch:** chat messages and `@mentions` become task files in an inbox. The **PM agent** reads each task and routes it to the right staff member, limited to the members of that channel.
 4. **Execution:** each staff agent runs through the **Claude Agent SDK** with tools, model and cost cap set by its department (e.g. Research gets web search; Finance gets no edit rights).
-5. **Department rules as code:** every department has a `CLAUDE.md` (rules) and `SKILL.md` (playbooks) under `company/`, so the same rules apply whether work is done by the agents or by Claude Code in the terminal.
+5. **Department rules as files:** every department has a `CLAUDE.md` (rules) and `SKILL.md` (playbooks) under `company/`, and the company-wide rules are in `company/CLAUDE.md`. Claude Code reads them when it works in those folders; the staff agents get the core rules through the prompt built in `company/agents/context.py` (see [Architecture](#architecture-harness-design)).
 6. **Human in the loop:** production changes, client messages and spending need CEO approval; escalations go PM → Chief of Staff → CEO.
+
+## Architecture: harness design
+
+How the agents are wired together, what each one is given, how the work is checked, what is logged and what needs a human. Every point names the file that implements it.
 
 ```mermaid
 flowchart TD
-    CEO([CEO - human]) -->|instruction| UI[Next.js chat UI<br/>channels / DMs / projects]
-    CEO -->|python main.py| BOARD
+    CEO([CEO - human])
 
-    subgraph BOARD[Board meeting - agents/]
-        COO1[COO: set agenda] --> CTO[CTO]
-        COO1 --> CMO[CMO]
-        COO1 --> CFO[CFO]
-        CTO --> COO2[COO: one plan]
-        CMO --> COO2
-        CFO --> COO2
+    subgraph PLAN[Planner - agents/board_meeting.py]
+        COO1[COO: agenda] --> EXE[CTO, CMO, CFO in parallel]
+        EXE --> COO2[COO: one plan]
+        COO2 --> WBS[PM: WBS with owners]
     end
 
-    BOARD -.->|LLM_PROVIDER=claude, default| SDK[Claude Agent SDK]
-    BOARD -.->|LLM_PROVIDER=ollama| OLL[Ollama on localhost<br/>free local model, OpenAI-compatible API]
+    CEO -->|python main.py| COO1
+    CEO -->|message, @mention, DM| UI[Next.js UI - ui/]
+    PLAN -.->|LLM_PROVIDER| LLM[Claude Agent SDK or local Ollama]
+    WBS --> MEET[(memory/meetings/)]
 
-    UI -->|message + @mentions| INBOX[(inbox/ task files)]
-    INBOX --> PM[PM agent: route & split<br/>company/agents/dispatch.py]
-    PM --> RUN[agent_runner.py<br/>Claude Agent SDK]
-
-    subgraph DEPTS[Departments - company/*/CLAUDE.md + SKILL.md]
-        DEV[Engineering]
-        RES[Research]
-        QA[QA]
-        FIN[Finance]
-        LEG[Legal]
-        MORE[... 6 more]
-    end
-
-    RUN --> DEPTS
-    DEPTS -->|replies| CH[(channels/ JSON)]
+    UI -->|task file with metadata lines| INBOX[(inbox/ task files)]
+    INBOX --> ROUTE[PM routing - dispatch.py, routing.py<br/>channel members only]
+    ROUTE --> EXEC[Executor: staff agent - agent_runner.py<br/>tools, model, budget per department]
+    CTX[Context - context.py, messaging.py, storage.py] --> EXEC
+    EXEC -->|reply| CH[(channels/ JSON)]
     CH -->|SSE| UI
-    DEPTS -->|needs approval| ESC[escalations/] --> CEO
+    EXEC --> LOG[(task logs, agent_log, task_stack)]
+    EXEC --> CHECK{Reply checks - escalation.py}
+    CHECK -->|out of scope, or @mention| INBOX
+    CHECK -->|approval needed, or info missing| ESC[(escalations/)]
+    ESC -->|notification, board/status.md, /escalations page| CEO
+    EXEC --> LEARN[learning.py: lessons, reflection] --> CTX
 ```
+
+### Roles
+
+| Role | Who | Code | What it does |
+|---|---|---|---|
+| Planner | COO | `agents/board_meeting.py` | Turns the CEO instruction into an agenda, then merges the three opinions into one execution plan |
+| Advisers | CTO, CMO, CFO | `agents/board_meeting.py` | Answer the same agenda at the same time (`anyio` task group); no tools, at most 3 turns |
+| Task planner and router | PM (Morgan) | `board_meeting.py` (WBS step), `company/agents/dispatch.py`, `routing.py` | Writes the WBS (owner, deadline, priority, dependencies); picks one assignee per inbox task, only from the channel's members |
+| Executors | 21 staff in 11 departments | `company/agents/roster.py`, `agent_runner.py` | Do the work through the Claude Agent SDK, with the department's tools (`DEPT_TOOLS`), model (`DEPT_MODEL`), cost cap (`DEPT_MAX_BUDGET`) and 30 turns |
+| Evaluator | QA agent as Checker | `agent_runner.run_checker_task` | Compares a deliverable with its spec and returns a fixed report (matches, mismatches, unrequested additions, missing items, verdict). It is a function the PM flow can call; `dispatch.py` does not call it automatically yet |
+
+The board meeting's optional execution phase (`execute_tasks`) also has the secretary, engineer, researcher and QA describe their part, and QA drafts a test specification outline.
+
+### How context is built and passed
+
+- **Board meeting:** each executive gets its persona as the system prompt (`agents/personas.py`; `personas_ja.py` with `COMPANY_LANG=ja`). Only text passes between steps: agenda + CEO instruction to the advisers, their three opinions to the COO, the plan to the PM.
+- **File-based message bus:** the UI writes each message as a `.txt` task file into `inbox/`, starting with metadata lines such as `【チャンネル: general】` (format defined in `company/agents/config.py`, `MARK_*`). `dispatch.py` reads `inbox/`, `company/agents/inbox/` and `projects/_inbox/`, and moves handled files to `company/agents/processed/`. Replies are appended to `channels/<id>/messages.json`, `company/agents/dm/<name>.json` or `projects/<name>/chat.json`, which the UI streams over SSE. An `@mention` in a reply becomes a new inbox file (one level deep, channel members only); a `依存タスク` line holds a task until the task it depends on is done.
+- **Staff system prompt** (`context.build_agent_system`): persona (`roster.py`, or `roster_ja.py` with `COMPANY_LANG=ja`) + company code of conduct (`CORE_VALUES`: no guessing, Checker rules, escalation format) + staff roster + trusted colleagues (`company/agents/state/relationships.json`) + the 8 highest-scored feedback entries + the latest self-reflection + the CEO's preferences; the PM also gets the project's open RTM gaps (`rtm.py`).
+- **Task prompt:** the last 10 messages of the conversation, the agent's recent exchanges in other channels (`company/agents/state/agent_log/`), the project's `brief.md`, `tasks.md`, `scope.md`, `wbs.md` and `notes.md` (trimmed), files from a linked workspace, and attachments (`messaging.py`, `storage.py`).
+- **Rule files:** `company/CLAUDE.md` (company-wide rules) and `company/<dept>/CLAUDE.md` + `SKILL.md` are the written rules and playbooks for Claude Code sessions working in those folders. `agent_runner.py` does not set `setting_sources`, so the SDK runs do not load these files; staff agents get their rules from the prompt above.
+- **Memory and learning** (`learning.py`): the CEO's corrections become per-agent feedback (`company/agents/feedback/`), stated preferences go to `company/agents/memory/ceo_preferences.md`, project facts to the project's `notes.md`, each finished SDK task can add a one-line lesson, and every 5 finished tasks the agent writes a reflection (`company/agents/reflection/`).
+
+### Verification
+
+| Check | What it proves | Where |
+|---|---|---|
+| pytest with a fake model | Routing, prompts, dispatch, escalation, learning, board meeting (parallel, errors, timeouts, bad output). `tests/fakes.py` replaces the Anthropic client and `tests/conftest.py` points every runtime folder at a temp dir, so no test calls a paid API | `tests/`, CI gate 95% line coverage |
+| UI tests | Vitest unit + API integration with coverage thresholds, `test:i18n` (every UI string has JA and EN), `test:demo`, `test:e2e` in Chrome, `test:a11y` (axe), `test:security`, `test:visual` (Windows baselines) | `ui/tests/`, `.github/workflows/ci.yml` |
+| Board-meeting evaluation (Claude) | Success rate, latency, tokens, cost and plan consistency on 3 fixed fictional instructions x 3 repeats, with a budget cap (default $3); `--dry-run` costs nothing | `scripts/eval_board_meeting.py` -> `eval/REPORT.md` |
+| Local-model evaluation (Ollama) | One direct answer vs. the board meeting on the same local model, scored with [docs/eval-rubric.md](docs/eval-rubric.md) | `scripts/eval_local.py` -> `eval/LOCAL_REPORT.md` |
+| In-product checks | Checker mode (above); RTM gap checks (`rtm.py`: design, implementation, test gaps, `is_ready_for_release`); deadlock guard (`escalation.check_deadlock`: urgent escalation after 3 send-backs). These are functions; only the RTM gap counts are wired in today (into the PM's prompt) | `company/agents/` |
+
+The full merge checklist is in [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md).
+
+### Logs and traceability
+
+| What | Where | Written by |
+|---|---|---|
+| Board meeting: instruction, agenda, three opinions, plan, WBS, execution phase | `memory/meetings/<timestamp>.md` | `board_meeting.save_meeting_log` |
+| Each SDK task: task, result, tools used, changed files, cost, status | `company/agents/logs/tasks/` (also `projects/<project>/deliverables/` when a project name is passed) | `agent_runner._save_log` |
+| Every exchange per agent, across channels and DMs | `company/agents/state/agent_log/<agent>.jsonl` | `storage.log_agent_exchange` |
+| Task status (running / done / failed, agent, channel, times) | `company/agents/state/task_stack.json` | `storage.stack_register`, `stack_complete` |
+| Handled inbox files | `company/agents/processed/` | `storage.mark_processed` |
+| Escalations and question lists | `escalations/urgent/`, `escalations/normal/`, summary in `board/status.md` | `escalation.py` |
+| Dispatch / proactive runs | `board/HEARTBEAT.md` (last 30 runs), `company/agents/state/proactive_log.json`, `pdca_log.json` | `storage.update_heartbeat`, `autonomy.py` |
+| Requirements traceability (REQ-ID -> design -> code -> tests) | `projects/<project>/rtm.json` | `rtm.py` |
+| Evaluation runs | `eval/results/`, `eval/local/<run-id>/` | `scripts/eval_*.py` |
+
+All of these are runtime data and are git-ignored (`.gitignore`), except the reports and raw data of real (not dry-run) evaluations.
+
+### Approval rules
+
+**Limits enforced in code**
+- Tools per department (`DEPT_TOOLS`): e.g. only Engineering and Infrastructure have `Edit`; web search only for Marketing, Research, Legal and Personal support. GitHub access (MCP) only for 5 departments and only when `GITHUB_TOKEN` is set.
+- Cost cap per task (`DEPT_MAX_BUDGET`, $0.20–$2.00) and 30 turns; the SDK stops the run at the cap.
+- Only channel members can be assigned or answer a mention; mention chains stop after one level; an agent cannot delegate to itself.
+- Demo mode (`DEMO_MODE=true`) refuses every write and agent action with `403`.
+- Staff agents run with `permission_mode="bypassPermissions"`: tool calls inside the allowlist are not confirmed one by one, and the working folder is not a sandbox.
+
+**Raised to the CEO by code**
+- A reply with urgent or approval keywords (e.g. "outage", "needs approval", "out of scope") writes a file to `escalations/urgent/` or `escalations/normal/` (`detect_escalation_in_reply`).
+- A reply that says information is missing writes a question list with options A / B / C; the CEO answers by dropping a file in `inbox/` (`detect_info_shortage`).
+- `python company/agents/company.py escalate` runs the ladder PM -> Chief of Staff -> CEO and records it in the company state.
+- New escalations trigger a Windows notification and update `board/status.md`; the UI lists them at `/escalations`.
+
+**Written rules** (`company/CLAUDE.md`, "CEO escalation criteria" and "Decision authority"): production operations (Railway, DB, deploys) need a design doc and CEO approval; client messages are drafted by agents and sent by the CEO; out-of-scope work, costs of ¥50,000 or more, legal risk and new hires go to the CEO; everything else is done without asking. These rules are instructions to the agents. The code does not block such actions; it detects them in replies as above.
 
 ## Screenshots
 
@@ -200,6 +263,8 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 ## Quality: tests and CI
 
+Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it is merged.
+
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
 896 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
@@ -239,6 +304,7 @@ The live evaluation is scoped but not run yet, because it bills an API key. `scr
 ```
 agents/            Board meeting (COO / CTO / CMO / CFO personas, parallel debate) and the model switch (llm_provider.py: Claude or local Ollama)
 company/agents/    Staff roster, PM routing (routing.py, dispatch.py), Agent SDK runner, standup, scheduler; company.py is the CLI
+company/CLAUDE.md  Company-wide rules for the agents (the Japanese original is ja/company/CLAUDE.md)
 company/<dept>/    CLAUDE.md (rules) and SKILL.md (playbooks) for each department, in English
 ja/                The original Japanese rules and docs (agents switch to Japanese with COMPANY_LANG=ja)
 ui/                Next.js chat UI (channels, DMs, projects, roster, escalations)
@@ -247,6 +313,8 @@ sample_data/       Fictional demo data copied in by scripts/seed_demo.py
 ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
 scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model)
 tests/             pytest suite (API mocked)
+CLAUDE.md          Instructions for agents working on this repository's code
+DEFINITION_OF_DONE.md  What must be true before a change is merged
 ```
 
 All staff and clients in this repository are fictional.
