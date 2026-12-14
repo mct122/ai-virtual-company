@@ -16,15 +16,18 @@ const channels = [
   { id: "random", name: "random", type: "custom", description: "" },
 ];
 const roster = [{ key: "Morgan", full_name: "Morgan（プロジェクトマネージャー）", full_name_en: "Morgan (Project Manager)", emoji: "📋", department: "PM" }];
+let statuses: Record<string, unknown> = {};
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   localStorage.clear();
+  statuses = {};
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/channels" && init?.method === "POST") {
       return new Response(JSON.stringify({ ok: true, channel: { id: "new-ch", name: "new-ch", type: "custom", description: "" } }));
     }
-    const body = url === "/api/channels" ? channels : url === "/api/dm" ? { Morgan: { lastMessageAt: "2026-12-02T00:00:00Z" } } : url === "/api/roster" ? roster : {};
+    const body = url === "/api/channels" ? channels : url === "/api/dm" ? { Morgan: { lastMessageAt: "2026-12-02T00:00:00Z" } }
+      : url === "/api/roster" ? roster : url === "/api/agent-status" ? statuses : {};
     return new Response(JSON.stringify(body));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -64,5 +67,34 @@ describe("CompanySidebar (smoke)", () => {
     const toggles = screen.getAllByTestId("language-toggle");
     expect(toggles.length).toBeGreaterThan(0);
     expect(within(toggles[0]).getAllByRole("radio")).toHaveLength(2);
+  });
+
+  it("UT-UI-128 'Start here' is the first navigation link and the product is named AI Virtual Company", async () => {
+    render(<CompanySidebar />);
+    await screen.findAllByText("maple-bakery");
+    const nav = screen.getByRole("navigation");
+    const links = within(nav).getAllByRole("link");
+    expect(links[0]).toHaveAttribute("href", "/start");
+    expect(links[0]).toHaveTextContent("Start here");
+    expect(screen.getAllByText("AI Virtual Company").length).toBe(2); // mobile top bar + sidebar header
+    expect(screen.queryByText("Company Chat")).not.toBeInTheDocument();
+  });
+
+  it("UT-UI-129 the team heading counts the agents and each agent has a status light from /api/agent-status", async () => {
+    statuses = { Morgan: "needs_you" };
+    render(<CompanySidebar />);
+    expect(await screen.findByRole("button", { name: /Team · 1 agents/ })).toBeInTheDocument();
+    expect(screen.getByTestId("status-legend")).toHaveTextContent("WorkingNeeds youIdle");
+    const dm = (await screen.findAllByRole("link", { name: /Morgan \(Project Manager\)/ }))[0];
+    expect(dm).toHaveAttribute("href", "/dm/Morgan");
+    expect(await within(dm).findByRole("img", { name: "Needs you" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(c => c[0])).toContain("/api/agent-status");
+  });
+
+  it("UT-UI-130 an agent missing from the status map (or a failed status request) shows Idle", async () => {
+    statuses = { Someone: "working" };
+    render(<CompanySidebar />);
+    const dm = (await screen.findAllByRole("link", { name: /Morgan \(Project Manager\)/ }))[0];
+    expect(within(dm).getByRole("img", { name: "Idle" })).toBeInTheDocument();
   });
 });

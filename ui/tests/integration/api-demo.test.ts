@@ -129,6 +129,42 @@ describe("API in demo mode — reads", () => {
     for (const r of ["COO", "CTO", "CMO", "CFO"]) expect(roles.has(r)).toBe(true);
   });
 
+  it("IT-API-110 GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode", async () => {
+    const body = await (await (await route("board-meeting")).GET(req("/api/board-meeting"))).json();
+    expect(body.demo).toBe(true);
+    expect(body.scenarios.map((s: { id: string }) => s.id)).toEqual(["hire-designer", "cut-costs", "vancouver"]);
+    for (const s of body.scenarios) {
+      expect(Object.keys(s).sort()).toEqual(["id", "label", "label_en"]);
+      expect(s.label_en).toBeTruthy();
+    }
+  });
+
+  it.each(["hire-designer", "cut-costs", "vancouver"])("IT-API-111 GET /api/board-meeting?scenario=%s returns that transcript (200, JA + EN)", async id => {
+    const res = await (await route("board-meeting")).GET(req(`/api/board-meeting?scenario=${id}`));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.id).toBe(id);
+    expect(body.instruction).toBeTruthy();
+    expect(body.instruction_en).toBeTruthy();
+    expect(body._note_en).toMatch(/fictional/i);
+    expect(body.steps.map((s: { role: string }) => s.role)).toEqual(["COO", "CTO", "CMO", "CFO", "COO"]);
+    for (const s of body.steps) expect(s.content_en).toBeTruthy();
+  });
+
+  it("IT-API-112 an unknown scenario is 404; malformed / traversal-like ids are 400 and leak nothing", async () => {
+    const { GET } = await route("board-meeting");
+    const unknown = await GET(req("/api/board-meeting?scenario=no-such-scenario"));
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toEqual({ error: "scenario not found" });
+    for (const bad of ["", "..%2Fsample_board_meeting", "../board/scenarios", "..", "%2E%2E", "a/b", "a\\b", "Hire-Designer",
+      "x".repeat(41), "-x", "scenarios.json", "%00", "hire designer"]) {
+      const res = await GET(req(`/api/board-meeting?scenario=${bad}`));
+      expect(res.status, bad).toBe(400);
+      const text = await res.text();
+      expect(text).not.toMatch(/instruction|[A-Za-z]:\\|demo-data/);
+    }
+  });
+
   it("IT-API-013 GET /api/sse returns 204 (nothing to stream)", async () => {
     const res = await (await route("sse")).GET(req("/api/sse"));
     expect(res.status).toBe(204);

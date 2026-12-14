@@ -1,0 +1,168 @@
+{
+  "_note": "デモの「取締役会に聞く」用にあらかじめ書いた架空の回答です。モデルの出力ではありません。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
+  "_note_en": "Pre-written answers for the demo's \"Ask the board\" chips (fictional). They are not model outputs. In the live version (python main.py with an API key) you can ask the board any question.",
+  "scenarios": [
+    {
+      "id": "hire-designer",
+      "label": "パートのデザイナーを雇う？",
+      "label_en": "Hire a part-time designer?",
+      "instruction": "パートタイムのデザイナーを1人雇うべきか、方針を決めてほしい。",
+      "instruction_en": "Should we hire one part-time designer? Please decide on a plan.",
+      "steps": [
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "議題設定",
+          "phase_en": "Agenda",
+          "content": "論点は2つです。\n1. 今のデザイン作業は誰がどれだけ抱えているか\n2. 雇う場合、正社員ではなくパートで足りるか\nCTOは開発への影響、CMOは見た目の品質、CFOは費用の考え方をお願いします。",
+          "content_en": "Two questions.\n1. Who is carrying the design work today, and how much of it?\n2. If we hire, is part-time enough instead of full-time?\nCTO: impact on development. CMO: visual quality. CFO: how to think about the cost."
+        },
+        {
+          "role": "CTO",
+          "name": "鈴木 拓也（CTO）",
+          "name_en": "Takuya Suzuki (CTO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "今はエンジニアが画面デザインまで兼ねていて、実装が後ろにずれがちです。\n・デザイナーがいれば、Figma で画面を先に固めてから実装できる\n・ただしデザインシステムを守ってもらうルールは最初に決めたい",
+          "content_en": "Right now engineers also do the screen design, and implementation keeps slipping.\n- With a designer, screens can be settled in Figma before we build them\n- But we should agree up front on rules for following our design system"
+        },
+        {
+          "role": "CMO",
+          "name": "佐藤 美咲（CMO）",
+          "name_en": "Misaki Sato (CMO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "事例ページや提案資料の見た目は、受注に直結します。\n・小さな店舗のお客様は「見た目が良いか」で判断しがち\n・まずはマーケ素材と新規案件のトップ画面に絞って頼みたい",
+          "content_en": "How our case studies and proposals look directly affects whether we win work.\n- Small shop owners tend to judge by whether it looks good\n- Let's start with marketing material and the home screens of new projects"
+        },
+        {
+          "role": "CFO",
+          "name": "山田 健一（CFO）",
+          "name_en": "Kenichi Yamada (CFO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "固定費を増やす前に、試用期間を設けるべきです。\n・最初は期間を区切った業務委託にする\n・期間の終わりに、エンジニアの手戻りが減ったかを見て継続を決める",
+          "content_en": "We should run a trial before adding a fixed cost.\n- Start with a fixed-term contract\n- At the end of the term, decide whether to continue based on whether engineering rework went down"
+        },
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "最終方針",
+          "phase_en": "Final decision",
+          "content": "【方針】パートのデザイナーを、期間を区切った業務委託で試す。\n1. 担当：マーケ素材と新規案件のトップ画面（CMO）\n2. ルール：デザインシステムに沿って Figma で作る（CTO）\n3. 判断：期間の終わりに手戻りの変化を見て継続を決める（CFO）\n各部署への指示：人事＝募集文の作成、開発＝デザインルールの文書化。",
+          "content_en": "[Decision] Try a part-time designer on a fixed-term contract.\n1. Scope: marketing material and the home screens of new projects (CMO)\n2. Rules: work in Figma, following our design system (CTO)\n3. Review: at the end of the term, decide whether to continue based on the change in rework (CFO)\nAssignments: HR - write the job post; Engineering - document the design rules."
+        }
+      ]
+    },
+    {
+      "id": "cut-costs",
+      "label": "コストを10%削減",
+      "label_en": "Cut costs by 10%",
+      "instruction": "来期はコストを10%削減したい。どこから手をつけるか決めてほしい。",
+      "instruction_en": "We want to cut costs by 10% next term. Please decide where to start.",
+      "steps": [
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "議題設定",
+          "phase_en": "Agenda",
+          "content": "削るべきでないものを先に決めます。\n1. お客様の品質に関わる費用は守る\n2. それ以外で、使われていない・重複している費用を洗い出す\nCTOはツールとインフラ、CMOは広告、CFOは全体の配分をお願いします。",
+          "content_en": "First, let's agree on what we must not cut.\n1. Protect anything that affects quality for clients\n2. Beyond that, list costs that are unused or duplicated\nCTO: tools and infrastructure. CMO: advertising. CFO: the overall split."
+        },
+        {
+          "role": "CTO",
+          "name": "鈴木 拓也（CTO）",
+          "name_en": "Takuya Suzuki (CTO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "SaaS の契約を棚卸しします。\n・同じ用途のツールが重なっているものは1つにまとめる\n・検証用に立てたまま放置されたサーバーを止める\n本番環境と監視は削りません。",
+          "content_en": "Let's audit our SaaS subscriptions.\n- Merge tools that do the same job into one\n- Shut down test servers that were left running\nWe won't touch production or monitoring."
+        },
+        {
+          "role": "CMO",
+          "name": "佐藤 美咲（CMO）",
+          "name_en": "Misaki Sato (CMO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "広告は、問い合わせにつながっていない出稿から止めます。\n・紹介と事例ページ経由の問い合わせは残す\n・止めた分は、事例記事づくりなどお金のかからない施策に置き換える",
+          "content_en": "For ads, we stop the placements that don't lead to inquiries first.\n- Keep what brings inquiries through referrals and case study pages\n- Replace what we stop with low-cost work such as writing case studies"
+        },
+        {
+          "role": "CFO",
+          "name": "山田 健一（CFO）",
+          "name_en": "Kenichi Yamada (CFO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "一律に削るのではなく、項目ごとに目標を置きます。\n・ツールとインフラ、広告、その他の3つに分けて、毎月の進み具合を確認する\n・人件費は今回の対象外にして、チームの不安を避ける",
+          "content_en": "Rather than cutting across the board, set a target per category.\n- Split into tools and infrastructure, advertising, and other, and check progress monthly\n- Leave payroll out of scope this time so the team isn't worried"
+        },
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "最終方針",
+          "phase_en": "Final decision",
+          "content": "【方針】品質と人件費は守り、使われていない費用から10%削減を目指す。\n1. ツール：重複するSaaSの統合と、放置サーバーの停止（CTO）\n2. 広告：問い合わせにつながらない出稿を停止（CMO）\n3. 管理：3つの項目ごとに目標を置き、月次で確認（CFO）\n各部署への指示：開発＝契約一覧の作成、マーケ＝出稿の見直し、経理＝月次レポートの追加。",
+          "content_en": "[Decision] Protect quality and payroll, and aim for the 10% cut by removing unused costs.\n1. Tools: merge duplicate SaaS and shut down idle servers (CTO)\n2. Ads: stop placements that don't lead to inquiries (CMO)\n3. Tracking: a target per category, reviewed monthly (CFO)\nAssignments: Engineering - list all subscriptions; Marketing - review ad placements; Finance - add a monthly report."
+        }
+      ]
+    },
+    {
+      "id": "vancouver",
+      "label": "バンクーバー市場に進出",
+      "label_en": "Enter the Vancouver market",
+      "instruction": "バンクーバーの小規模店舗向けにも予約サイトのパッケージを売りたい。進め方を決めてほしい。",
+      "instruction_en": "We want to sell our reservation-site package to small shops in Vancouver too. Please decide how to approach it.",
+      "steps": [
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "議題設定",
+          "phase_en": "Agenda",
+          "content": "いきなり本格進出はせず、小さく試す前提で議論します。\n1. 英語対応で製品に何が必要か\n2. 最初のお客様をどう見つけるか\n3. 時差と通貨のリスク\nCTOは1、CMOは2、CFOは3をお願いします。",
+          "content_en": "We won't go all in at once; let's discuss it as a small test.\n1. What the product needs to work in English\n2. How to find the first clients\n3. Time zone and currency risks\nCTO on 1, CMO on 2, CFO on 3."
+        },
+        {
+          "role": "CTO",
+          "name": "鈴木 拓也（CTO）",
+          "name_en": "Takuya Suzuki (CTO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "画面の文言はすでに日英の切り替えに対応しています。\n・残りは日付・通貨の表示と、英語のメール通知\n・サポートの時差を考えて、管理画面にヘルプ記事を足したい",
+          "content_en": "The screens already switch between Japanese and English.\n- What's left: date and currency formats, and email notifications in English\n- Because of the time difference, I'd add help articles to the admin panel"
+        },
+        {
+          "role": "CMO",
+          "name": "佐藤 美咲（CMO）",
+          "name_en": "Misaki Sato (CMO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "現地のつながりがないので、まずは日系のお店から当たります。\n・Maple Bakery の事例を英語にして紹介に使う\n・現地のビジネス団体のイベントに、オンラインで参加して反応を見る",
+          "content_en": "We have no local network yet, so we start with Japanese-owned shops.\n- Translate the Maple Bakery case study and use it for introductions\n- Join local business association events online and see how people react"
+        },
+        {
+          "role": "CFO",
+          "name": "山田 健一（CFO）",
+          "name_en": "Kenichi Yamada (CFO)",
+          "phase": "意見（並列）",
+          "phase_en": "Opinions (in parallel)",
+          "content": "試す期間と上限額を先に決めておくべきです。\n・請求はカナダドル建てにして、お客様の手間を減らす\n・為替と現地の税金の扱いは、契約前に専門家に確認する",
+          "content_en": "We should fix the trial period and a spending cap up front.\n- Invoice in Canadian dollars so it's easy for clients\n- Check exchange-rate handling and local taxes with an expert before signing anyone"
+        },
+        {
+          "role": "COO",
+          "name": "田中 誠一（COO）",
+          "name_en": "Seiichi Tanaka (COO)",
+          "phase": "最終方針",
+          "phase_en": "Final decision",
+          "content": "【方針】バンクーバーは、期間と上限額を決めた小さな試験販売から始める。\n1. 製品：日付・通貨・メールの英語対応とヘルプ記事（CTO）\n2. 獲得：英語の事例ページで日系店舗から紹介を得る（CMO）\n3. お金：カナダドル請求、税金は契約前に専門家へ確認（CFO）\n各部署への指示：開発＝英語対応の残作業、マーケ＝事例の英訳、経理＝専門家への相談。",
+          "content_en": "[Decision] Start Vancouver as a small test sale with a fixed period and spending cap.\n1. Product: English dates, currency and emails, plus help articles (CTO)\n2. Sales: an English case study page and referrals from Japanese-owned shops (CMO)\n3. Money: invoice in CAD and check taxes with an expert before signing (CFO)\nAssignments: Engineering - finish the English work; Marketing - translate the case study; Finance - book the expert."
+        }
+      ]
+    }
+  ]
+}

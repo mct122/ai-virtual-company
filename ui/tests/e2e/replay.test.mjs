@@ -1,0 +1,226 @@
+// System tests (ST-07x) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
+// autoplay, pause, skip, restart, "Ask the board" chips, EN + JA, mobile 390 px, reduced motion,
+// and axe-core while the replay is running. All content is fictional demo data; no AI is called.
+//
+//   Local (after `DEMO_MODE=true npm run build`):  node --test tests/e2e/replay.test.mjs
+//   (also part of `npm run test:e2e` and `npm run test:system-all`)
+// Environment: E2E_BASE_URL, E2E_PORT, E2E_BROWSER_CHANNEL, ... — see tests/e2e/helpers.mjs.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import AxeBuilder from "@axe-core/playwright";
+import { VIEWPORTS, closeAll, launchBrowser, newPage, open, startServer, stopServer } from "./helpers.mjs";
+
+let browser;
+before(async () => { await startServer(); browser = await launchBrowser(); });
+after(async () => { await browser?.close(); await stopServer(); });
+
+const R = '[data-testid="board-replay"]';
+const status = page => page.getAttribute(R, "data-status");
+const stage = async page => Number(await page.getAttribute(R, "data-stage"));
+const phases = page => page.$$eval('[data-testid="agent-card"]', els => els.map(e => e.dataset.phase));
+const clock = page => page.innerText('[data-testid="replay-clock"]');
+const live = page => page.textContent('[data-testid="replay-live"]');
+const waitStage = (page, n, timeout = 30000) =>
+  page.waitForFunction(n => Number(document.querySelector('[data-testid="board-replay"]')?.dataset.stage) >= n, n, { timeout });
+const waitPhases = (page, fn, timeout = 30000) =>
+  page.waitForFunction(fn, null, { timeout });
+
+async function openReplay(page, query = "") {
+  await open(page, `/board-meeting${query}`);
+  await page.waitForSelector(R);
+}
+
+test("ST-070 ?autoplay=1 plays in English: steps advance, CTO/CMO/CFO overlap, every card reaches DONE", { timeout: 90000 }, async () => {
+  const page = await newPage(browser);
+  await openReplay(page, "?autoplay=1");
+  assert.equal(await status(page), "playing");
+  assert.ok(await page.getByRole("button", { name: "Pause replay" }).isVisible());
+  assert.ok(await page.getByText("Final plan appears here").isVisible());
+
+  await waitStage(page, 1);
+  assert.match(await live(page), /^Step 2 of 4: The COO sets the agenda/);
+  assert.equal(await page.getAttribute('[data-testid="replay-step"][aria-current="step"]', "data-state"), "active");
+
+  await waitStage(page, 2);
+  assert.match(await live(page), /^Step 3 of 4: CTO, CMO and CFO answer in parallel/);
+  // Staggered overlap: at some moment two cards are writing while another is still busy.
+  await waitPhases(page, () => {
+    const p = [...document.querySelectorAll('[data-testid="agent-card"]')].map(e => e.dataset.phase);
+    return p.filter(x => x === "writing").length >= 2;
+  });
+  assert.ok((await page.getByText("WRITING…").count()) >= 2);
+
+  await waitPhases(page, () => [...document.querySelectorAll('[data-testid="agent-card"]')].every(e => e.dataset.phase === "done"), 40000);
+  assert.deepEqual(await phases(page), ["done", "done", "done"]);
+  // Skip the final typing to keep the suite short; the plan box is filled at the end.
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  assert.equal(await status(page), "done");
+  assert.equal(await page.getAttribute('[data-testid="final-plan"]', "data-phase"), "done");
+  assert.match(await page.innerText('[data-testid="final-plan"]'), /\[Decision\]/);
+  assert.match(await live(page), /Replay finished/);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-071 Pause stops progress, Play resumes, Skip jumps a step, Restart starts over", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  assert.equal(await status(page), "idle");
+  assert.equal(await clock(page), "0:00 / 1:00");
+  await page.getByRole("button", { name: "Play replay" }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Pause replay" }).click();
+  assert.equal(await status(page), "paused");
+  const t = await clock(page);
+  await page.waitForTimeout(2000);
+  assert.equal(await clock(page), t, "time does not move while paused");
+
+  await page.getByRole("button", { name: "Skip to the next step" }).click();
+  assert.equal(await stage(page), 1);
+  await page.getByRole("button", { name: "Skip to the next step" }).click();
+  assert.equal(await stage(page), 2);
+  assert.equal(await status(page), "paused", "skip keeps the replay paused");
+  assert.deepEqual(await phases(page), ["thinking", "thinking", "thinking"]);
+  await page.getByRole("button", { name: "Play replay" }).click();
+  assert.equal(await status(page), "playing");
+
+  await page.getByRole("button", { name: "Restart replay" }).click();
+  assert.equal(await stage(page), 0);
+  assert.equal(await status(page), "playing");
+  assert.ok(await page.getByText("Final plan appears here").isVisible());
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-072 an Ask-the-board chip plays its pre-written answer through the replay (no free-text box)", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  assert.equal(await page.locator('[data-testid="ask-the-board"] textarea, [data-testid="ask-the-board"] input').count(), 0);
+  assert.equal(await page.locator("main textarea").count(), 0, "no free-text send in the demo board view");
+  assert.match(await page.innerText('[data-testid="ask-hint"]'), /ask the board any question/);
+
+  const chip = page.getByRole("button", { name: "Hire a part-time designer?" });
+  await chip.click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="ceo-card"]')?.textContent?.includes("part-time designer"));
+  assert.equal(await chip.getAttribute("aria-pressed"), "true");
+  assert.equal(await status(page), "playing");
+  assert.equal(await stage(page), 0);
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  const plan = await page.innerText('[data-testid="final-plan"]');
+  assert.match(plan, /part-time designer on a fixed-term contract/);
+  // The (closed) full transcript follows the chosen question too.
+  assert.match(await page.textContent('[data-testid="full-transcript"]'), /Should we hire one part-time designer/);
+
+  await page.getByRole("button", { name: "Cut costs by 10%" }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="ceo-card"]')?.textContent?.includes("10%"));
+  await page.getByRole("button", { name: "Reservation-site package (sample)" }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="ceo-card"]')?.textContent?.includes("Maple Bakery"));
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-073 Japanese: replay labels, announcements, chips and the answer are in Japanese", async () => {
+  const page = await newPage(browser, { lang: "ja" });
+  await openReplay(page, "?autoplay=1");
+  assert.ok(await page.getByRole("button", { name: "リプレイを一時停止" }).isVisible());
+  assert.ok(await page.getByText("最終方針はここに表示されます").isVisible());
+  assert.match(await live(page), /^ステップ 1\/4/);
+  await page.getByRole("button", { name: "次へ進む" }).click();
+  await page.getByRole("button", { name: "次へ進む" }).click();
+  assert.equal(await stage(page), 2);
+  assert.ok((await page.getByText("考え中").count()) >= 1);
+  await page.getByRole("button", { name: "バンクーバー市場に進出" }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="ceo-card"]')?.textContent?.includes("バンクーバー"));
+  await page.getByRole("button", { name: "最後へ飛ばす" }).click();
+  assert.match(await page.innerText('[data-testid="final-plan"]'), /【方針】バンクーバー/);
+  assert.match(await live(page), /リプレイ終了/);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-074 mobile 390 px: cards stack in one column and nothing overflows horizontally, during and after play", async () => {
+  const page = await newPage(browser, { viewport: VIEWPORTS.mobile });
+  await openReplay(page, "?autoplay=1");
+  const overflow = () => page.evaluate(() => {
+    const els = [document.documentElement, ...document.querySelectorAll('main [role="region"]')];
+    return els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`);
+  });
+  await page.getByRole("button", { name: "Skip to the next step" }).click();
+  await page.getByRole("button", { name: "Skip to the next step" }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="agent-card"]')].some(e => e.dataset.phase === "writing"), null, { timeout: 15000 });
+  assert.deepEqual(await overflow(), [], "no horizontal overflow mid-play");
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  assert.deepEqual(await overflow(), [], "no horizontal overflow at the end");
+  const boxes = await page.$$eval('[data-testid="agent-card"]', els => els.map(e => e.getBoundingClientRect()).map(r => ({ x: Math.round(r.x), y: r.y, w: r.width })));
+  assert.equal(new Set(boxes.map(b => b.x)).size, 1, "cards share one column");
+  assert.ok(boxes[0].y < boxes[1].y && boxes[1].y < boxes[2].y, "cards are stacked");
+  for (const b of boxes) assert.ok(b.w <= 390, `card width ${b.w}`);
+  for (const sel of ['[data-testid="replay-toggle"]', '[data-testid="replay-restart"]']) {
+    const r = await page.locator(sel).boundingBox();
+    assert.ok(r.x >= 0 && r.x + r.width <= 390, `${sel} fits the screen`);
+  }
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-075 prefers-reduced-motion: the finished meeting is shown at once, without typing; controls stay", async () => {
+  const page = await newPage(browser, { reducedMotion: "reduce" });
+  await openReplay(page, "?autoplay=1");
+  assert.equal(await status(page), "done");
+  assert.deepEqual(await phases(page), ["done", "done", "done"]);
+  assert.equal(await page.locator('[data-testid="thinking-skeleton"]').count(), 0);
+  assert.match(await page.innerText('[data-testid="final-plan"]'), /\[Decision\]/);
+  await page.getByRole("button", { name: "Restart replay" }).click();
+  await page.waitForTimeout(500);
+  assert.equal(await status(page), "done", "Restart shows the finished meeting again");
+  await page.getByRole("button", { name: "Hire a part-time designer?" }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="ceo-card"]')?.textContent?.includes("part-time designer"));
+  assert.equal(await status(page), "done");
+  assert.match(await page.innerText('[data-testid="final-plan"]'), /fixed-term contract/);
+  await closeAll(page);
+});
+
+test("ST-076 keyboard: the replay controls and chips are reachable with Tab and work with Enter / Space", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  const toggle = page.locator('[data-testid="replay-toggle"]');
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await status(page), "playing");
+  assert.equal(await toggle.getAttribute("aria-label"), "Pause replay");
+  await page.keyboard.press("Enter");
+  assert.equal(await status(page), "paused");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.testid), "replay-skip");
+  await page.keyboard.press("Enter");
+  assert.equal(await stage(page), 1);
+  // The full transcript stays readable without watching the replay.
+  await page.locator('[data-testid="full-transcript"] summary').focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.getAttribute('[data-testid="full-transcript"]', "open"), "");
+  assert.match(await page.innerText('[data-testid="full-transcript"]'), /Final decision/i);
+  await closeAll(page);
+});
+
+async function axe(page) {
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  return r.violations.filter(v => ["serious", "critical"].includes(v.impact))
+    .map(v => `${v.impact} ${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(" ")).join(" | ")}`);
+}
+
+for (const [id, lang] of [["NF-020", "en"], ["NF-021", "ja"]]) {
+  test(`${id} axe mid-play in ${lang.toUpperCase()} (parallel stage, cards thinking / writing): no serious/critical violations`, async () => {
+    const page = await newPage(browser, { lang });
+    await openReplay(page, "?autoplay=1");
+    await page.locator('[data-testid="replay-skip"]').click();
+    await page.locator('[data-testid="replay-skip"]').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="agent-card"]')].some(e => e.dataset.phase === "writing"), null, { timeout: 15000 });
+    await page.locator('[data-testid="replay-toggle"]').click(); // pause so the DOM is stable for axe
+    assert.deepEqual(await axe(page), []);
+    await page.locator('[data-testid="replay-end"]').click();
+    assert.deepEqual(await axe(page), [], "finished state");
+    await closeAll(page);
+  });
+}

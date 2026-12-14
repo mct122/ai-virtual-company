@@ -1,5 +1,6 @@
 {
-  "_note": "Sample transcript written for the demo (fictional). It is not a recorded model output. Run `python main.py` with an API key to produce a real one.",
+  "_note": "デモ用に書いた架空の議事録です。モデルの出力を記録したものではありません。APIキーを設定して `python main.py` を実行すると、本物の会議が行われます。",
+  "_note_en": "Sample transcript written for the demo (fictional). It is not a recorded model output. Run `python main.py` with an API key to produce a real one.",
   "instruction": "来月、Maple Bakery のような地元の小規模店舗向けに、予約サイト制作のパッケージを売り出したい。方針を決めてほしい。",
   "instruction_en": "Next month, we want to start selling a reservation-site package for small local shops like Maple Bakery. Please decide on a plan.",
   "steps": [

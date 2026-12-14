@@ -39,7 +39,7 @@ const checked = (page, lang) => page.getAttribute(`[data-testid="language-toggle
 test("ST-050 a first visit is in English: switch shows EN, <html lang=en>, no Japanese on any page", async () => {
   const page = await page1280();
   await open(page, "/");
-  assert.match(page.url(), /\/channels\/general$/);
+  assert.match(page.url(), /\/start$/);
   assert.equal(await checked(page, "en"), "true");
   assert.equal(await checked(page, "ja"), "false");
   assert.equal(await htmlLang(page), "en");
