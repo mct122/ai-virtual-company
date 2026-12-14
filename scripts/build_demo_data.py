@@ -1,9 +1,12 @@
 """Build ui/demo-data/: the read-only data the UI serves in demo mode (DEMO_MODE=true).
 
-Sources (all fictional): sample_data/, projects/maple-bakery/ and the staff roster.
+Sources (all fictional): sample_data/, projects/maple-bakery/ and the staff roster, plus one board
+meeting recorded from a real local-model run (eval/local/, the agents' text kept verbatim), which the
+replay offers next to the pre-written scenarios (board/recorded.json).
 Run this after changing any of them; tests/test_demo_data.py fails if it is stale.
 Usage: python scripts/build_demo_data.py [output_dir]
 """
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -16,6 +19,77 @@ SOURCES = [
     (ROOT / "projects" / "maple-bakery", Path("projects") / "maple-bakery"),
     (ROOT / "company" / "agents" / "roster.py", Path("company") / "agents" / "roster.py"),
 ]
+
+# The recorded meeting: prompt p1 of the real qwen2.5:7b-instruct run on 2026-12-14 (the one with the
+# highest rule score). Its text is copied as the model wrote it: nothing is rewritten or translated.
+RECORDED_RUN = ROOT / "eval" / "local" / "2026-12-14T104955Z"
+RECORDED = [("recorded-saas-costs", "p1-r0-board.json")]
+RECORDED_LABEL = ("SaaS の費用を 20% 削る（実録・qwen2.5 7B）", "Cut SaaS costs by 20% (recorded · qwen2.5 7B)")
+# Hardware of that run, as documented with its results in README.md ("Run it on a free local model").
+RECORDED_HARDWARE = ("ノート PC の CPU（Intel i7-1280P、GPU なし）", "a laptop CPU (Intel i7-1280P, no GPU)")
+
+# Output key -> (role, name JA, name EN, phase JA, phase EN), in meeting order. Names are the personas'.
+RECORDED_STEPS = [
+    ("coo_opening", "COO", "田中 誠一（COO）", "Seiichi Tanaka (COO)", "議題設定", "Agenda"),
+    ("cto_opinion", "CTO", "鈴木 拓也（CTO）", "Takuya Suzuki (CTO)", "意見（並列）", "Opinions (in parallel)"),
+    ("cmo_opinion", "CMO", "佐藤 美咲（CMO）", "Misaki Sato (CMO)", "意見（並列）", "Opinions (in parallel)"),
+    ("cfo_opinion", "CFO", "山田 健一（CFO）", "Kenichi Yamada (CFO)", "意見（並列）", "Opinions (in parallel)"),
+    ("final_plan", "COO", "田中 誠一（COO）", "Seiichi Tanaka (COO)", "最終方針", "Final decision"),
+    ("wbs", "PM", "高橋 大輔（PM）", "Daisuke Takahashi (PM)", "WBS（作業分解）", "WBS (work breakdown)"),
+]
+
+
+def recorded_scenario(scenario_id: str, run_file: Path) -> dict:
+    """One replay scenario from a real eval_local.py board run, with the agents' text verbatim.
+
+    The run was in English, so the Japanese fields carry the same English text (labelled as such
+    in the UI); only the labels around it are translated.
+    """
+    run = json.loads(run_file.read_text(encoding="utf-8"))
+    summary = json.loads((run_file.parent / "summary.json").read_text(encoding="utf-8"))
+    outputs = run["outputs"]
+    model, date = run["model"], run["date"][:10]
+    steps = []
+    for key, role, name, name_en, phase, phase_en in RECORDED_STEPS:
+        text = outputs[key]
+        steps.append({"role": role, "name": name, "name_en": name_en, "phase": phase, "phase_en": phase_en,
+                      "content": text, "content_en": text})
+    return {
+        "id": scenario_id,
+        "label": RECORDED_LABEL[0],
+        "label_en": RECORDED_LABEL[1],
+        "_note": f"{model}（ローカル、{date}）による実際の実行の記録です。無編集。",
+        "_note_en": f"Recorded from a real run on {model} (local, {date}) — unedited.",
+        "instruction": run["instruction"],
+        "instruction_en": run["instruction"],
+        "recorded": {
+            "model": model,
+            "provider": "Ollama",
+            "date": date,
+            "hardware": RECORDED_HARDWARE[0],
+            "hardware_en": RECORDED_HARDWARE[1],
+            "latency_s": run["latency_s"],
+            "calls": run["calls"],
+            "prompt_tokens": run["prompt_tokens"],
+            "completion_tokens": run["completion_tokens"],
+            "max_tokens": summary["max_tokens"],
+            "source": run_file.relative_to(ROOT).as_posix(),
+        },
+        "steps": steps,
+    }
+
+
+def write_recorded(out: Path) -> Path:
+    """Write board/recorded.json (the recorded meetings) into the demo data; returns its relative path."""
+    rel = Path("board") / "recorded.json"
+    data = {
+        "_note": "実際のモデル実行を記録した取締役会議です（無編集）。",
+        "_note_en": "Board meetings recorded from real model runs (unedited).",
+        "scenarios": [recorded_scenario(sid, RECORDED_RUN / name) for sid, name in RECORDED],
+    }
+    (out / rel).parent.mkdir(parents=True, exist_ok=True)
+    (out / rel).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return rel
 
 
 def build(out: Path) -> list[Path]:
@@ -36,6 +110,7 @@ def build(out: Path) -> list[Path]:
         (out / d).mkdir(parents=True, exist_ok=True)
         (out / d / ".gitkeep").write_text("", encoding="utf-8")
         written.append(Path(d) / ".gitkeep")
+    written.append(write_recorded(out))
     return sorted(written)
 
 

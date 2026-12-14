@@ -132,11 +132,23 @@ describe("API in demo mode — reads", () => {
   it("IT-API-110 GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode", async () => {
     const body = await (await (await route("board-meeting")).GET(req("/api/board-meeting"))).json();
     expect(body.demo).toBe(true);
-    expect(body.scenarios.map((s: { id: string }) => s.id)).toEqual(["hire-designer", "cut-costs", "vancouver"]);
+    expect(body.scenarios.map((s: { id: string }) => s.id)).toEqual(["hire-designer", "cut-costs", "vancouver", "recorded-saas-costs"]);
     for (const s of body.scenarios) {
-      expect(Object.keys(s).sort()).toEqual(["id", "label", "label_en"]);
+      expect(Object.keys(s).sort()).toEqual(s.id.startsWith("recorded-") ? ["id", "label", "label_en", "recorded"] : ["id", "label", "label_en"]);
       expect(s.label_en).toBeTruthy();
     }
+    expect(body.scenarios[3].recorded).toBe(true);
+  });
+
+  it("IT-API-115 GET /api/board-meeting?scenario=recorded-saas-costs returns the real run: its own note, run facts, six verbatim steps", async () => {
+    const res = await (await route("board-meeting")).GET(req("/api/board-meeting?scenario=recorded-saas-costs"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body._note_en).toBe("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.");
+    expect(body._note_en).not.toMatch(/fictional/i);
+    expect(body.recorded).toMatchObject({ model: "qwen2.5:7b-instruct", provider: "Ollama", date: "2026-12-14", calls: 6 });
+    expect(body.steps.map((s: { role: string }) => s.role)).toEqual(["COO", "CTO", "CMO", "CFO", "COO", "PM"]);
+    for (const s of body.steps) expect(s.content).toBe(s.content_en);
   });
 
   it.each(["hire-designer", "cut-costs", "vancouver"])("IT-API-111 GET /api/board-meeting?scenario=%s returns that transcript (200, JA + EN)", async id => {

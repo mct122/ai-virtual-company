@@ -32,7 +32,9 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
       </span>
       <div className="min-w-0">
         <h1 className="font-sans font-bold tracking-tight text-fg text-xl leading-none truncate">{channel?.name ?? id}</h1>
-        {channel?.description && <p className="text-dim text-xs mt-1 truncate max-w-md">{pick(channel, "description")}</p>}
+        {/* The description line is always there (blank while loading or when there is none), so the
+            title does not move when the channel arrives (layout shift). */}
+        <p data-testid="channel-description" className="text-dim text-xs mt-1 truncate max-w-md min-h-4">{channel?.description ? pick(channel, "description") : "\u00a0"}</p>
       </div>
       <div className="ml-auto flex items-center gap-1.5">
         {channel?.projectMembers && (

@@ -9,7 +9,7 @@
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-913%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-927%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -189,7 +189,7 @@ UI・社員名簿・サンプルデータは API キーなしで動きます。�
 
 ### デモモード（Vercel）
 
-`DEMO_MODE=true` にすると UI だけで動きます。API は `ui/demo-data/` の読み取り専用の架空データを返し、`/board-meeting` にあらかじめ書いたサンプルの取締役会議を表示します。書き込みやエージェント実行は「デモモード」の案内つきで `403` を返します。Python・API キー・外部通信はいっさい不要です。
+`DEMO_MODE=true` にすると UI だけで動きます。API は `ui/demo-data/` の読み取り専用の架空データを返し、`/board-meeting` にあらかじめ書いたサンプルの取締役会議（と、実際にローカルモデルで動かした会議の記録 1 件。下記参照）を表示します。書き込みやエージェント実行は「デモモード」の案内つきで `403` を返します。Python・API キー・外部通信はいっさい不要です。
 
 ```bash
 cd ui
@@ -238,6 +238,8 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 - 単発の回答はすべて出力上限の 700 トークン（`OLLAMA_MAX_TOKENS`）で止まっており、途中で切れている可能性があります。
 - Claude ではなく小さなローカルモデルでの結果です。n = 3 なので参考値です。
 
+**会議そのものを見る：** SaaS の費用の指示（ルール採点が最も高い 9/10）を、デモの取締役会議リプレイに無編集の記録として入れました。[/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting) の **実録 · SaaS の費用を 20% 削る** のボタンです。各エージェントの発言はモデルが書いたまま（英語の原文、Markdown の記号や 700 トークンでの打ち切りも含めて）表示します。実際の会議は 17 分 18 秒かかり、リプレイは 1 分に早送りしています。デモデータへは `scripts/build_demo_data.py` が生の JSON から組み込みます。
+
 ## コスト
 
 取締役会議1回あたり **約 $0.05〜0.20**（API トークン代）。社員のタスクには部署ごとの **サーキットブレーカー**（`agent_runner.py` の `DEPT_MAX_BUDGET`）があり、定型業務は $0.20、実装タスクは最大 $2.00 で自動停止します。
@@ -257,7 +259,7 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 913 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 903 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
+- 自動テスト 927 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 917 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
 - Python の行カバレッジ 98.9%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
@@ -281,18 +283,18 @@ python scripts/eval_local.py                 # 本番 -> eval/LOCAL_REPORT.md �
 
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-自動テスト 913 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+自動テスト 927 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
 
 | スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
-| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標 | pytest | 438 |
-| UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 343 |
-| ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC、動きと動きを減らす設定（69）。見た目の回帰（10）。axe でのアクセシビリティ、日英（31）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 118 |
+| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標 | pytest | 439 |
+| UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 353 |
+| ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC、動きと動きを減らす設定（71）。見た目の回帰（10）。axe でのアクセシビリティ、日英（32）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 121 |
 | 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（8） | node:test | 14 |
 
 - **カバレッジ：** Python **98.9%**（CI の基準 95%）、UI は行 98.9%。
 - **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
-- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 913 件のうち 903 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
+- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 927 件のうち 917 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

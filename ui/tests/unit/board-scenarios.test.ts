@@ -47,4 +47,28 @@ describe("demo-data/board/scenarios.json", () => {
     expect(script.parallel.map(s => s.role)).toEqual(["CTO", "CMO", "CFO"]);
     expect(script.final.phase_en).toBe("Final decision");
   });
+
+  it("UT-UI-220 the recorded meeting is the real run's text, verbatim, with the run's own numbers", () => {
+    const REC = read("recorded.json");
+    expect(REC.scenarios.map((s: { id: string }) => s.id)).toEqual(["recorded-saas-costs"]);
+    const s = REC.scenarios[0];
+    const run = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "..", s.recorded.source), "utf-8"));
+    const keys = ["coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs"];
+    expect(s.steps.map((x: Step) => x.role)).toEqual(["COO", "CTO", "CMO", "CFO", "COO", "PM"]);
+    s.steps.forEach((x: Step, i: number) => {
+      expect(x.content_en).toBe(run.outputs[keys[i]]);
+      expect(x.content).toBe(run.outputs[keys[i]]); // not translated
+      for (const f of ["name", "phase"]) expectBilingual(x, f, `${s.id}.steps[${i}]`);
+    });
+    expect(s.instruction_en).toBe(run.instruction);
+    expectBilingual(s, "label", s.id);
+    expect(s._note_en).toBe("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.");
+    expect(s.recorded).toMatchObject({
+      model: run.model, latency_s: run.latency_s, calls: run.calls,
+      prompt_tokens: run.prompt_tokens, completion_tokens: run.completion_tokens, max_tokens: 700,
+    });
+    const script = toScript(s)!;
+    expect(script.final.content_en).toBe(run.outputs.final_plan);
+    expect(script.parallel.map(p => p.role)).toEqual(["CTO", "CMO", "CFO"]);
+  });
 });

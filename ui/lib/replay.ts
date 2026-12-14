@@ -41,7 +41,10 @@ export const PARALLEL_ROLES = ["CTO", "CMO", "CFO"];
 
 /**
  * Split a transcript into agenda → parallel opinions → final plan.
- * Parallel steps are the CTO / CMO / CFO ones; the agenda is the first other step, the plan the last.
+ * Parallel steps are the CTO / CMO / CFO ones; the agenda is the first other step, the plan the last
+ * later step by the same speaker (the COO merges what it asked for), else the last other step. So a
+ * step after the plan (e.g. a recorded meeting's PM work breakdown) stays out of the replay and is
+ * shown in the full transcript only.
  * Returns null when the transcript does not have that shape.
  */
 export function toScript(meeting: Pick<Meeting, "steps"> | null | undefined): ReplayScript | null {
@@ -50,7 +53,9 @@ export function toScript(meeting: Pick<Meeting, "steps"> | null | undefined): Re
   const parallel = steps.filter(s => PARALLEL_ROLES.includes(s.role));
   const others = steps.filter(s => !PARALLEL_ROLES.includes(s.role));
   if (others.length < 2 || parallel.length === 0) return null;
-  return { agenda: others[0], parallel: parallel.slice(0, PARALLEL_SLOTS.length), final: others[others.length - 1] };
+  const later = others.slice(1);
+  const final = [...later].reverse().find(s => s.role === others[0].role) ?? later[later.length - 1];
+  return { agenda: others[0], parallel: parallel.slice(0, PARALLEL_SLOTS.length), final };
 }
 
 // ---- State machine ---------------------------------------------------------------------

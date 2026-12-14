@@ -225,12 +225,22 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-213 | Unit | BoardReplay motion | reduced motion: finished meeting with the hand-off done, nothing mid-transition (every animated opacity is 1) | ui/tests/unit/motion.test.tsx |
 | UT-UI-214 | Unit | BoardReplay motion | hand-off chips name each executive's state for screen readers | ui/tests/unit/motion.test.tsx |
 | UT-UI-215 | Unit | BoardReplay motion | the merged plan card fades and rises into place within 300 ms of the hand-off | ui/tests/unit/motion.test.tsx |
+| UT-UI-216 | Unit | CompanySidebar (smoke) | until the channel list arrives, 3 fixed-height (h-7, aria-hidden) placeholder rows hold the channel and project rows' place; they go once it arrives | ui/tests/unit/company-sidebar.test.tsx |
+| UT-UI-217 | Unit | CompanySidebar (smoke) | a failed channel request still removes the placeholders | ui/tests/unit/company-sidebar.test.tsx |
+| UT-UI-218 | Unit | DmPage | the header keeps its department line (blank) while the roster loads, so it does not grow later | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-219 | Unit | lib/replay — timeline | toScript: the plan is the agenda speaker's last step, so a later step (a recorded PM WBS) stays out of the replay | ui/tests/unit/replay.test.ts |
+| UT-UI-220 | Unit | demo-data/board/recorded.json | the recorded meeting is the real run's text verbatim (compared with eval/local/…/p1-r0-board.json), with the run's own numbers and the replay shape | ui/tests/unit/board-scenarios.test.ts |
+| UT-UI-221 | Unit | AskTheBoard | a recorded scenario's chip is marked REAL RUN and the hint says what it is (EN + JA) | ui/tests/unit/ask-the-board.test.tsx |
+| UT-UI-222 | Unit | RecordedNote | states the real duration (replay sped up), calls, tokens, the token cap and links the raw output | ui/tests/unit/recorded-note.test.tsx |
+| UT-UI-223 | Unit | RecordedNote | Japanese; without hardware, cap or source those parts are left out | ui/tests/unit/recorded-note.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |
 | IT-API-112 | Integration | API in demo mode — board meeting | an unknown scenario is 404; malformed / traversal-like ids are 400 and leak nothing | ui/tests/integration/api-demo.test.ts |
 | IT-API-113 | Integration | API (local data) — board meeting scenarios | without a scenarios file the sample meeting is unchanged (scenarios: [], demo: false) and ?scenario is 404 | ui/tests/integration/api-local.test.ts |
 | IT-API-114 | Integration | API (local data) — board meeting scenarios | a local scenarios file is served; invalid ids in it are hidden; a corrupt file counts as none | ui/tests/integration/api-local.test.ts |
+| IT-API-115 | Integration | API in demo mode — board meeting | ?scenario=recorded-saas-costs returns the real run: its own note (not "fictional"), run facts, six steps with the original text | ui/tests/integration/api-demo.test.ts |
+| IT-API-116 | Integration | API (local data) — board meeting scenarios | recorded meetings (board/recorded.json) follow the pre-written ones, flagged `recorded: true`, with their own note; alone they still work | ui/tests/integration/api-local.test.ts |
 | UT-UI-120 | Unit | StartContent (/start) | English page: one h1 with the agent count, demo note, buttons and cards with their targets | ui/tests/unit/start-page.test.tsx |
 | UT-UI-121 | Unit | StartContent (/start) | Japanese page when the language is ja, without the English copy | ui/tests/unit/start-page.test.tsx |
 | UT-UI-122 | Unit | StartContent (/start) | stats show the roster counts passed in and the numbers from PROJECT_STATS; no demo note outside demo mode | ui/tests/unit/start-page.test.tsx |

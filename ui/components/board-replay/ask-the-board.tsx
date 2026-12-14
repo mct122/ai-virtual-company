@@ -1,14 +1,15 @@
 "use client";
 import { useLang } from "@/lib/i18n";
 
-export type ScenarioChip = { id: string; label?: string; label_en?: string };
+export type ScenarioChip = { id: string; label?: string; label_en?: string; recorded?: boolean };
 
 /** The id used for the built-in sample meeting (Maple Bakery package). */
 export const DEFAULT_SCENARIO = "";
 
 /**
  * "Ask the board" suggestion chips. The demo has no free-text question box: each chip plays a
- * pre-written, fictional answer through the same replay. Renders nothing without scenarios.
+ * pre-written, fictional answer through the same replay, or (chips marked "REAL RUN") a meeting
+ * recorded from a real model run. Renders nothing without scenarios.
  */
 export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
   scenarios: ScenarioChip[];
@@ -31,13 +32,22 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
           {tr("予約サイトのパッケージ（サンプル）", "Reservation-site package (sample)")}
         </button>
         {scenarios.map(s => (
-          <button key={s.id} type="button" data-testid="scenario-chip" data-scenario={s.id} aria-pressed={selected === s.id}
-            disabled={disabled} onClick={() => onPick(s.id)} className={chip(selected === s.id)}>
+          <button key={s.id} type="button" data-testid="scenario-chip" data-scenario={s.id} data-recorded={s.recorded ? "true" : undefined}
+            aria-pressed={selected === s.id} disabled={disabled} onClick={() => onPick(s.id)} className={chip(selected === s.id)}>
+            {s.recorded && (
+              <span className={`label-mono text-[10px] font-bold mr-2 px-1.5 py-0.5 rounded border ${selected === s.id ? "border-ink" : "border-neon text-neon"}`}>
+                {tr("実録", "REAL RUN")}
+              </span>
+            )}
+            {s.recorded && " "}
             {pick(s, "label")}
           </button>
         ))}
       </div>
-      <p data-testid="ask-hint" className="text-xs text-dim mt-3 leading-relaxed">{tr(
+      <p data-testid="ask-hint" className="text-xs text-dim mt-3 leading-relaxed">{scenarios.some(s => s.recorded) ? tr(
+        "デモでは、あらかじめ書いた架空の回答と、「実録」の印がある実際のモデル実行の記録（無編集）を再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
+        "The demo plays pre-written, fictional answers, and the one marked REAL RUN: a meeting recorded from a real model run, unedited. In the live version (python main.py with an API key) you can ask the board any question.",
+      ) : tr(
         "デモでは、あらかじめ書いた架空の回答だけを再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
         "The demo only plays these pre-written, fictional answers. In the live version (python main.py with an API key) you can ask the board any question.",
       )}</p>
