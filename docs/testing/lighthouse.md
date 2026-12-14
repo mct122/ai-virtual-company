@@ -53,3 +53,26 @@ The first Lighthouse run happened after the per-page `<title>`/description and t
 |---|---|---|---|---|---|
 | /start | 100, 100, 100, 100, 100 | 100, 100, 100, 100, 100 | 100 → 100 | 210 → 208 ms | 0 → 0 ms |
 | /board-meeting | 100, 100, 100, 100, 100 | 99, 100, 99, 100, 99 | 100 → 99 | 757 → 837 ms | 0 → 0 ms |
+
+
+## Round 15: friendlier redesign (before vs after)
+
+Outfit (Latin) + Noto Sans JP (Japanese, `preload: false`, unicode-range slices), rounded cards / pill buttons, sentence-case labels, a single "Demo" badge instead of the full-width banner.
+Lighthouse 13.8.0, headless Chrome, local `DEMO_MODE=true` production builds of `main` (before) and `round15/friendly-design` (after) served side by side; 3 runs per page and preset, alternating before / after. CPU load at the start: about 5 % average on 20 logical processors (other local dev servers idle in the background).
+
+| Preset | Page | Perf runs before | Perf runs after | Perf median | A11y | BP | SEO | LCP median (ms) | TBT median (ms) | CLS median | Transfer median (KiB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| desktop | /start | 100, 100, 100 | 100, 100, 100 | 100 → 100 | 100 → 100 | 100 → 100 | 100 → 100 | 209 → 251 | 0 → 0 | 0.000 → 0.000 | 356 → 376 |
+| desktop | /board-meeting | 99, 100, 100 | 99, 99, 99 | 100 → 99 | 100 → 100 | 100 → 100 | 100 → 100 | 784 → 899 | 0 → 0 | 0.000 → 0.000 | 389 → 409 |
+| desktop | /channels/maple-bakery | 99, 99, 99 | 99, 99, 99 | 99 → 99 | 100 → 100 | 100 → 100 | 100 → 100 | 867 → 968 | 0 → 3 | 0.001 → 0.001 | 409 → 428 |
+| desktop | /dm/Morgan | 100, 100, 100 | 100, 100, 100 | 100 → 100 | 100 → 100 | 100 → 100 | 100 → 100 | 209 → 250 | 0 → 0 | 0.000 → 0.000 | 397 → 418 |
+| mobile | /start | 100, 100, 93 | 99, 99, 99 | 100 → 99 | 100 → 100 | 100 → 100 | 100 → 100 | 758 → 1058 | 84 → 94 | 0.000 → 0.000 | 349 → 366 |
+| mobile | /board-meeting | 89, 84, 91 | 79, 78, 80 | 89 → 79 | 100 → 100 | 100 → 100 | 100 → 100 | 3656 → 3970 | 128 → 347 | 0.000 → 0.000 | 381 → 401 |
+| mobile | /channels/maple-bakery | 94, 100, 99 | 99, 100, 99 | 99 → 99 | 100 → 100 | 100 → 100 | 100 → 100 | 758 → 1058 | 100 → 105 | 0.001 → 0.001 | 402 → 421 |
+| mobile | /dm/Morgan | 100, 100, 100 | 100, 100, 100 | 100 → 100 | 100 → 100 | 100 → 100 | 100 → 100 | 757 → 1057 | 70 → 64 | 0.000 → 0.000 | 392 → 413 |
+
+- Accessibility, best practices and SEO stay at 100 on every page. axe (`npm run test:a11y`): 26 / 26 pass before and after, 0 violations.
+- Fonts on English pages: one Outfit file (31 KiB) instead of Space Grotesk + Space Mono (about 42 KiB). The "日本語" toggle label and the replay check marks use the system font / an SVG icon so English pages never pull a Noto Sans JP slice.
+- Fonts on Japanese pages: Noto Sans JP is downloaded per unicode-range slice, 17 to 31 files (about 390 to 670 KiB) depending on the page. Before, Japanese used the system font, so this is a new cost that only Japanese readers pay; slices are cached after the first page.
+- The DM header (agent name) is now rendered on the server, so the DM LCP stays the header instead of a client-rendered empty state.
+- **Known regression: /board-meeting on the mobile preset, 89 → 79.** The page is still client-rendered after hydration + fetch (see "Remaining" above); the main-thread work grew (style/layout about +400 ms, script evaluation about +400 ms per run), which shows up as TBT 128 → 347 ms. Mobile LCP on the other pages also moves by about 300 ms (still 99-100). Server-rendering the board-meeting transcript remains the recommended fix.
