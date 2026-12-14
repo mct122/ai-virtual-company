@@ -7,7 +7,7 @@
 | 日付 | 2026-12-14 |
 | ビルド | ブランチ `quality-testing`（Next.js 16.5.1。ブラウザテストは `DEMO_MODE=true` の本番ビルド） |
 | 環境 | Windows 11、Python 3.12、Node 24.12、Google Chrome（ヘッドレス）。GitHub Actions `ubuntu-latest` でも実行 |
-| 判定 | **終了条件をすべて満たした。** 自動テスト 878 件、失敗 0 件 |
+| 判定 | **終了条件をすべて満たした。** 自動テスト 878 件、失敗 0 件（Windows）。CI（Ubuntu）ではそのうち 868 件を実行し、見た目の回帰テスト 10 件は基準画像が Windows 用のためスキップ |
 
 ## 1. 実行結果のまとめ
 
