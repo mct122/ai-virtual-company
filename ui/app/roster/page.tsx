@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { Avatar } from "@/components/avatar";
 
 type Agent = { key: string; full_name: string; department: string; emoji: string };
 type Task = { id: string; description: string; owner: string; status: string; priority: string };
@@ -8,14 +10,14 @@ type Project = { id: string; name: string; name_en?: string; tasks: Task[] };
 
 const DEPT_ORDER = ["秘書", "PM", "開発", "インフラ", "リサーチ", "マーケ", "データ分析", "経理", "法務", "個人サポート", "QA"]; // i18n-ignore
 const STATUS_COLORS: Record<string, string> = {
-  in_progress: "bg-neon/10 text-neon border-neon",
-  pending:     "bg-neutral-800 text-neutral-500 border-neutral-700",
-  done:        "bg-green-900/40 text-green-500 border-green-800/40",
+  in_progress: "border-neon text-neon",
+  pending:     "border-line text-dim",
+  done:        "bg-neon text-ink border-neon",
 };
 const PRIORITY_DOT: Record<string, string> = {
   high:   "bg-red-500",
-  medium: "bg-yellow-500",
-  low:    "bg-neutral-500",
+  medium: "bg-neon",
+  low:    "bg-line-strong",
 };
 
 type OwnedTask = Task & { projectName: string; projectName_en?: string };
@@ -76,88 +78,90 @@ export default function RosterPage() {
   const activeCount = Object.values(taskMap).filter(t => t.status === "in_progress").length;
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white">{tr("社員名簿", "Roster")}</h2>
-          <p className="text-neutral-500 text-sm mt-1">
-            {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
-            {activeCount > 0 && (
-              <span className="ml-3 text-neon">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
-            )}
-          </p>
-        </div>
-        <input
-          type="text"
-          placeholder={tr("名前・部署で検索...", "Search by name or department...")}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="bg-neutral-900 border border-neutral-700 text-white text-sm rounded-lg px-4 py-2 w-56 placeholder-neutral-600 focus:outline-none focus:border-neon"
-        />
-      </div>
+    <div className="h-full overflow-auto">
+      <div className="max-w-6xl mx-auto px-10 py-10 space-y-10">
+        <header className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="label-mono text-xs text-neon mb-3">{tr("// 03 · 名簿", "// 03 · ROSTER")}</p>
+            <h1 className="page-title text-[52px] text-fg">{tr("社員名簿", "Roster")}</h1>
+            <p className="text-dim mt-4">
+              {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
+              {activeCount > 0 && (
+                <span className="ml-3 font-mono text-xs uppercase tracking-[0.08em] text-neon">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
+              )}
+            </p>
+          </div>
+          <label className="relative block">
+            <span className="sr-only">{tr("名前・部署で検索...", "Search by name or department...")}</span>
+            <Search size={16} aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
+            <input
+              type="text"
+              placeholder={tr("名前・部署で検索...", "Search by name or department...")}
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="bg-panel border border-line text-fg text-sm rounded-[14px] pl-10 pr-4 py-2.5 w-72 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon transition-colors"
+            />
+          </label>
+        </header>
 
-      {loading ? (
-        <p className="text-neutral-600">{tr("読み込み中...", "Loading...")}</p>
-      ) : (
-        <div className="space-y-8">
-          {Object.entries(byDept).map(([d, deptAgents]) => (
-            <section key={d}>
-              <h3 className="text-xs font-semibold text-neutral-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                <span>{deptAgents[0]?.emoji}</span>
-                {tr(`${d}部署`, `${dept(d)}`)}
-                <span className="text-neutral-700">— {tr(`${deptAgents.length}名`, `${deptAgents.length}`)}</span>
-              </h3>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                {deptAgents.map(agent => {
-                  const task = taskMap[agent.key];
-                  return (
-                    <div
-                      key={agent.key}
-                      className={`bg-neutral-900 border rounded-xl p-4 transition-colors ${
-                        task?.status === "in_progress"
-                          ? "border-neon"
-                          : "border-neutral-800"
-                      }`}
-                    >
-                      {/* 社員情報 */}
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl flex-shrink-0 ${
-                          task?.status === "in_progress" ? "bg-neon/10" : "bg-neutral-800"
-                        }`}>
-                          {agent.emoji}
+        {loading ? (
+          <p className="label-mono text-xs text-dim">{tr("読み込み中...", "Loading...")}</p>
+        ) : (
+          <div className="space-y-10">
+            {Object.entries(byDept).map(([d, deptAgents]) => (
+              <section key={d}>
+                <h2 className="label-mono text-xs text-dim mb-4 flex items-center gap-2">
+                  {tr(`${d}部署`, `${dept(d)}`)}
+                  <span className="bg-neon text-ink font-mono text-[10px] font-bold px-1.5 rounded">{tr(`${deptAgents.length}名`, `${deptAgents.length}`)}</span>
+                  <span className="flex-1 h-px bg-line ml-2" aria-hidden="true" />
+                </h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {deptAgents.map(agent => {
+                    const task = taskMap[agent.key];
+                    const running = task?.status === "in_progress";
+                    return (
+                      <div
+                        key={agent.key}
+                        data-active={running ? "true" : undefined}
+                        className="card-glow bg-panel border border-line rounded-[14px] p-5"
+                      >
+                        {/* 社員情報 */}
+                        <div className="flex items-center gap-3 mb-4">
+                          <Avatar name={pick(agent, "full_name")} highlight={running} />
+                          <div className="min-w-0">
+                            <p className="font-sans font-semibold text-fg text-sm truncate">{pick(agent, "full_name")}</p>
+                            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim truncate">{agent.key} · {dept(agent.department)}</p>
+                          </div>
+                          <span
+                            className={`ml-auto w-2 h-2 rounded-full flex-shrink-0 ${running ? "bg-neon animate-pulse shadow-[0_0_8px_rgba(198,255,0,0.8)]" : "bg-line-strong"}`}
+                            aria-hidden="true"
+                          />
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-white font-semibold text-sm truncate">{pick(agent, "full_name")}</p>
-                          <p className="text-neutral-500 text-xs">{agent.key}</p>
-                        </div>
-                        {task?.status === "in_progress" && (
-                          <span className="ml-auto w-2 h-2 rounded-full bg-neon animate-pulse flex-shrink-0" />
+
+                        {/* タスク表示 */}
+                        {task ? (
+                          <div className="rounded-[10px] border border-line bg-raised px-3 py-2.5">
+                            <div className="flex items-center gap-2 mb-1.5">
+                              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[task.priority] || "bg-line-strong"}`} aria-hidden="true" />
+                              <span className={`font-mono text-[10px] uppercase tracking-[0.08em] border rounded px-1.5 py-px ${STATUS_COLORS[task.status] || STATUS_COLORS.pending}`}>{STATUS_LABEL[task.status] || task.status}</span>
+                              <span className="font-mono text-[10px] text-dim ml-auto truncate">{pick(task, "projectName")}</span>
+                            </div>
+                            <p className="text-xs text-soft line-clamp-2 leading-relaxed">{pick(task, "description")}</p>
+                          </div>
+                        ) : (
+                          <div className="rounded-[10px] border border-dashed border-line px-3 py-2.5">
+                            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">{tr("タスクなし", "No task")}</p>
+                          </div>
                         )}
                       </div>
-
-                      {/* タスク表示 */}
-                      {task ? (
-                        <div className={`rounded-lg border px-3 py-2 ${STATUS_COLORS[task.status] || STATUS_COLORS.pending}`}>
-                          <div className="flex items-center gap-1.5 mb-1">
-                            <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[task.priority] || "bg-neutral-500"}`} />
-                            <span className="text-xs font-medium">{STATUS_LABEL[task.status] || task.status}</span>
-                            <span className="text-xs opacity-60 ml-auto truncate">{pick(task, "projectName")}</span>
-                          </div>
-                          <p className="text-xs opacity-80 line-clamp-2 leading-relaxed">{pick(task, "description")}</p>
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-neutral-800 px-3 py-2">
-                          <p className="text-xs text-neutral-600">{tr("タスクなし", "No task")}</p>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

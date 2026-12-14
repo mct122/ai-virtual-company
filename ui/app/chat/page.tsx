@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { AtSign, MessageSquare, Search } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
 
 type Agent = { key: string; full_name: string; department: string; emoji: string };
@@ -11,13 +13,6 @@ type DmMessage = {
   content: string;
   content_en?: string;
   createdAt: string;
-};
-
-const DEPT_COLORS: Record<string, string> = {
-  秘書: "text-neon", PM: "text-neon", 開発: "text-cyan-400",
-  インフラ: "text-orange-400", リサーチ: "text-green-400", マーケ: "text-pink-400",
-  データ分析: "text-yellow-400", 経理: "text-emerald-400", 法務: "text-red-400",
-  個人サポート: "text-teal-400", QA: "text-neon",
 };
 
 // ─── メンション補完入力 ────────────────────────────────────────────
@@ -88,20 +83,28 @@ function MentionInput({
   }
 
   return (
-    <div className="relative">
+    <div className="relative flex-1">
       {suggestions.length > 0 && (
-        <div className="absolute bottom-full left-0 mb-2 w-56 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl overflow-hidden z-10">
+        <div className="absolute bottom-full left-0 mb-2 w-64 max-h-72 overflow-auto bg-raised border border-line rounded-[14px] shadow-2xl p-1 z-10">
           {suggestions.map((s, i) => (
             <button
               key={s.key}
               onMouseDown={e => { e.preventDefault(); insertMention(s); }}
-              className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
-                i === sugIdx ? "bg-neon text-ink" : "text-neutral-200 hover:bg-neutral-700"
+              className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-sm transition-colors ${
+                i === sugIdx ? "bg-neon text-ink" : "text-soft hover:bg-hover hover:text-fg"
               }`}
             >
-              <span>{s.emoji}</span>
-              <span className="font-medium">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
-              {s.department && <span className="text-xs opacity-60 ml-auto">{dept(s.department)}</span>}
+              {s.key === "all" ? (
+                <span aria-hidden="true" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon">
+                  <AtSign className="w-3.5 h-3.5" />
+                </span>
+              ) : (
+                <Avatar name={s.full_name} size="sm" />
+              )}
+              <span className="font-semibold truncate">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
+              {s.department && (
+                <span className={`font-mono text-[10px] uppercase tracking-[0.08em] ml-auto shrink-0 ${i === sugIdx ? "text-ink/70" : "text-dim"}`}>{dept(s.department)}</span>
+              )}
             </button>
           ))}
         </div>
@@ -113,7 +116,7 @@ function MentionInput({
         onKeyDown={handleKey}
         placeholder={placeholder}
         rows={2}
-        className="w-full bg-neutral-800 border border-neutral-700 text-white text-sm rounded-xl px-4 py-2.5 placeholder-neutral-600 focus:outline-none focus:border-neon resize-none"
+        className="block w-full bg-panel border border-line text-fg text-sm leading-relaxed rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus:border-neon transition-colors resize-none"
       />
     </div>
   );
@@ -150,47 +153,49 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-5 py-4 border-b border-neutral-800 flex items-center gap-3 flex-shrink-0">
-        <div className="w-9 h-9 rounded-full bg-neutral-800 flex items-center justify-center text-xl">{agent.emoji}</div>
-        <div>
-          <p className="text-white font-semibold text-sm">{pick(agent, "full_name")}</p>
-          <p className={`text-xs ${DEPT_COLORS[agent.department] || "text-neutral-500"}`}>{dept(agent.department)}</p>
+      <div className="px-6 py-5 border-b border-line flex items-center gap-4 flex-shrink-0">
+        <Avatar name={agent.full_name} size="lg" />
+        <div className="min-w-0">
+          <p className="text-fg font-bold text-2xl tracking-tight leading-none truncate">{pick(agent, "full_name")}</p>
+          <p className="label-mono text-[11px] text-dim mt-2">{dept(agent.department)}</p>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 space-y-4">
+      <div className="flex-1 overflow-auto px-6 py-4 space-y-0.5">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <p className="text-3xl mb-3">{agent.emoji}</p>
-            <p className="text-neutral-500 text-sm">{tr(`${pick(agent, "full_name")} への直接メッセージ`, `Direct message with ${pick(agent, "full_name")}`)}</p>
-            <p className="text-neutral-700 text-xs mt-1">{tr("送信すると inbox に届き、社員が対応して返信します", "Messages go to their inbox; the employee will handle it and reply")}</p>
+            <Avatar name={agent.full_name} size="lg" className="mb-4" />
+            <p className="text-fg font-semibold text-sm">{tr(`${pick(agent, "full_name")} への直接メッセージ`, `Direct message with ${pick(agent, "full_name")}`)}</p>
+            <p className="text-dim text-xs mt-1">{tr("送信すると inbox に届き、社員が対応して返信します", "Messages go to their inbox; the employee will handle it and reply")}</p>
           </div>
         ) : (
-          messages.map(msg => (
-            <div key={msg.id} className={`flex flex-col gap-1 ${msg.role === "ceo" ? "items-end" : "items-start"}`}>
-              {msg.role === "agent" && (
-                <div className="flex items-center gap-1.5 ml-1">
-                  <span className="text-sm">{agent.emoji}</span>
-                  <p className={`text-xs font-medium ${DEPT_COLORS[msg.department || ""] || "text-neutral-400"}`}>{msg.agent}</p>
-                </div>
-              )}
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
-                msg.role === "ceo"
-                  ? "bg-neon text-ink rounded-tr-sm"
-                  : "bg-neutral-800 text-neutral-200 rounded-tl-sm"
+          messages.map(msg => {
+            const isCeo = msg.role === "ceo";
+            const name = isCeo ? "CEO" : (msg.agent || pick(agent, "full_name"));
+            const msgDept = isCeo ? "" : (msg.department || agent.department);
+            return (
+              <div key={msg.id} className={`flex gap-3 py-2 pl-3 pr-3 rounded-[10px] border-l-2 transition-colors hover:bg-hover ${
+                isCeo ? "border-neon" : "border-transparent"
               }`}>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{pick(msg, "content")}</p>
+                <Avatar name={isCeo ? "CEO" : (msg.agent || agent.full_name)} highlight={isCeo} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-semibold text-fg">{name}</span>
+                    {msgDept && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">{dept(msgDept)}</span>}
+                    <span className="font-mono text-[11px] text-dim">
+                      {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-sm text-fg/90 leading-relaxed whitespace-pre-wrap break-words">{pick(msg, "content")}</p>
+                </div>
               </div>
-              <p className="text-neutral-700 text-xs px-1">
-                {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-              </p>
-            </div>
-          ))
+            );
+          })
         )}
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-neutral-800 p-4">
+      <div className="border-t border-line px-6 py-4">
         <div className="flex gap-2 items-end">
           <MentionInput
             value={input}
@@ -202,7 +207,7 @@ function DmPanel({ agent, allAgents }: { agent: Agent; allAgents: Agent[] }) {
           <button
             onClick={send}
             disabled={sending || !input.trim()}
-            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-shrink-0"
+            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-5 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0"
           >
             {sending ? "…" : tr("送信", "Send")}
           </button>
@@ -230,32 +235,32 @@ export default function ChatPage() {
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Employee list */}
-      <div className="w-64 flex-shrink-0 border-r border-neutral-800 flex flex-col">
-        <div className="p-4 border-b border-neutral-800">
-          <h2 className="text-lg font-bold text-white mb-3">{tr("チャット", "Chat")}</h2>
-          <input
-            type="text"
-            placeholder={tr("社員を検索...", "Search employees...")}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full bg-neutral-800 border border-neutral-700 text-white text-sm rounded-lg px-3 py-2 placeholder-neutral-600 focus:outline-none focus:border-neon"
-          />
+      <div className="w-72 flex-shrink-0 border-r border-line flex flex-col">
+        <div className="px-5 pt-6 pb-4 border-b border-line">
+          <h2 className="page-title text-[40px] font-bold tracking-tight text-fg mb-5">{tr("チャット", "Chat")}</h2>
+          <div className="flex items-center gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
+            <Search className="w-4 h-4 text-dim shrink-0" aria-hidden="true" />
+            <input
+              type="text"
+              placeholder={tr("社員を検索...", "Search employees...")}
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full bg-transparent text-fg text-sm placeholder:text-dim focus:outline-none"
+            />
+          </div>
         </div>
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto p-3 space-y-2">
           {filtered.map(agent => (
             <button
               key={agent.key}
               onClick={() => setSelected(agent)}
-              className={`w-full text-left px-4 py-3 border-b border-neutral-800/50 hover:bg-neutral-800/40 transition-colors flex items-center gap-3 ${
-                selected?.key === agent.key ? "bg-neutral-800/60" : ""
-              }`}
+              data-active={selected?.key === agent.key ? "true" : undefined}
+              className="w-full text-left px-3 py-2.5 bg-panel border border-line rounded-[14px] card-glow flex items-center gap-3"
             >
-              <div className="w-9 h-9 rounded-full bg-neutral-800 flex items-center justify-center text-lg flex-shrink-0">
-                {agent.emoji}
-              </div>
+              <Avatar name={agent.full_name} highlight={selected?.key === agent.key} />
               <div className="min-w-0">
-                <p className="text-white text-sm font-medium truncate">{pick(agent, "full_name")}</p>
-                <p className={`text-xs ${DEPT_COLORS[agent.department] || "text-neutral-500"}`}>{dept(agent.department)}</p>
+                <p className="text-fg text-sm font-semibold truncate">{pick(agent, "full_name")}</p>
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim truncate">{dept(agent.department)}</p>
               </div>
             </button>
           ))}
@@ -267,10 +272,10 @@ export default function ChatPage() {
         {selected ? (
           <DmPanel agent={selected} allAgents={agents} />
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-center">
-            <p className="text-5xl mb-4">💬</p>
-            <p className="text-neutral-500">{tr("社員を選んでメッセージを送ってください", "Pick an employee to send a message")}</p>
-            <p className="text-neutral-700 text-sm mt-2">{tr("@メンションで複数人に通知、@all で全員に", "@mention to notify several people, @all for everyone")}</p>
+          <div className="h-full flex flex-col items-center justify-center text-center px-6">
+            <MessageSquare className="w-12 h-12 text-neon mb-4" aria-hidden="true" />
+            <p className="text-soft">{tr("社員を選んでメッセージを送ってください", "Pick an employee to send a message")}</p>
+            <p className="text-dim text-sm mt-2">{tr("@メンションで複数人に通知、@all で全員に", "@mention to notify several people, @all for everyone")}</p>
           </div>
         )}
       </div>

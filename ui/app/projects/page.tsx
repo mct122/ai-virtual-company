@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { ClipboardList, FileText, Inbox, MessageSquare, NotebookPen, Send, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { Avatar } from "@/components/avatar";
 
 type Task = { text: string; text_en?: string; done: boolean };
 type FileItem = { name: string; content: string; content_en?: string; updatedAt: string };
@@ -24,36 +26,30 @@ const PROJECT_ICONS: Record<string, string> = {
 type Tab = "tasks" | "chat" | "deliverables" | "docs" | "workspace";
 const POLL_MS = 3_000; // ポーリング間隔（ms）
 
-function progressColor(pct: number) {
-  if (pct === 100) return "bg-green-500";
-  if (pct >= 50) return "bg-neon";
-  return "bg-neutral-600";
+// Segmented tab button (active = solid lime)
+function segClass(active: boolean) {
+  return `font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1.5 rounded-[8px] transition-colors flex items-center gap-1.5 ${
+    active ? "bg-neon text-ink font-semibold" : "text-dim hover:text-fg hover:bg-hover"
+  }`;
 }
 
 function MarkdownPreview({ content }: { content: string }) {
   return (
-    <div className="text-sm text-neutral-300 leading-relaxed space-y-1 font-mono">
+    <div className="text-sm text-soft leading-relaxed space-y-1 font-mono">
       {content.split("\n").map((line, i) => {
         if (/^### /.test(line)) return <p key={i} className="text-neon font-bold mt-4">{line.replace(/^### /, "")}</p>;
-        if (/^## /.test(line)) return <p key={i} className="text-white font-bold text-base mt-5">{line.replace(/^## /, "")}</p>;
-        if (/^# /.test(line)) return <p key={i} className="text-white font-bold text-lg mt-4">{line.replace(/^# /, "")}</p>;
-        if (/^- \[x\]/.test(line)) return <p key={i} className="text-green-500 line-through">{line.replace(/^- \[x\] /, "✓ ")}</p>;
-        if (/^- \[ \]/.test(line)) return <p key={i} className="text-neutral-400">{line.replace(/^- \[ \] /, "○ ")}</p>;
-        if (/^- /.test(line)) return <p key={i} className="text-neutral-300">{line.replace(/^- /, "• ")}</p>;
-        if (/^\|/.test(line)) return <p key={i} className="text-neutral-500 text-xs">{line}</p>;
+        if (/^## /.test(line)) return <p key={i} className="text-fg font-bold text-base mt-5">{line.replace(/^## /, "")}</p>;
+        if (/^# /.test(line)) return <p key={i} className="text-fg font-bold text-lg mt-4">{line.replace(/^# /, "")}</p>;
+        if (/^- \[x\]/.test(line)) return <p key={i} className="text-dim line-through">{line.replace(/^- \[x\] /, "✓ ")}</p>;
+        if (/^- \[ \]/.test(line)) return <p key={i} className="text-soft">{line.replace(/^- \[ \] /, "○ ")}</p>;
+        if (/^- /.test(line)) return <p key={i} className="text-soft">{line.replace(/^- /, "• ")}</p>;
+        if (/^\|/.test(line)) return <p key={i} className="text-dim text-xs">{line}</p>;
         if (line.trim() === "") return <div key={i} className="h-2" />;
-        return <p key={i} className="text-neutral-300">{line}</p>;
+        return <p key={i} className="text-soft">{line}</p>;
       })}
     </div>
   );
 }
-
-const DEPT_COLORS: Record<string, string> = {
-  秘書: "text-neon", PM: "text-neon", 開発: "text-cyan-400",
-  インフラ: "text-orange-400", リサーチ: "text-green-400", マーケ: "text-pink-400",
-  データ分析: "text-yellow-400", 経理: "text-emerald-400", 法務: "text-red-400",
-  個人サポート: "text-teal-400", QA: "text-neon",
-};
 
 function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
   value: string; onChange: (v: string) => void; onSubmit: (mentions: string[]) => void;
@@ -107,20 +103,20 @@ function MentionInput({ value, onChange, onSubmit, agents, placeholder }: {
   return (
     <div className="relative flex-1">
       {suggestions.length > 0 && (
-        <div className="absolute bottom-full left-0 mb-2 w-52 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl overflow-hidden z-10">
+        <div className="absolute bottom-full left-0 mb-2 w-64 bg-raised border border-line-strong rounded-[14px] shadow-xl overflow-hidden z-10">
           {suggestions.map((s, i) => (
             <button key={s.key} onMouseDown={e => { e.preventDefault(); insertMention(s); }}
-              className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm ${i === sugIdx ? "bg-neon text-ink" : "text-neutral-200 hover:bg-neutral-700"}`}>
-              <span>{s.emoji}</span>
+              className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm ${i === sugIdx ? "bg-neon text-ink" : "text-fg hover:bg-hover"}`}>
+              <Avatar name={s.key === "all" ? "all" : pick(s, "full_name")} size="sm" />
               <span className="font-medium">{s.key === "all" ? tr("all（全員）", "all (everyone)") : pick(s, "full_name")}</span>
-              {s.department && <span className="text-xs opacity-60 ml-auto">{dept(s.department)}</span>}
+              {s.department && <span className="font-mono text-[10px] uppercase ml-auto opacity-80">{dept(s.department)}</span>}
             </button>
           ))}
         </div>
       )}
       <textarea ref={ref} value={value} onChange={handleChange} onKeyDown={handleKey}
         placeholder={placeholder} rows={2}
-        className="w-full bg-neutral-800 border border-neutral-700 text-white text-sm rounded-xl px-4 py-2.5 placeholder-neutral-600 focus:outline-none focus:border-neon resize-none"
+        className="w-full bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon resize-none transition-colors"
       />
     </div>
   );
@@ -155,45 +151,50 @@ function ChatPanel({ projectName }: { projectName: string }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-auto p-4 space-y-4">
+      <div className="flex-1 overflow-auto px-6 py-4 space-y-1">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <p className="text-4xl mb-3">💬</p>
-            <p className="text-neutral-500 text-sm">{tr("プロジェクトへの指示を入力してください", "Enter instructions for the project")}</p>
-            <p className="text-neutral-700 text-xs mt-1">{tr("@名前 でメンション、@all で全員に通知 / 社員が返信します", "@name to mention, @all to notify everyone / employees will reply")}</p>
+            <MessageSquare size={32} className="text-dim mb-3" aria-hidden="true" />
+            <p className="text-soft text-sm">{tr("プロジェクトへの指示を入力してください", "Enter instructions for the project")}</p>
+            <p className="text-dim text-xs mt-1">{tr("@名前 でメンション、@all で全員に通知 / 社員が返信します", "@name to mention, @all to notify everyone / employees will reply")}</p>
           </div>
         ) : messages.map(msg => (
-          <div key={msg.id} className={`flex flex-col gap-1 ${msg.role === "ceo" ? "items-end" : "items-start"}`}>
-            {msg.role === "agent" && (
-              <p className={`text-xs font-medium ml-1 ${DEPT_COLORS[msg.department || ""] || "text-neutral-400"}`}>
-                {msg.agent}{tr("（", " (")}{dept(msg.department)}{tr("）", ")")}
-              </p>
-            )}
-            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
-              msg.role === "ceo" ? "bg-neon text-ink rounded-tr-sm" : "bg-neutral-800 text-neutral-200 rounded-tl-sm"
-            }`}>
+          <div key={msg.id} className={`flex items-start gap-3 py-3 pr-2 border-l-2 pl-4 ${
+            msg.role === "ceo" ? "border-neon" : "border-transparent"
+          }`}>
+            <Avatar name={msg.role === "ceo" ? "CEO" : msg.agent} highlight={msg.role === "ceo"} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-sans font-semibold text-sm text-fg">{msg.role === "ceo" ? "CEO" : msg.agent}</span>
+                {msg.role === "agent" && (
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">
+                    {tr("（", " (")}{dept(msg.department)}{tr("）", ")")}
+                  </span>
+                )}
+                <span className="font-mono text-[11px] text-dim ml-auto">
+                  {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
               {msg.mentions && msg.mentions.length > 0 && (
-                <p className="text-xs opacity-70 mb-1">
+                <p className="font-mono text-xs text-neon mt-0.5">
                   {msg.mentions.map(m => `@${m}`).join(" ")}
                 </p>
               )}
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{pick(msg, "content")}</p>
+              <p className="text-sm text-soft leading-relaxed whitespace-pre-wrap mt-0.5">{pick(msg, "content")}</p>
             </div>
-            <p className="text-neutral-700 text-xs px-1">
-              {msg.role === "ceo" ? "CEO" : msg.agent} · {new Date(msg.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-            </p>
           </div>
         ))}
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-neutral-800 p-4">
+      <div className="border-t border-line px-6 py-4">
         <div className="flex gap-2 items-end">
           <MentionInput value={input} onChange={setInput} onSubmit={send} agents={agents}
             placeholder={tr("@名前 でメンション、@all で全員 / Enter で送信", "@name to mention, @all for everyone / Enter to send")} />
           <button onClick={() => send([...[...input.matchAll(/@(\S+)/g)].map(m => m[1])])}
             disabled={sending || !input.trim()}
-            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-shrink-0">
+            className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0 flex items-center gap-1.5">
+            <Send size={14} aria-hidden="true" />
             {sending ? "…" : tr("送信", "Send")}
           </button>
         </div>
@@ -239,24 +240,24 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
   }
 
   return (
-    <div className="p-6 overflow-auto h-full">
-      <h3 className="text-white font-semibold mb-1">{tr("外部ワークスペース", "External workspace")}</h3>
-      <p className="text-neutral-500 text-xs mb-4">{tr("ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。", "Register a local project folder so agents can see its file list.")}</p>
+    <div className="p-6 overflow-auto h-full max-w-3xl">
+      <h3 className="font-sans text-fg font-semibold text-lg mb-1">{tr("外部ワークスペース", "External workspace")}</h3>
+      <p className="text-dim text-sm mb-5">{tr("ローカルのプロジェクトフォルダを登録すると、エージェントがファイル一覧を参照できます。", "Register a local project folder so agents can see its file list.")}</p>
 
       {current ? (
-        <div className="bg-neutral-900 border border-neutral-700 rounded-xl p-4 mb-4">
+        <div className="bg-panel border border-neon rounded-[14px] p-4 mb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs text-neutral-500 mb-1">{tr("登録済みパス", "Registered path")}</p>
-              <p className="text-green-400 text-sm font-mono break-all">{current}</p>
+              <p className="label-mono text-[11px] text-dim mb-1">{tr("登録済みパス", "Registered path")}</p>
+              <p className="text-neon text-sm font-mono break-all">{current}</p>
             </div>
-            <button onClick={remove} className="text-neutral-600 hover:text-red-400 text-xs flex-shrink-0 mt-1 transition-colors">
+            <button onClick={remove} className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim hover:text-red-400 flex-shrink-0 mt-1 transition-colors">
               {tr("解除", "Remove")}
             </button>
           </div>
         </div>
       ) : (
-        <p className="text-neutral-600 text-sm mb-4">{tr("未登録", "Not registered")}</p>
+        <p className="label-mono text-xs text-dim mb-4">{tr("未登録", "Not registered")}</p>
       )}
 
       <div className="flex gap-2">
@@ -265,12 +266,12 @@ function WorkspacePanel({ projectName }: { projectName: string }) {
           onChange={e => { setInput(e.target.value); setError(""); }}
           onKeyDown={e => e.key === "Enter" && save()}
           placeholder="/path/to/your/project"
-          className="flex-1 bg-neutral-800 border border-neutral-700 text-white text-sm rounded-xl px-4 py-2.5 placeholder-neutral-600 focus:outline-none focus:border-neon font-mono"
+          className="flex-1 bg-panel border border-line text-fg text-sm rounded-[14px] px-4 py-2.5 placeholder:text-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-neon focus:border-neon font-mono transition-colors"
         />
         <button
           onClick={save}
           disabled={saving || !input.trim()}
-          className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-shrink-0"
+          className="bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink px-4 py-2.5 rounded-[14px] text-sm font-semibold transition-colors flex-shrink-0"
         >
           {saving ? "…" : current ? tr("更新", "Update") : tr("登録", "Register")}
         </button>
@@ -316,17 +317,21 @@ export default function ProjectsPage() {
     { key: "workspace",   label: tr("パス", "Path") },
   ];
 
+  const selectedPct = selected && selected.totalTasks > 0 ? Math.round(selected.doneTasks / selected.totalTasks * 100) : 0;
+
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex flex-col h-screen overflow-hidden">
+      <header className="px-10 pt-10 pb-8 border-b border-line flex-shrink-0">
+        <p className="label-mono text-xs text-neon mb-3">{tr("// 02 · プロジェクト", "// 02 · PROJECTS")}</p>
+        <h1 className="page-title text-[52px] text-fg">{tr("プロジェクト", "Projects")}</h1>
+        <p className="text-dim mt-4">{tr(`${projects.length}件`, `${projects.length} ${projects.length === 1 ? "project" : "projects"}`)}</p>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
       {/* Project list */}
-      <div className="w-64 flex-shrink-0 border-r border-neutral-800 flex flex-col">
-        <div className="p-5 border-b border-neutral-800">
-          <h2 className="text-lg font-bold text-white">{tr("プロジェクト", "Projects")}</h2>
-          <p className="text-neutral-500 text-sm mt-0.5">{tr(`${projects.length}件`, `${projects.length} ${projects.length === 1 ? "project" : "projects"}`)}</p>
-        </div>
-        <div className="flex-1 overflow-auto">
+      <div className="w-72 flex-shrink-0 border-r border-line overflow-auto p-4 space-y-3">
           {loading ? (
-            <p className="text-neutral-600 text-sm p-5">{tr("読み込み中...", "Loading...")}</p>
+            <p className="label-mono text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : (
             projects.map(proj => {
               const pct = proj.totalTasks > 0 ? Math.round((proj.doneTasks / proj.totalTasks) * 100) : 0;
@@ -334,32 +339,30 @@ export default function ProjectsPage() {
                 <button
                   key={proj.name}
                   onClick={() => selectProject(proj)}
-                  className={`w-full text-left px-4 py-4 border-b border-neutral-800/50 hover:bg-neutral-800/40 transition-colors ${
-                    selected?.name === proj.name ? "bg-neutral-800/60" : ""
-                  }`}
+                  data-active={selected?.name === proj.name ? "true" : undefined}
+                  className="card-glow w-full text-left bg-panel border border-line rounded-[14px] p-4"
                 >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span>{PROJECT_ICONS[proj.name] || "📁"}</span>
-                    <span className="text-white text-sm font-semibold">{pick(proj, "name")}</span>
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true">{PROJECT_ICONS[proj.name] || "📁"}</span>
+                    <span className="font-sans text-fg text-sm font-semibold truncate">{pick(proj, "name")}</span>
                     {proj.deliverables.length > 0 && (
-                      <span className="ml-auto text-xs bg-neon/10 text-neon px-1.5 py-0.5 rounded-full">
+                      <span className="ml-auto bg-neon text-ink font-mono text-[10px] font-bold px-1.5 rounded">
                         {proj.deliverables.length}
                       </span>
                     )}
                   </div>
                   {proj.totalTasks > 0 && (
                     <div>
-                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-2">
-                        <div className={`h-full rounded-full ${progressColor(pct)}`} style={{ width: `${pct}%` }} />
+                      <div className="h-1 bg-line rounded-full overflow-hidden mt-3">
+                        <div className="h-full rounded-full bg-neon" style={{ width: `${pct}%` }} />
                       </div>
-                      <p className="text-neutral-600 text-xs mt-1">{tr(`${proj.doneTasks}/${proj.totalTasks} 完了`, `${proj.doneTasks}/${proj.totalTasks} done`)}</p>
+                      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim mt-1.5">{tr(`${proj.doneTasks}/${proj.totalTasks} 完了`, `${proj.doneTasks}/${proj.totalTasks} done`)}</p>
                     </div>
                   )}
                 </button>
               );
             })
           )}
-        </div>
       </div>
 
       {/* Detail */}
@@ -367,40 +370,40 @@ export default function ProjectsPage() {
         <div className="flex flex-1 overflow-hidden">
           <div className="flex-1 flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-neutral-800 flex-shrink-0">
+            <div className="px-6 py-5 border-b border-line flex-shrink-0">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">{PROJECT_ICONS[selected.name] || "📁"}</span>
-                <div>
-                  <h2 className="text-xl font-bold text-white">{pick(selected, "name")}</h2>
-                  {selected.brief && <p className="text-neutral-500 text-sm">{pick(selected, "brief")}</p>}
+                <span className="text-2xl" aria-hidden="true">{PROJECT_ICONS[selected.name] || "📁"}</span>
+                <div className="min-w-0">
+                  <h2 className="font-sans text-2xl font-bold tracking-[-0.03em] text-fg">{pick(selected, "name")}</h2>
+                  {selected.brief && <p className="text-dim text-sm">{pick(selected, "brief")}</p>}
                 </div>
               </div>
               {selected.totalTasks > 0 && (
-                <div className="mt-3">
-                  <div className="flex justify-between text-xs text-neutral-500 mb-1">
+                <div className="mt-4 max-w-2xl">
+                  <div className="flex justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-dim mb-1.5">
                     <span>{tr("進捗", "Progress")}</span>
-                    <span>{selected.doneTasks}/{selected.totalTasks}</span>
+                    <span className="text-neon">{selected.doneTasks}/{selected.totalTasks}</span>
                   </div>
-                  <div className="h-1.5 bg-neutral-800 rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-line rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${progressColor(Math.round(selected.doneTasks / selected.totalTasks * 100))}`}
-                      style={{ width: `${Math.round(selected.doneTasks / selected.totalTasks * 100)}%` }}
+                      className="h-full rounded-full bg-neon"
+                      style={{ width: `${selectedPct}%` }}
                     />
                   </div>
                 </div>
               )}
-              <div className="flex gap-1 mt-4">
+              <div role="tablist" className="inline-flex p-1 gap-1 mt-5 bg-panel border border-line rounded-[12px]">
                 {tabs.map(t => (
                   <button
                     key={t.key}
+                    role="tab"
+                    aria-selected={tab === t.key}
                     onClick={() => { setTab(t.key); setSelectedFile(null); }}
-                    className={`text-sm px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      tab === t.key ? "bg-neon text-ink" : "text-neutral-400 hover:text-white hover:bg-neutral-800"
-                    }`}
+                    className={segClass(tab === t.key)}
                   >
                     {t.label}
                     {t.count !== undefined && t.count > 0 && (
-                      <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === t.key ? "bg-neon" : "bg-neutral-700 text-neutral-500"}`}>
+                      <span className={`text-[10px] px-1.5 rounded ${tab === t.key ? "bg-ink text-neon" : "bg-raised text-dim"}`}>
                         {t.count}
                       </span>
                     )}
@@ -415,15 +418,15 @@ export default function ProjectsPage() {
                 <div className="p-6 overflow-auto h-full">
                   <div className="space-y-2 max-w-2xl">
                     {selected.tasks.length === 0 ? (
-                      <p className="text-neutral-600 text-sm">{tr("tasks.md が見つかりません", "tasks.md not found")}</p>
+                      <p className="text-dim text-sm">{tr("tasks.md が見つかりません", "tasks.md not found")}</p>
                     ) : selected.tasks.map((task, i) => (
-                      <div key={i} className={`flex items-start gap-3 rounded-xl px-4 py-3 border ${
-                        task.done ? "border-green-900/30 bg-green-950/10" : "border-neutral-800 bg-neutral-900"
-                      }`}>
-                        <span className={`text-sm flex-shrink-0 mt-0.5 ${task.done ? "text-green-500" : "text-neutral-600"}`}>
-                          {task.done ? "✓" : "○"}
+                      <div key={i} className="card-glow flex items-start gap-3 rounded-[14px] px-4 py-3 border border-line bg-panel">
+                        <span className={`font-mono text-[10px] uppercase tracking-[0.08em] rounded border px-1.5 py-px flex-shrink-0 mt-0.5 ${
+                          task.done ? "bg-neon text-ink border-neon font-bold" : "border-line text-dim"
+                        }`}>
+                          {task.done ? tr("完了", "Done") : tr("未着手", "Pending")}
                         </span>
-                        <span className={`text-sm ${task.done ? "text-neutral-500 line-through" : "text-neutral-200"}`}>
+                        <span className={`text-sm ${task.done ? "text-dim line-through" : "text-fg"}`}>
                           {pick(task, "text")}
                         </span>
                       </div>
@@ -440,26 +443,27 @@ export default function ProjectsPage() {
                 <div className="p-6 overflow-auto h-full">
                   {selected.deliverables.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-64">
-                      <p className="text-4xl mb-3">📭</p>
-                      <p className="text-neutral-600">{tr("成果物はまだありません", "No deliverables yet")}</p>
-                      <p className="text-neutral-700 text-sm mt-1">{tr("社員がタスクを実行すると deliverables/ に追加されます", "They appear in deliverables/ as employees complete tasks")}</p>
+                      <Inbox size={32} className="text-dim mb-3" aria-hidden="true" />
+                      <p className="text-soft">{tr("成果物はまだありません", "No deliverables yet")}</p>
+                      <p className="text-dim text-sm mt-1">{tr("社員がタスクを実行すると deliverables/ に追加されます", "They appear in deliverables/ as employees complete tasks")}</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-4">
                       {selected.deliverables.map(f => (
                         <button
                           key={f.name}
                           onClick={() => setSelectedFile(selectedFile?.name === f.name ? null : f)}
-                          className={`text-left rounded-xl border p-4 transition-colors ${
-                            selectedFile?.name === f.name ? "border-neon bg-neon/10" : "border-neutral-800 bg-neutral-900 hover:border-neutral-600"
-                          }`}
+                          data-active={selectedFile?.name === f.name ? "true" : undefined}
+                          className="group card-glow text-left rounded-[14px] border border-line bg-panel p-4"
                         >
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="text-lg">{f.name.endsWith(".md") ? "📄" : "📝"}</span>
-                            <span className="text-white text-sm font-medium truncate">{f.name}</span>
+                            {f.name.endsWith(".md")
+                              ? <FileText size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />
+                              : <NotebookPen size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />}
+                            <span className="font-sans text-fg text-sm font-semibold truncate">{f.name}</span>
                           </div>
-                          <p className="text-neutral-500 text-xs line-clamp-2">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 100)}</p>
-                          <p className="text-neutral-700 text-xs mt-2">{new Date(f.updatedAt).toLocaleDateString(locale)}</p>
+                          <p className="text-dim text-xs line-clamp-2 leading-relaxed">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 100)}</p>
+                          <p className="font-mono text-[11px] text-dim mt-2">{new Date(f.updatedAt).toLocaleDateString(locale)}</p>
                         </button>
                       ))}
                     </div>
@@ -469,22 +473,21 @@ export default function ProjectsPage() {
 
               {tab === "docs" && (
                 <div className="p-6 overflow-auto h-full">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-4">
                     {selected.docs.length === 0 ? (
-                      <p className="text-neutral-600 text-sm col-span-2">{tr("ドキュメントが見つかりません", "No documents found")}</p>
+                      <p className="text-dim text-sm col-span-2">{tr("ドキュメントが見つかりません", "No documents found")}</p>
                     ) : selected.docs.map(f => (
                       <button
                         key={f.name}
                         onClick={() => setSelectedFile(selectedFile?.name === f.name ? null : f)}
-                        className={`text-left rounded-xl border p-4 transition-colors ${
-                          selectedFile?.name === f.name ? "border-neon bg-neon/10" : "border-neutral-800 bg-neutral-900 hover:border-neutral-600"
-                        }`}
+                        data-active={selectedFile?.name === f.name ? "true" : undefined}
+                        className="group card-glow text-left rounded-[14px] border border-line bg-panel p-4"
                       >
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="text-lg">📋</span>
-                          <span className="text-white text-sm font-medium">{f.name}</span>
+                          <ClipboardList size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />
+                          <span className="font-sans text-fg text-sm font-semibold">{f.name}</span>
                         </div>
-                        <p className="text-neutral-500 text-xs line-clamp-2">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 80)}</p>
+                        <p className="text-dim text-xs line-clamp-2 leading-relaxed">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 80)}</p>
                       </button>
                     ))}
                   </div>
@@ -495,10 +498,12 @@ export default function ProjectsPage() {
 
           {/* File preview panel */}
           {selectedFile && tab !== "chat" && (
-            <div className="w-96 flex-shrink-0 border-l border-neutral-800 flex flex-col">
-              <div className="px-4 py-3 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
-                <p className="text-white text-sm font-medium truncate">{selectedFile.name}</p>
-                <button onClick={() => setSelectedFile(null)} className="text-neutral-600 hover:text-neutral-400 text-lg ml-2" aria-label={tr("閉じる", "Close")}>✕</button>
+            <div className="w-96 flex-shrink-0 border-l border-line bg-panel flex flex-col">
+              <div className="px-4 py-3 border-b border-line flex items-center justify-between flex-shrink-0">
+                <p className="font-mono text-xs text-fg truncate">{selectedFile.name}</p>
+                <button onClick={() => setSelectedFile(null)} className="text-dim hover:text-neon ml-2 transition-colors" aria-label={tr("閉じる", "Close")}>
+                  <X size={16} aria-hidden="true" />
+                </button>
               </div>
               <div className="flex-1 overflow-auto p-4">
                 <MarkdownPreview content={pick(selectedFile, "content")} />
@@ -508,9 +513,10 @@ export default function ProjectsPage() {
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-neutral-600">{tr("プロジェクトを選択してください", "Select a project")}</p>
+          <p className="text-dim">{tr("プロジェクトを選択してください", "Select a project")}</p>
         </div>
       )}
+      </div>
     </div>
   );
 }

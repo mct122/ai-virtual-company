@@ -21,7 +21,7 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
     } else if (m[4] !== undefined) {
       parts.push(
         <code key={`${baseKey}-c${i++}`}
-          className="bg-panel text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-line">
+          className="bg-raised text-neon px-1.5 py-0.5 rounded-md text-[0.85em] font-mono border border-line">
           {m[4]}
         </code>
       );
@@ -31,8 +31,8 @@ function renderInline(text: string, query: string, agentKeys: Set<string>, baseK
       parts.push(
         <span key={`${baseKey}-m${i++}`}
           className={known
-            ? "inline-flex items-center gap-0.5 bg-neon/10 text-neon text-xs font-semibold rounded-full px-2 py-0.5 mx-0.5 border border-neon"
-            : "text-neon"
+            ? "inline-flex items-center gap-0.5 bg-neon/10 text-neon text-xs font-semibold rounded-md px-1.5 py-0.5 mx-0.5 border border-neon/40"
+            : "text-neon font-medium"
           }>
           @{name}
         </span>
@@ -53,7 +53,7 @@ function highlight(text: string, query: string, key: string): React.ReactNode {
   return (
     <span key={key}>
       {text.slice(0, idx)}
-      <mark className="bg-yellow-400/30 text-yellow-200 rounded px-0.5">
+      <mark className="bg-neon text-ink rounded px-0.5">
         {text.slice(idx, idx + query.length)}
       </mark>
       {text.slice(idx + query.length)}
@@ -87,7 +87,7 @@ export function MsgContent({
     if (seg.type === "code") {
       nodes.push(
         <pre key={`seg-${si}`}
-          className="bg-panel border border-line rounded-xl px-4 py-3 text-xs text-emerald-300 font-mono overflow-x-auto my-2 whitespace-pre">
+          className="bg-ink border border-line border-l-2 border-l-neon rounded-[14px] px-4 py-3 text-xs text-fg/90 font-mono overflow-x-auto my-2 whitespace-pre">
           {seg.content}
         </pre>
       );
@@ -121,7 +121,7 @@ export function MsgContent({
         flushBullets(si * 1000 + li);
         const level = hm[1].length;
         const cls = level === 1
-          ? "text-base font-bold text-white mt-2 mb-1"
+          ? "text-base font-bold text-fg mt-2 mb-1"
           : level === 2
           ? "text-sm font-bold text-fg mt-1.5 mb-0.5"
           : "text-sm font-semibold text-soft mt-1";
