@@ -7,14 +7,14 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 878 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 868 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 896 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 886 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 119 | 159 | 159 | 0 |
-| Integration | Python `IT-PY` (fake model) | 44 | 52 | 52 | 0 |
+| Unit | Python `UT-PY` | 125 | 165 | 165 | 0 |
+| Integration | Python `IT-PY` (fake model) | 56 | 64 | 64 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
 | Unit | UI `UT-UI` (Vitest + Testing Library) | 162 | 202 | 202 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 67 | 129 | 129 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play) | 31 | 31 | 31 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **878** | **878** | **0** |
+| **Total** | | | **896** | **896** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -32,9 +32,10 @@ Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The brows
 
 | Area | Before | After | CI gate |
 |---|---|---|---|
-| Python, total lines | 21 % | **98.8 %** | ≥ 95 % |
+| Python, total lines | 21 % | **98.9 %** | ≥ 95 % |
 | `company/agents/` dispatch modules (split from `company.py` in round 1) | 10 % | 97–100 % | |
 | `agents/board_meeting.py` (board meeting) | 50 % | 100 % | |
+| `agents/llm_provider.py`, `scripts/eval_local.py` (local model, round 4; fake server only) | new | 100 % | |
 | `agent_runner.py`, `chat.py`, `scheduler.py`, `standup.py`, `watchdog.py` | 0 % | 92–99 % | |
 | UI (Vitest), lines | — (no unit tests) | **98.9 %** | ≥ 85 % |
 | `ui/lib/` | — | 100 % lines | ≥ 96 % |

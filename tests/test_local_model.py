@@ -1,0 +1,346 @@
+"""Local model provider (agents/llm_provider.py) and the local evaluation (scripts/eval_local.py).
+
+Every test talks to a tiny fake OpenAI-compatible server on 127.0.0.1 started in a thread,
+or to nothing at all. No Ollama, no model download, no paid API.
+"""
+import json
+import socket
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import anyio
+import pytest
+from claude_agent_sdk import ResultMessage
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import agents.board_meeting as board  # noqa: E402
+from agents import llm_provider as lp  # noqa: E402
+import eval_local as ev  # noqa: E402
+
+MODEL = "fake-model:1b"
+GOOD_PLAN = ("1. Engineering builds the booking package in 2 weeks\n"
+             "2. Marketing runs a $500 campaign for local shops\n"
+             "3. Finance sets the price and tracks costs monthly\n"
+             "4. Research lists 20 target shops\n"
+             "5. QA tests the booking flow before launch\n"
+             "Risk: slow sign-ups. Mitigation: discount for the first 3 shops.")
+
+
+class FakeOllama:
+    """OpenAI-compatible fake: GET /models, POST /chat/completions. `mode` picks the behaviour."""
+
+    def __init__(self):
+        self.mode, self.delay, self.requests, self.active, self.max_active = "ok", 0.0, [], 0, 0
+        self.judge_reply = '{"actions": 2, "owners": 2, "numbers": 1, "risks": 2, "fit": 1, "comment": "ok"}'
+        fake = self
+        lock = threading.Lock()
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, code, body: bytes):
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except OSError:  # client gave up (timeout test)
+                    pass
+
+            def do_GET(self):
+                if self.path.endswith("/models"):
+                    self._send(200, json.dumps({"object": "list", "data": [{"id": MODEL}]}).encode())
+                else:
+                    self._send(404, b'{"error": "not found"}')
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                with lock:
+                    fake.requests.append({"path": self.path, "body": body})
+                    fake.active += 1
+                    fake.max_active = max(fake.max_active, fake.active)
+                try:
+                    time.sleep(fake.delay)
+                    if fake.mode == "badjson":
+                        return self._send(200, b"<html>not json")
+                    if fake.mode == "shape":
+                        return self._send(200, b'{"choices": []}')
+                    if fake.mode == "404":
+                        return self._send(404, b'{"error": "model \\"x\\" not found, try pulling it first"}')
+                    if fake.mode == "500":
+                        return self._send(500, b'{"error": "boom"}')
+                    system = body["messages"][0]["content"]
+                    text = fake.judge_reply if system == ev.JUDGE_SYSTEM else GOOD_PLAN
+                    self._send(200, json.dumps({
+                        "id": "x", "object": "chat.completion", "model": body["model"],
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": text},
+                                     "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
+                    }).encode())
+                finally:
+                    with lock:
+                        fake.active -= 1
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/v1"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def fake_server(monkeypatch):
+    srv = FakeOllama()
+    monkeypatch.setenv("OLLAMA_BASE_URL", srv.url)
+    monkeypatch.setenv("OLLAMA_MODEL", MODEL)
+    monkeypatch.setenv("OLLAMA_TIMEOUT", "5")
+    yield srv
+    srv.close()
+
+
+def free_port_url():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return f"http://127.0.0.1:{port}/v1"
+
+
+# ── unit ──────────────────────────────────────────────────────────────────────
+
+def test_provider_default_and_switch(monkeypatch):
+    """UT-PY-120: LLM_PROVIDER defaults to claude, accepts ollama in any case, rejects unknown names."""
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    assert lp.provider() == "claude"
+    monkeypatch.setenv("LLM_PROVIDER", " Ollama ")
+    assert lp.provider() == "ollama"
+    monkeypatch.setenv("LLM_PROVIDER", "gpt")
+    with pytest.raises(ValueError, match="not supported"):
+        lp.provider()
+
+
+def test_ollama_settings_defaults_and_env(monkeypatch):
+    """UT-PY-121: defaults localhost:11434/v1, qwen2.5:7b-instruct, 600 s timeout, 700 max tokens; env overrides."""
+    for k in ("OLLAMA_BASE_URL", "OLLAMA_MODEL", "OLLAMA_TIMEOUT", "OLLAMA_MAX_TOKENS"):
+        monkeypatch.delenv(k, raising=False)
+    assert lp.ollama_settings() == ("http://localhost:11434/v1", "qwen2.5:7b-instruct", 600.0)
+    assert lp.max_tokens() == 700
+    monkeypatch.setenv("OLLAMA_MAX_TOKENS", "256")
+    assert lp.max_tokens() == 256
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://box:1234/v1/")
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3.1:8b")
+    monkeypatch.setenv("OLLAMA_TIMEOUT", "12.5")
+    assert lp.ollama_settings() == ("http://box:1234/v1", "llama3.1:8b", 12.5)
+
+
+def test_rule_score_rewards_complete_plans():
+    """UT-PY-122: rule rubric gives a complete plan 10/10 and an empty one 0; absurd % caps numbers at 1."""
+    instr = "Next month we want to start selling a booking package for local shops."
+    good = ev.rule_score(GOOD_PLAN + "\nNext month: start selling the booking package.", instr)
+    assert good == {"actions": 2, "owners": 2, "numbers": 2, "risks": 2, "fit": 2, "total": 10}
+    assert ev.rule_score("", instr)["total"] == 0
+    weird = ev.rule_score("1. Grow sales 500% in 2 weeks\n2. Marketing does it", instr)
+    assert weird["numbers"] == 1 and weird["actions"] == 1 and weird["owners"] == 1
+    assert set(ev.CRITERIA) <= set(good)
+
+
+def test_rule_score_fit_requires_prompt_numbers():
+    """UT-PY-123: fit drops to 1 when a number from the instruction (e.g. 20%) is missing from the plan."""
+    instr = "We want to cut our monthly SaaS tool costs by 20%."
+    keeps = ev.rule_score("Cut monthly SaaS tool costs by 20% first.", instr)
+    loses = ev.rule_score("Cut monthly SaaS tool costs by a lot.", instr)
+    assert keeps["fit"] == 2 and loses["fit"] == 1
+    assert ev.rule_score("Unrelated text.", instr)["fit"] == 0
+
+
+def test_parse_judge_variants():
+    """UT-PY-124: judge JSON is found inside extra text, clamped to 0-2; missing keys or junk -> None."""
+    full = '{"actions": 2, "owners": 1, "numbers": 0, "risks": 5, "fit": -1, "comment": "fine"}'
+    s = ev.parse_judge("Sure! ```json\n" + full + "\n```")
+    assert s["risks"] == 2 and s["fit"] == 0 and s["total"] == 5 and s["comment"] == "fine"
+    assert ev.parse_judge("no json here") is None
+    assert ev.parse_judge("{not json}") is None
+    assert ev.parse_judge('{"actions": 1}') is None
+    assert ev.parse_judge('{"actions": "x", "owners": 1, "numbers": 1, "risks": 1, "fit": 1}') is None
+    assert ev.parse_judge("[1, 2]") is None
+    assert "actions" in ev.judge_prompt("plan", "instr") and "plan" in ev.judge_prompt("plan", "instr")
+
+
+def test_rubric_doc_matches_code():
+    """UT-PY-125: docs/eval-rubric.md documents every criterion key the code scores."""
+    doc = (ROOT / "docs" / "eval-rubric.md").read_text(encoding="utf-8")
+    for c in ev.CRITERIA:
+        assert f"`{c}`" in doc, c
+    assert "0–2" in doc and "max" in doc.lower()
+
+
+# ── integration: adapter against the fake server ──────────────────────────────
+
+def test_ollama_chat_success(fake_server, monkeypatch):
+    """IT-PY-045: POST /chat/completions with system=persona, user=instruction, stream false, max_tokens; text and usage returned."""
+    monkeypatch.delenv("OLLAMA_MAX_TOKENS", raising=False)
+    r = lp.ollama_chat("You are the CTO.", "Plan Q1")
+    assert r.text == GOOD_PLAN and r.model == MODEL
+    assert (r.prompt_tokens, r.completion_tokens) == (11, 7) and r.duration_s >= 0
+    req = fake_server.requests[-1]
+    assert req["path"] == "/v1/chat/completions"
+    assert req["body"] == {"model": MODEL, "stream": False, "max_tokens": 700, "messages": [
+        {"role": "system", "content": "You are the CTO."}, {"role": "user", "content": "Plan Q1"}]}
+    lp.ollama_chat("s", "u", max_tokens_out=99)
+    assert fake_server.requests[-1]["body"]["max_tokens"] == 99
+
+
+def test_ollama_chat_server_down():
+    """IT-PY-046: nothing listening -> LocalModelError telling the user to start Ollama and pull the model."""
+    with pytest.raises(lp.LocalModelError, match="Start Ollama and pull the model: ollama pull m:1b"):
+        lp.ollama_chat("s", "u", base_url=free_port_url(), model="m:1b", timeout=5)
+
+
+def test_ollama_chat_bad_json_and_bad_shape(fake_server):
+    """IT-PY-047: non-JSON body or a body without choices -> LocalModelError, never a KeyError."""
+    fake_server.mode = "badjson"
+    with pytest.raises(lp.LocalModelError, match="valid JSON"):
+        lp.ollama_chat("s", "u")
+    fake_server.mode = "shape"
+    with pytest.raises(lp.LocalModelError, match="Unexpected response shape"):
+        lp.ollama_chat("s", "u")
+
+
+def test_ollama_chat_timeout(fake_server):
+    """IT-PY-048: a server slower than the timeout -> LocalModelError mentioning the timeout."""
+    fake_server.delay = 1.0
+    t0 = time.perf_counter()
+    with pytest.raises(lp.LocalModelError, match="did not answer within 0.2s"):
+        lp.ollama_chat("s", "u", timeout=0.2)
+    assert time.perf_counter() - t0 < 1.0
+
+
+def test_ollama_chat_http_errors(fake_server):
+    """IT-PY-049: 404 (model not pulled) -> pull hint; other HTTP errors -> status and body in the message."""
+    fake_server.mode = "404"
+    with pytest.raises(lp.LocalModelError, match=f"ollama pull {MODEL}"):
+        lp.ollama_chat("s", "u")
+    fake_server.mode = "500"
+    with pytest.raises(lp.LocalModelError, match="HTTP 500.*boom"):
+        lp.ollama_chat("s", "u")
+
+
+def test_urlerror_wrapping_a_timeout(monkeypatch):
+    """IT-PY-050: a connect-phase timeout (URLError(reason=timeout)) is reported as a timeout too."""
+    import urllib.error
+
+    def boom(*a, **k):
+        raise urllib.error.URLError(TimeoutError("timed out"))
+    monkeypatch.setattr(lp.urllib.request, "urlopen", boom)
+    with pytest.raises(lp.LocalModelError, match="did not answer within 3s"):
+        lp.ollama_chat("s", "u", base_url="http://127.0.0.1:9/v1", model="m", timeout=3)
+
+
+def test_check_server(fake_server):
+    """IT-PY-051: check_server passes when the model is listed, names the pull command when it is not."""
+    lp.check_server()
+    with pytest.raises(lp.LocalModelError, match="ollama pull other:7b"):
+        lp.check_server(model="other:7b")
+    with pytest.raises(lp.LocalModelError, match="Cannot reach"):
+        lp.check_server(base_url=free_port_url(), model=MODEL)
+
+
+def test_provider_switch_in_call_agent(fake_server, monkeypatch):
+    """IT-PY-052: LLM_PROVIDER=ollama sends call_agent to the local server (persona as system); default uses the SDK."""
+    async def sdk_query(prompt, options):
+        yield ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False,
+                            num_turns=1, session_id="s", result="from claude")
+    monkeypatch.setattr(board, "query", sdk_query)
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    assert anyio.run(board.call_agent, "cto", "q") == GOOD_PLAN
+    assert fake_server.requests[-1]["body"]["messages"][0]["content"] == board.AGENTS["cto"]["personality"]
+
+    n = len(fake_server.requests)
+    monkeypatch.delenv("LLM_PROVIDER")
+    assert anyio.run(board.call_agent, "cto", "q") == "from claude"
+    assert len(fake_server.requests) == n  # the local server was not called
+
+
+def test_board_meeting_on_local_model_runs_execs_in_parallel(fake_server, monkeypatch):
+    """IT-PY-053: full board meeting over the fake local server: 6 calls, CTO/CMO/CFO in flight at the same time."""
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    fake_server.delay = 0.2
+    log = anyio.run(board.board_meeting, "Plan Q1")
+    assert len(fake_server.requests) == 6
+    assert fake_server.max_active == 3
+    assert log["final_plan"] == GOOD_PLAN and log["wbs"] == GOOD_PLAN
+
+
+# ── integration: the evaluation script ────────────────────────────────────────
+
+def test_eval_local_dry_run_makes_no_network_calls(tmp_path, monkeypatch):
+    """IT-PY-054: --dry-run writes LOCAL_REPORT-dry.md and raw JSON per run under local/ without any HTTP call."""
+    def no_network(*a, **k):
+        raise AssertionError("dry run must not open a connection")
+    monkeypatch.setattr(lp.urllib.request, "urlopen", no_network)
+    result = ev.main(["--dry-run", "--out-dir", str(tmp_path)])
+    assert len(result["rows"]) == 6 and all(r["error"] is None for r in result["rows"])
+    report = (tmp_path / "LOCAL_REPORT-dry.md").read_text(encoding="utf-8")
+    assert "DRY RUN" in report and "| single |" in report and "| board |" in report
+    runs = list((tmp_path / "local").glob("*-dry/*.json"))
+    assert len(runs) == 7  # 3 prompts x 2 variants + summary.json
+
+
+def test_eval_local_full_run_against_fake_server(fake_server, tmp_path):
+    """IT-PY-055: real code path against the fake server: per-prompt scores, latency, tokens in LOCAL_REPORT.md; raw JSON has every agent output and no local paths."""
+    result = ev.main(["--base-url", fake_server.url, "--model", MODEL, "--out-dir", str(tmp_path), "--max-tokens", "123"])
+    assert all(r["body"]["max_tokens"] == 123 for r in fake_server.requests)
+    s = result["summary"]
+    assert s["single"]["ok"] == 3 and s["board"]["ok"] == 3
+    assert s["single"]["judge_mean"] == 8 and s["board"]["rule_mean"] is not None
+    board_row = next(r for r in result["rows"] if r["variant"] == "board")
+    assert board_row["calls"] == 6 and board_row["prompt_tokens"] == 66 and board_row["completion_tokens"] == 42
+    assert board_row["models"] == [MODEL]
+    report = (tmp_path / "LOCAL_REPORT.md").read_text(encoding="utf-8")
+    assert "real run, local model" in report and f"`{MODEL}`" in report
+    raw = json.loads(next((tmp_path / "local").glob("*/p0-r0-board.json")).read_text(encoding="utf-8"))
+    assert raw["outputs"]["cto_opinion"] == GOOD_PLAN and raw["variant"] == "board" and raw["instruction"]
+    summary = json.loads(next((tmp_path / "local").glob("*/summary.json")).read_text(encoding="utf-8"))
+    assert summary["max_tokens"] == 123 and "rows" not in summary
+    dumped = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "local").rglob("*.json"))
+    for secret in (str(tmp_path), str(Path.home())):
+        assert secret not in dumped and json.dumps(secret)[1:-1] not in dumped
+    assert report.count("| board |") == 5 and "66 / 42" in report  # summary, criteria, 3 prompts
+
+
+def test_eval_local_preflight_and_failure_paths(fake_server, tmp_path, monkeypatch):
+    """IT-PY-056: server down -> clear exit before any run; failing calls and a bad judge reply are recorded, not raised."""
+    with pytest.raises(SystemExit, match="Local model not ready.*ollama pull"):
+        ev.main(["--base-url", free_port_url(), "--model", MODEL, "--out-dir", str(tmp_path)])
+
+    fake_server.judge_reply = "I think it is good."
+    rows = ev.evaluate(lambda s, u: lp.ollama_chat(s, u), instructions=["Plan Q1"])
+    assert all(r["judge"] is None and "unparseable" in r["judge_error"] for r in rows)
+
+    fake_server.mode = "500"
+    rows = ev.evaluate(lambda s, u: lp.ollama_chat(s, u), instructions=["Plan Q1"], judge=False)
+    assert all("HTTP 500" in r["error"] and r["rule"] is None for r in rows)
+    summary = ev.summarise(rows)
+    assert summary["board"]["ok"] == 0 and summary["board"]["rule_mean"] is None
+    result = {"date": "d", "dry_run": False, "model": MODEL, "base_url": "u", "judge": False, "repeats": 1,
+              "instructions": ["Plan Q1"], "run_id": "x", "summary": summary, "rows": rows}
+    ev.write_report(result, tmp_path / "r.md")
+    assert "HTTP 500" in (tmp_path / "r.md").read_text(encoding="utf-8")
+
+    def judge_down(system, user):
+        raise lp.LocalModelError("gone")
+    assert ev.judge_score(judge_down, "p", "i") == (None, "gone")
+    assert ev._tokens([]) == (None, None)
+    group = ExceptionGroup("tg", [lp.LocalModelError("cto down"), lp.LocalModelError("cfo down")])
+    assert ev.error_text(group) == "LocalModelError: cto down; LocalModelError: cfo down"

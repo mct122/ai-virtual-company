@@ -68,3 +68,8 @@ company/agents/state/
 .coverage
 coverage.xml
 htmlcov/
+
+# Dry-run evaluation output (canned replies, not results)
+eval/*-dry.md
+eval/local/*-dry/
+eval/results/*-dry.json
