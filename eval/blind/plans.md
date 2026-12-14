@@ -6,6 +6,8 @@ Edits made to every plan the same way, only to hide how it was made: role titles
 
 ## How to grade
 
+Please grade before opening `eval/local/` or `eval/LOCAL_REPORT.md`: the raw outputs there are labelled by method, so they would give the answer away.
+
 Score each plan 0–2 on each criterion of [docs/eval-rubric.md](../../docs/eval-rubric.md) (actions, owners, numbers, risks, fit), as a reader who would have to act on the plan. Then, for each instruction, say which of its two plans you would rather use. Fill in [score-sheet.md](score-sheet.md).
 
 ## The instructions
