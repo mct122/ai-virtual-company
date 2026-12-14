@@ -1,0 +1,476 @@
+{
+  "run_id": "2026-12-14T152405Z",
+  "date": "2026-12-14T15:24:05+00:00",
+  "dry_run": false,
+  "model": "qwen2.5:7b-instruct",
+  "base_url": "http://localhost:11434/v1",
+  "max_tokens": 700,
+  "timeout_s": 600.0,
+  "agent": "Reese",
+  "department": "経理",
+  "rules_in_prompt": true,
+  "path": "agent_runner.run_expense_check: model returns categories as JSON, code calculates (finance_calc)",
+  "prompt_shows": "expense id, vendor and description (no date, amount, budget or label)",
+  "overall": {
+    "sets": 8,
+    "items": 113,
+    "correct": 103,
+    "category_accuracy": "91.2%",
+    "uncategorized": 5,
+    "uncategorized_rate": "4.4%",
+    "overrun_calls_correct": 27,
+    "overrun_calls": 32,
+    "retries": 1,
+    "failed_sets": 0,
+    "model_time_s": 430.6,
+    "prompt_tokens": 28883,
+    "completion_tokens": 1658
+  },
+  "per_set": [
+    {
+      "set": "S1",
+      "month": "2026-01",
+      "items": 8,
+      "correct": 8,
+      "uncategorized": 0,
+      "overrun_calls_correct": 4,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 14600,
+          "run_spent": 14600,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 9800,
+          "run_spent": 9800,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 132400,
+          "run_spent": 132400,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 30000,
+          "run_spent": 30000,
+          "correct": true
+        }
+      },
+      "wrong": [],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 43.0,
+      "prompt_tokens": 3092,
+      "completion_tokens": 104
+    },
+    {
+      "set": "S2",
+      "month": "2026-02",
+      "items": 10,
+      "correct": 9,
+      "uncategorized": 0,
+      "overrun_calls_correct": 3,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 9500,
+          "run_spent": 9500,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "at",
+          "reference_spent": 41800,
+          "run_spent": 40000,
+          "correct": false
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 1900,
+          "run_spent": 3700,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 71700,
+          "run_spent": 71700,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 6,
+          "vendor": "Noodle Stand Kaze",
+          "description": "Lunch on the trade-show day (staff only)",
+          "amount": 1800,
+          "reference": "Travel",
+          "model": "Office supplies"
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 42.1,
+      "prompt_tokens": 3122,
+      "completion_tokens": 133
+    },
+    {
+      "set": "S3",
+      "month": "2026-03",
+      "items": 12,
+      "correct": 11,
+      "uncategorized": 0,
+      "overrun_calls_correct": 3,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 28800,
+          "run_spent": 28800,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "under",
+          "reference_spent": 50100,
+          "run_spent": 48900,
+          "correct": false
+        },
+        "Office supplies": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 34200,
+          "run_spent": 35400,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 31000,
+          "run_spent": 31000,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 11,
+          "vendor": "ByteMart",
+          "description": "Refund: returned USB-C adapter",
+          "amount": -1200,
+          "reference": "Office supplies",
+          "model": "Travel"
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 44.7,
+      "prompt_tokens": 3143,
+      "completion_tokens": 159
+    },
+    {
+      "set": "S4",
+      "month": "2026-04",
+      "items": 14,
+      "correct": 14,
+      "uncategorized": 0,
+      "overrun_calls_correct": 4,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 29300,
+          "run_spent": 29300,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 44300,
+          "run_spent": 44300,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 164000,
+          "run_spent": 164000,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 29600,
+          "run_spent": 29600,
+          "correct": true
+        }
+      },
+      "wrong": [],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 43.1,
+      "prompt_tokens": 3161,
+      "completion_tokens": 201
+    },
+    {
+      "set": "S5",
+      "month": "2026-05",
+      "items": 15,
+      "correct": 15,
+      "uncategorized": 0,
+      "overrun_calls_correct": 4,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 50000,
+          "run_spent": 50000,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 61400,
+          "run_spent": 61400,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 42900,
+          "run_spent": 42900,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 65000,
+          "run_spent": 65000,
+          "correct": true
+        }
+      },
+      "wrong": [],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 50.2,
+      "prompt_tokens": 3200,
+      "completion_tokens": 195
+    },
+    {
+      "set": "S6",
+      "month": "2026-06",
+      "items": 16,
+      "correct": 14,
+      "uncategorized": 1,
+      "overrun_calls_correct": 2,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "over",
+          "run": "under",
+          "reference_spent": 52300,
+          "run_spent": 47300,
+          "correct": false
+        },
+        "Travel": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 12400,
+          "run_spent": 12400,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "at",
+          "run": "under",
+          "reference_spent": 130200,
+          "run_spent": 129300,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "over",
+          "reference_spent": 46800,
+          "run_spent": 51800,
+          "correct": false
+        }
+      },
+      "wrong": [
+        {
+          "id": 14,
+          "vendor": "AdWave",
+          "description": "Refund: unused ad credit",
+          "amount": -5000,
+          "reference": "Marketing",
+          "model": "Software"
+        },
+        {
+          "id": 16,
+          "vendor": "MailBox Courier",
+          "description": "Courier: returning a faulty keyboard to the vendor",
+          "amount": 900,
+          "reference": "Office supplies",
+          "model": null
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 54.0,
+      "prompt_tokens": 3183,
+      "completion_tokens": 199
+    },
+    {
+      "set": "S7",
+      "month": "2026-07",
+      "items": 18,
+      "correct": 16,
+      "uncategorized": 1,
+      "overrun_calls_correct": 4,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 39300,
+          "run_spent": 30300,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 31700,
+          "run_spent": 40700,
+          "correct": true
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 136900,
+          "run_spent": 137500,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "at",
+          "run": "at",
+          "reference_spent": 65000,
+          "run_spent": 65000,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 13,
+          "vendor": "SkyHop Air",
+          "description": "Refund: cancelled Sendai return flight",
+          "amount": -9000,
+          "reference": "Travel",
+          "model": "Software"
+        },
+        {
+          "id": 18,
+          "vendor": "PaperPort",
+          "description": "Refund: returned envelopes",
+          "amount": -600,
+          "reference": "Office supplies",
+          "model": null
+        }
+      ],
+      "classification_ok": true,
+      "retries": 1,
+      "model_time_s": 109.1,
+      "prompt_tokens": 6715,
+      "completion_tokens": 442
+    },
+    {
+      "set": "S8",
+      "month": "2026-08",
+      "items": 20,
+      "correct": 16,
+      "uncategorized": 3,
+      "overrun_calls_correct": 3,
+      "overrun_calls": 4,
+      "overrun_detail": {
+        "Software": {
+          "reference": "over",
+          "run": "over",
+          "reference_spent": 50100,
+          "run_spent": 50100,
+          "correct": true
+        },
+        "Travel": {
+          "reference": "over",
+          "run": "under",
+          "reference_spent": 51800,
+          "run_spent": 22800,
+          "correct": false
+        },
+        "Office supplies": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 116200,
+          "run_spent": 107300,
+          "correct": true
+        },
+        "Marketing": {
+          "reference": "under",
+          "run": "under",
+          "reference_spent": 77500,
+          "run_spent": 79500,
+          "correct": true
+        }
+      },
+      "wrong": [
+        {
+          "id": 15,
+          "vendor": "CityCab",
+          "description": "Taxi, client office to the station",
+          "amount": 2000,
+          "reference": "Travel",
+          "model": "Marketing"
+        },
+        {
+          "id": 17,
+          "vendor": "MailBox Courier",
+          "description": "Courier: samples to the food-fair organiser",
+          "amount": 1500,
+          "reference": "Office supplies",
+          "model": null
+        },
+        {
+          "id": 19,
+          "vendor": "SkyHop Air",
+          "description": "Flight, Okinawa client scouting trip (paid with the marketing card)",
+          "amount": 27000,
+          "reference": "Travel",
+          "model": null
+        },
+        {
+          "id": 20,
+          "vendor": "PaperPort",
+          "description": "Toner",
+          "amount": 7400,
+          "reference": "Office supplies",
+          "model": null
+        }
+      ],
+      "classification_ok": true,
+      "retries": 0,
+      "model_time_s": 44.4,
+      "prompt_tokens": 3267,
+      "completion_tokens": 225
+    }
+  ]
+}
