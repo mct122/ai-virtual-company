@@ -1,6 +1,8 @@
 # Local model evaluation — single answer vs board meeting
 
-Date (UTC): 2026-12-14T10:49:55+00:00  
+> Second run, with a 1,500-token output cap per call (`--max-tokens 1500`), same prompts, model and rubric. The first run used the default 700-token cap, at which every single answer and every COO final plan was cut short: see [LOCAL_REPORT-cap700.md](LOCAL_REPORT-cap700.md).
+
+Date (UTC): 2026-12-14T13:19:22+00:00  
 Mode: real run, local model  
 Model: `qwen2.5:7b-instruct` via `http://localhost:11434/v1`  
 Rubric: [docs/eval-rubric.md](../docs/eval-rubric.md) (5 criteria x 0-2, max 10)  
@@ -10,26 +12,26 @@ Judge: same local model
 
 | Variant | OK / runs | Rule score (mean /10) | Judge score (mean /10) | Latency (mean) | Tokens (mean, in + out) |
 |---|---|---|---|---|---|
-| single | 3 / 3 | 6.67 | 2 | 150.2 s | 778 |
-| board | 3 / 3 | 8 | 1.33 | 1146.0 s | 10773 |
+| single | 3 / 3 | 6.33 | 1.67 | 127.0 s | 861 |
+| board | 3 / 3 | 8.33 | 2 | 1300.5 s | 13071 |
 
 Rule score per criterion (mean, 0-2):
 
 | Variant | actions | owners | numbers | risks | fit |
 |---|---|---|---|---|---|
-| single | 2 | 2 | 0.67 | 0 | 2 |
-| board | 2 | 2 | 1 | 1 | 2 |
+| single | 2 | 2 | 0.67 | 0 | 1.67 |
+| board | 2 | 2 | 1 | 1.33 | 2 |
 
 ## Per prompt
 
 | Prompt | Rep | Variant | Rule /10 | Judge /10 | Latency | Calls | Tokens in / out | Note |
 |---|---|---|---|---|---|---|---|---|
-| 0: Next month we want to start selling a re... | 0 | single | 7 | 3 | 135.28 s | 1 | 79 / 700 | Lacks specific actions, clear owners, and numerical figures. |
-| 0: Next month we want to start selling a re... | 0 | board | 8 | 1 | 1205.34 s | 6 | 6804 / 4200 | The plan lacks concrete actions, owners, numbers, and does not fully address the instruction. |
-| 1: We want to cut our monthly SaaS tool cos... | 0 | single | 7 | 1 | 173.56 s | 1 | 78 / 700 | Too high-level with no concrete steps or responsible parties. |
-| 1: We want to cut our monthly SaaS tool cos... | 0 | board | 9 | 2 | 1037.88 s | 6 | 6315 / 4040 | No specific actions are outlined for all stakeholders, and no roles are clearly assigned for all steps. |
-| 2: We want to propose adding an AI chatbot ... | 0 | single | 6 | 2 | 141.88 s | 1 | 77 / 700 | Lacks specific steps and responsible roles. |
-| 2: We want to propose adding an AI chatbot ... | 0 | board | 7 | 1 | 1194.78 s | 6 | 6777 / 4184 | Lacks specific action steps and responsible roles. |
+| 0: Next month we want to start selling a re... | 0 | single | 6 | 1 | 153.93 s | 1 | 79 / 880 | Lacks concrete steps and clear ownership. |
+| 0: Next month we want to start selling a re... | 0 | board | 9 | 2 | 1338.8 s | 6 | 7762 / 6016 | Lacks specific actions, owners, numbers, and risk mitigation strategies. |
+| 1: We want to cut our monthly SaaS tool cos... | 0 | single | 7 | 2 | 131.4 s | 1 | 78 / 827 | Steps are provided but lack responsibility owners and specific numbers. |
+| 1: We want to cut our monthly SaaS tool cos... | 0 | board | 7 | 2 | 1291.82 s | 6 | 7336 / 5758 | More concrete actions and clear ownership are needed. |
+| 2: We want to propose adding an AI chatbot ... | 0 | single | 6 | 2 | 95.75 s | 1 | 77 / 642 | Lacks specific concrete steps and assigned roles for each task. |
+| 2: We want to propose adding an AI chatbot ... | 0 | board | 9 | 2 | 1270.94 s | 6 | 6953 / 5389 | Lacks specific actions, owners, numbers, and risk mitigation strategies. |
 
 ## Method
 - **single**: one call with a neutral planner system prompt, asked for the same plan the COO writes at the end of the board meeting.
@@ -43,4 +45,4 @@ Rule score per criterion (mean, 0-2):
 - Tokens are those reported by the server (`usage`); n/a if it did not report them.
 - Latency depends on the machine (CPU vs GPU) and whether Ollama runs requests in parallel (`OLLAMA_NUM_PARALLEL`).
 
-Raw outputs (one JSON per run, plus summary.json): `eval/local/2026-12-14T104955Z/`
+Raw outputs (one JSON per run, plus summary.json): `eval/local/2026-12-14T131922Z/`

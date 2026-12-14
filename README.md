@@ -224,19 +224,28 @@ python scripts/eval_local.py                 # real run -> eval/LOCAL_REPORT.md 
 
 If the server is not running or the model is missing, the error says so and gives the `ollama pull` command. The evaluation scores each plan with a written rubric ([docs/eval-rubric.md](docs/eval-rubric.md): concrete actions, owners, numbers, risks, fit to the instruction; 0–2 each) using both deterministic checks and the same model as judge, and records latency and tokens. Only the board meeting (`python main.py`) uses this switch; the staff agents still run on the Claude Agent SDK.
 
-**Result of one real run** (2026-12-14, `qwen2.5:7b-instruct` 4-bit on a laptop CPU: Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; 3 fictional prompts × 1 run each, so n = 3). Full report: [eval/LOCAL_REPORT.md](eval/LOCAL_REPORT.md); every agent's raw output: [eval/local/2026-12-14T104955Z/](eval/local/2026-12-14T104955Z/).
+**Results on a free local model** (2026-12-14, `qwen2.5:7b-instruct` 4-bit on a laptop CPU: Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; the same 3 fictional prompts × 1 run each, so n = 3). Full report: [eval/LOCAL_REPORT.md](eval/LOCAL_REPORT.md); every agent's raw output: [eval/local/2026-12-14T131922Z/](eval/local/2026-12-14T131922Z/).
+
+Main run, output cap 1,500 tokens per call:
 
 | Variant | Rule score (mean /10) | Judge score (mean /10) | Time per plan (mean) | Calls | Tokens (mean) |
 |---|---:|---:|---:|---:|---:|
-| Single answer | 6.67 | 2.00 | 150 s | 1 | 778 |
-| Board meeting | 8.00 | 1.33 | 1,146 s | 6 | 10,773 |
+| Single answer | 6.33 | 1.67 | 127 s | 1 | 861 |
+| Board meeting | 8.33 | 2.00 | 1,301 s | 6 | 13,071 |
 
 What this shows, and what it doesn't:
-- The board meeting scored higher on the rule checks in all 3 prompts (+1 to +2), mainly because its plans name risks with a mitigation and include more figures. The rule checks measure structure, not quality.
-- The same small model, acting as judge, rated both low (1–3 of 10) and slightly preferred the single answers. A 7B judge is noisy, so this does not settle which plan is better.
-- The board meeting took about 7.6× longer and used about 14× more tokens.
-- Every single answer stopped at the 700-token output cap (`OLLAMA_MAX_TOKENS`), so they may be cut short.
+- On the rule checks the board meeting scored higher on 2 of the 3 prompts (9 vs 6 each) and tied on the third (7 vs 7). The gap comes mostly from naming risks with a mitigation and fitting the instruction; the rule checks measure structure, not quality.
+- The same small model, acting as judge, rated everything low (1–2 of 10) and slightly preferred the board's plans. A 7B judge scoring its own model is noisy, so this does not settle which plan is better; a blind set for human grading is in [eval/blind/plans.md](eval/blind/plans.md) (results will be added once graded).
+- The board meeting took about 10× longer and used about 15× more tokens.
+- No single answer reached the 1,500-token cap. One of the three board final plans did (the product-launch prompt ends mid-list), so that plan is still cut short.
 - This is a small local model, not Claude. With n = 3 the result is indicative only.
+
+Why there are two runs: the first run used the default cap of 700 tokens per call, and every single answer and every COO final plan stopped at that cap, so both sides were cut short. The run above repeats it with the same prompts, model and rubric and a 1,500-token cap; the rubric was not changed. First run, for the record ([report](eval/LOCAL_REPORT-cap700.md), [raw outputs](eval/local/2026-12-14T104955Z/)):
+
+| Variant (700-token cap) | Rule /10 | Judge /10 | Time per plan | Tokens |
+|---|---:|---:|---:|---:|
+| Single answer | 6.67 | 2.00 | 150 s | 778 |
+| Board meeting | 8.00 | 1.33 | 1,146 s | 10,773 |
 
 **Watch one of these meetings:** the SaaS-cost prompt (highest rule score, 9/10) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks and the 700-token cut-offs included); the real meeting took 17 min 18 s, the replay is sped up to 1 minute. It is built into the demo data from the raw JSON by `scripts/build_demo_data.py`.
 
