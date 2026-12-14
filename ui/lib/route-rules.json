@@ -1,0 +1,51 @@
+{
+  "_note": "Rules for the board-or-single suggestion. Shared by agents/meeting_router.py and ui/lib/route-suggest.ts. English keywords match whole words (case-insensitive, every form listed); Japanese keywords match as substrings.",
+  "functions": {
+    "engineering": {
+      "en": ["engineering", "engineer", "engineers", "develop", "developing", "development", "build", "building", "tech", "technical", "technology", "system", "systems", "software", "app", "apps", "website", "websites", "site", "sites", "ai", "api", "server", "servers", "infrastructure", "security"],
+      "ja": ["開発", "技術", "システム", "エンジニア", "サイト", "アプリ", "インフラ", "サーバ", "セキュリティ"]
+    },
+    "marketing": {
+      "en": ["marketing", "market", "sales", "sell", "selling", "sells", "promote", "promotion", "campaign", "campaigns", "brand", "branding", "advertising", "ads", "propose", "proposal", "proposals", "pitch"],
+      "ja": ["マーケ", "販売", "売る", "売り", "宣伝", "集客", "営業", "広告", "提案", "ブランド"]
+    },
+    "finance": {
+      "en": ["budget", "budgets", "cost", "costs", "price", "prices", "pricing", "revenue", "profit", "finance", "financial", "accounting", "invoice", "invoices", "spend", "spending"],
+      "ja": ["予算", "費用", "コスト", "価格", "料金", "売上", "利益", "経理", "財務", "請求"]
+    },
+    "legal": {
+      "en": ["legal", "contract", "contracts", "compliance", "privacy", "terms", "license", "licence", "gdpr"],
+      "ja": ["法務", "契約", "規約", "個人情報", "コンプライアンス", "ライセンス"]
+    },
+    "hr": {
+      "en": ["hire", "hiring", "recruit", "recruiting", "staff", "headcount", "designer", "salary", "salaries"],
+      "ja": ["採用", "人事", "雇", "人員", "給与"]
+    },
+    "research": {
+      "en": ["research", "competitor", "competitors", "survey", "analysis"],
+      "ja": ["調査", "競合", "リサーチ", "分析"]
+    }
+  },
+  "signals": {
+    "money": {
+      "en": ["budget", "budgets", "cost", "costs", "price", "pricing", "revenue", "profit", "spend", "investment"],
+      "ja": ["予算", "費用", "コスト", "価格", "売上", "利益", "投資"]
+    },
+    "risk": {
+      "en": ["risk", "risks", "risky", "security", "compliance", "legal", "privacy", "outage", "deadline"],
+      "ja": ["リスク", "セキュリティ", "法務", "個人情報", "障害", "納期", "期限"]
+    },
+    "client": {
+      "en": ["client", "clients", "customer", "customers", "shop", "shops"],
+      "ja": ["顧客", "クライアント", "取引先", "お客", "店"]
+    },
+    "launch": {
+      "en": ["launch", "launching", "release", "rollout", "start selling", "new product", "go live"],
+      "ja": ["ローンチ", "リリース", "発売", "販売開始", "新サービス", "新商品", "公開"]
+    }
+  },
+  "money_amount": "\\d[\\d,.]*\\s*%|[$¥€£]\\s*\\d[\\d,.]*|\\d[\\d,.]*\\s*(?:円|万|ドル)",
+  "long_chars": 200,
+  "board_functions": 2,
+  "board_signals": 2
+}

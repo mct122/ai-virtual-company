@@ -1,6 +1,7 @@
-// System tests (ST-07x, ST-085/086) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
+// System tests (ST-07x, ST-085 – ST-088) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
 // autoplay, pause, skip, restart, "Ask the board" chips, EN + JA, mobile 390 px, reduced motion,
-// axe-core while the replay is running, and the one meeting recorded from a real local-model run.
+// axe-core while the replay is running, the two meetings recorded from real local-model runs, and the
+// rule-based route suggestion.
 // Everything else is fictional demo data; no AI is called.
 //
 //   Local (after `DEMO_MODE=true npm run build`):  node --test tests/e2e/replay.test.mjs
@@ -273,24 +274,27 @@ test("ST-079 reduced motion: no auto-scroll, the page stays at the top", async (
   await closeAll(page);
 });
 
-// One real, unedited meeting (qwen2.5:7b-instruct via Ollama, 2026-12-14; built into the demo data from
-// eval/local/ by scripts/build_demo_data.py) is offered next to the pre-written ones.
+// Two real, unedited meetings (qwen2.5:7b-instruct via Ollama, 2026-12-14; built into the demo data from
+// eval/local/ by scripts/build_demo_data.py) are offered next to the pre-written ones: the main run
+// (1,500-token cap) first, then the first run (700-token cap), whose answers are partly cut off.
 const REC = '[data-scenario="recorded-saas-costs"]';
-const recordedSteps = page => page.evaluate(() =>
-  fetch("/api/board-meeting?scenario=recorded-saas-costs").then(r => r.json()).then(m => m.steps.map(s => s.content_en)));
+const REC700 = '[data-scenario="recorded-saas-costs-cap700"]';
+const recordedSteps = (page, id = "recorded-saas-costs") => page.evaluate(id =>
+  fetch(`/api/board-meeting?scenario=${id}`).then(r => r.json()).then(m => m.steps.map(s => s.content_en)), id);
 
 test("ST-085 the recorded meeting: labelled as a real run, real timing shown, every answer verbatim, WBS in the transcript", async () => {
   const page = await newPage(browser);
   await openReplay(page);
   assert.match(await page.innerText(REC), /REAL RUN\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /REAL RUN: a meeting recorded from a real model run, unedited/);
+  assert.match(await page.innerText('[data-testid="ask-hint"]'), /REAL RUN: meetings recorded from real model runs, unedited/);
   assert.equal(await page.locator('[data-testid="recorded-note"]').count(), 0, "no note on the scripted sample");
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(REC, "aria-pressed"), "true");
   assert.ok(await page.getByText("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.").isVisible());
   assert.equal(await page.innerText('[data-testid="recorded-timing"]'),
-    "The meeting took 17 min 18 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 10,355 tokens. The replay is sped up to 1 minute.");
+    "The meeting took 21 min 32 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 13,094 tokens. The replay is sped up to 1 minute.");
+  assert.match(await page.innerText('[data-testid="recorded-note"]'), /capped at 1,500 tokens; the COO's final plan finished within it/);
   assert.match(await page.textContent('[data-testid="ceo-card"]'), /We want to cut our monthly SaaS tool costs by 20%/);
   await page.getByRole("button", { name: "Skip to the end" }).click();
   const steps = await recordedSteps(page);
@@ -298,7 +302,7 @@ test("ST-085 the recorded meeting: labelled as a real run, real timing shown, ev
   assert.deepEqual(await text('[data-testid="agenda-card"]'), [steps[0]]);
   assert.deepEqual(await text('[data-testid="agent-card"]'), steps.slice(1, 4));
   assert.deepEqual(await text('[data-testid="final-plan"]'), [steps[4]]);
-  assert.match(steps[4], /^### Final Execution Plan for SaaS Tool Cost Reduction/);
+  assert.match(steps[4], /^### Final Execution Plan for Cost Reduction of SaaS Tools/);
   const transcript = await page.textContent('[data-testid="full-transcript"]');
   for (const s of steps) assert.ok(transcript.includes(s), "every step, the PM's WBS included, is in the full transcript");
   assert.match(transcript, /Daisuke Takahashi \(PM\)/);
@@ -313,7 +317,7 @@ test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.ok(await page.getByText("qwen2.5:7b-instruct（ローカル、2026-12-14）による実際の実行の記録です。無編集。").isVisible());
-  assert.match(await page.innerText('[data-testid="recorded-note"]'), /17 分 18 秒.*1 分に早送り[\s\S]*英語の原文/);
+  assert.match(await page.innerText('[data-testid="recorded-note"]'), /21 分 32 秒.*1 分に早送り[\s\S]*英語の原文[\s\S]*1,500 トークン/);
   await page.getByRole("button", { name: "最後へ飛ばす" }).click();
   const steps = await recordedSteps(page);
   assert.equal(await page.textContent('[data-testid="final-plan"] [data-testid="card-text"]'), steps[4]);
@@ -324,12 +328,64 @@ test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels
   await closeAll(page);
 });
 
+test("ST-087 the first recording (700-token cap) is kept as a second, labelled option with its own timing and cut-off note", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  const recorded = await page.$$eval('[data-recorded="true"]', els => els.map(e => e.dataset.scenario));
+  assert.deepEqual(recorded, ["recorded-saas-costs", "recorded-saas-costs-cap700"], "the complete run comes first");
+  assert.match(await page.innerText(REC700), /REAL RUN\s*Cut SaaS costs by 20% \(first run · 700-token cap\)/);
+  await page.click(REC700);
+  await page.waitForSelector('[data-testid="recorded-note"]');
+  assert.equal(await page.getAttribute(REC700, "aria-pressed"), "true");
+  assert.equal(await page.innerText('[data-testid="recorded-timing"]'),
+    "The meeting took 17 min 18 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 10,355 tokens. The replay is sped up to 1 minute.");
+  assert.match(await page.innerText('[data-testid="recorded-note"]'), /First run, 700-token cap — some answers cut off\./);
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  const steps = await recordedSteps(page, "recorded-saas-costs-cap700");
+  assert.equal(await page.textContent('[data-testid="final-plan"] [data-testid="card-text"]'), steps[4]);
+  assert.notEqual(steps[4], (await recordedSteps(page))[4], "a different recording from the main one");
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-088 route suggestion: shown for each instruction with its reasons (EN + JA), and the picked meeting plays anyway", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  const hint = '[data-testid="route-hint"]';
+  assert.equal(await page.getAttribute(hint, "data-route"), "board");
+  assert.match(await page.innerText(hint), /SUGGESTED ROUTE · RULE-BASED[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
+  await page.click(REC);
+  await page.waitForSelector('[data-testid="recorded-note"]');
+  assert.equal(await page.getAttribute(hint, "data-route"), "single");
+  assert.equal(await page.innerText('[data-testid="route-hint-text"]'), "Suggested: single answer — mentions finance; money (costs).");
+  assert.match(await page.innerText(hint), /the meeting you picked plays either way/);
+  await page.waitForFunction(() => ["playing", "done"].includes(document.querySelector('[data-testid="board-replay"]')?.dataset.status));
+  await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="route-hint-text"]')?.textContent?.startsWith("おすすめ: 1 回の回答"));
+  assert.equal(await page.innerText('[data-testid="route-hint-text"]'), "おすすめ: 1 回の回答 — 関わる部門: 経理・予算。お金（costs）。");
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
 test("NF-022 axe: the recorded meeting, finished, in EN and JA: no serious/critical violations", async () => {
   for (const lang of ["en", "ja"]) {
     const page = await newPage(browser, { lang });
     await openReplay(page);
     await page.click(REC);
     await page.waitForSelector('[data-testid="recorded-note"]');
+    await page.locator('[data-testid="replay-end"]').click();
+    assert.deepEqual(await axe(page), [], lang);
+    await closeAll(page);
+  }
+});
+
+test("NF-023 axe: the 700-token recording with its note and the route suggestion, finished, in EN and JA: no serious/critical violations", async () => {
+  for (const lang of ["en", "ja"]) {
+    const page = await newPage(browser, { lang });
+    await openReplay(page);
+    await page.click(REC700);
+    await page.waitForSelector('[data-testid="recorded-note"]');
+    await page.waitForSelector('[data-testid="route-hint"]');
     await page.locator('[data-testid="replay-end"]').click();
     assert.deepEqual(await axe(page), [], lang);
     await closeAll(page);

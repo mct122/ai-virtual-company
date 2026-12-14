@@ -7,24 +7,24 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 927 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 917 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 967 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 957 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 126 | 166 | 166 | 0 |
-| Integration | Python `IT-PY` (fake model) | 56 | 64 | 64 | 0 |
+| Unit | Python `UT-PY` | 134 | 193 | 193 | 0 |
+| Integration | Python `IT-PY` (fake model) | 57 | 65 | 65 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 182 | 222 | 222 | 0 |
-| Integration | API routes `IT-API` (demo + local mode) | 69 | 131 | 131 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 189 | 230 | 230 | 0 |
+| Integration | API routes `IT-API` (demo + local mode) | 70 | 132 | 132 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 70 | 71 | 71 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 72 | 73 | 73 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
-| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meeting) | 32 | 32 | 32 | 0 |
+| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion) | 33 | 33 | 33 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **927** | **927** | **0** |
+| **Total** | | | **967** | **967** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -84,6 +84,8 @@ JavaScript (gzip, measured in Chrome): /start unchanged (150.3 KB first load); /
 What is left (all under 0.002) is the header's right-hand group moving sideways when the member count, project avatars and settings button arrive. ST-083 now also checks /channels/maple-bakery and /dm/Morgan at 1280 px and /channels/general and /dm/Morgan at 390 px (CLS < 0.01).
 
 **A recorded real meeting in the replay (round 7).** Next to the pre-written, fictional scenarios, the board-meeting replay offers one meeting recorded from the real local-model run in `eval/local/2026-12-14T104955Z/` (prompt p1, SaaS costs; `qwen2.5:7b-instruct` via Ollama; 1,037.9 s, 6 calls, 10,355 tokens). `scripts/build_demo_data.py` copies the six outputs verbatim into `ui/demo-data/board/recorded.json`; the UI labels it "Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited", shows the real duration and that the replay is sped up. Tested by UT-PY-126, UT-UI-219…223, IT-API-115/116, ST-085/086 and NF-022 (axe, EN + JA).
+
+**Replay on the complete recording, and a board-or-single route suggestion (round 8).** The replay's main REAL RUN meeting is now the SaaS-cost prompt from the 1,500-token run in `eval/local/2026-12-14T131922Z/` (1,291.8 s, 6 calls, 13,094 tokens; the COO's final plan is complete). The 700-token recording stays as a second chip with the note "First run, 700-token cap — some answers cut off." A rule-based router (`agents/meeting_router.py`, UI copy `ui/lib/route-suggest.ts`, shared rules `ui/lib/route-rules.json`) classifies an instruction as board meeting or single answer with its reasons; `python main.py` prints it and the board-meeting page shows it above the replay, without blocking anything. On the three eval prompts it returns board / single / board (the SaaS-cost prompt is single: only finance is named). Tested by UT-PY-127…134, IT-PY-057, UT-UI-220 (2 variants), UT-UI-224…230, IT-API-115/117, ST-085…088, NF-022/023. Board-meeting visual baselines updated for the route suggestion box.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

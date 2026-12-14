@@ -132,12 +132,13 @@ describe("API in demo mode — reads", () => {
   it("IT-API-110 GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode", async () => {
     const body = await (await (await route("board-meeting")).GET(req("/api/board-meeting"))).json();
     expect(body.demo).toBe(true);
-    expect(body.scenarios.map((s: { id: string }) => s.id)).toEqual(["hire-designer", "cut-costs", "vancouver", "recorded-saas-costs"]);
+    expect(body.scenarios.map((s: { id: string }) => s.id)).toEqual(["hire-designer", "cut-costs", "vancouver", "recorded-saas-costs", "recorded-saas-costs-cap700"]);
     for (const s of body.scenarios) {
       expect(Object.keys(s).sort()).toEqual(s.id.startsWith("recorded-") ? ["id", "label", "label_en", "recorded"] : ["id", "label", "label_en"]);
       expect(s.label_en).toBeTruthy();
     }
     expect(body.scenarios[3].recorded).toBe(true);
+    expect(body.scenarios[4].recorded).toBe(true);
   });
 
   it("IT-API-115 GET /api/board-meeting?scenario=recorded-saas-costs returns the real run: its own note, run facts, six verbatim steps", async () => {
@@ -146,8 +147,19 @@ describe("API in demo mode — reads", () => {
     const body = await res.json();
     expect(body._note_en).toBe("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.");
     expect(body._note_en).not.toMatch(/fictional/i);
-    expect(body.recorded).toMatchObject({ model: "qwen2.5:7b-instruct", provider: "Ollama", date: "2026-12-14", calls: 6 });
+    expect(body.recorded).toMatchObject({ model: "qwen2.5:7b-instruct", provider: "Ollama", date: "2026-12-14", calls: 6,
+      latency_s: 1291.82, max_tokens: 1500, source: "eval/local/2026-12-14T131922Z/p1-r0-board.json" });
     expect(body.steps.map((s: { role: string }) => s.role)).toEqual(["COO", "CTO", "CMO", "CFO", "COO", "PM"]);
+    for (const s of body.steps) expect(s.content).toBe(s.content_en);
+  });
+
+  it("IT-API-117 GET /api/board-meeting?scenario=recorded-saas-costs-cap700 returns the first run (700-token cap) with its cut-off note", async () => {
+    const res = await (await route("board-meeting")).GET(req("/api/board-meeting?scenario=recorded-saas-costs-cap700"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.recorded).toMatchObject({ latency_s: 1037.88, max_tokens: 700, cap_note_en: "First run, 700-token cap — some answers cut off.",
+      source: "eval/local/2026-12-14T104955Z/p1-r0-board.json" });
+    expect(body.steps).toHaveLength(6);
     for (const s of body.steps) expect(s.content).toBe(s.content_en);
   });
 

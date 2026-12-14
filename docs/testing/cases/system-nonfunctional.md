@@ -2,14 +2,14 @@
 
 Run: Windows 11, Node 24, Google Chrome (playwright-core 1.66 `channel: chrome`, headless), `DEMO_MODE=true` production build served by `next start`.
 Command: `node --test --test-concurrency=1 tests/e2e/system.test.mjs tests/e2e/language.test.mjs tests/e2e/a11y.test.mjs tests/e2e/security.test.mjs tests/e2e/visual.test.mjs tests/e2e/start.test.mjs tests/e2e/replay.test.mjs tests/e2e/motion.test.mjs` (= `npm run test:system-all`).
-Result: **121 cases, 121 pass, 0 fail** (each per-page / per-viewport sub-case counted).
+Result: **124 cases, 124 pass, 0 fail** (each per-page / per-viewport sub-case counted).
 
 | Category | Cases | npm script |
 |---|---|---|
 | System (ST-0xx) | 41 | `npm run test:e2e` |
 | System, language switch (ST-05x) | 5 | `npm run test:e2e` |
 | System + accessibility, start page (ST-06x, NF-010/011) | 10 | `npm run test:e2e` |
-| System + accessibility, board meeting replay (ST-07x, ST-085/086, NF-020 – NF-022) | 12 | `npm run test:e2e` |
+| System + accessibility, board meeting replay (ST-07x, ST-085 – ST-088, NF-020 – NF-023) | 15 | `npm run test:e2e` |
 | System, motion and reduced motion (ST-080 – ST-084) | 5 | `npm run test:e2e` |
 | Non-functional: accessibility (NF-00x, axe-core) | 26 | `npm run test:a11y` |
 | Non-functional: security (NF-1xx) | 8 | `npm run test:security` |
@@ -125,9 +125,12 @@ Notes
 | ST-079 | System (replay) | prefers-reduced-motion: no auto-scroll, page stays at the top | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-020 | Non-functional: accessibility | axe mid-play in EN (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-021 | Non-functional: accessibility | axe mid-play in JA (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
-| ST-085 | System (replay) | the recorded meeting (qwen2.5:7b-instruct, 2026-12-14): REAL RUN chip and hint, "Recorded from a real run … — unedited" note, real timing (17 min 18 s, 6 calls, 10,355 tokens), agenda / CTO / CMO / CFO / plan cards equal the API's text exactly, PM WBS in the full transcript | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-085 | System (replay) | the recorded meeting (qwen2.5:7b-instruct, 2026-12-14): REAL RUN chip and hint, "Recorded from a real run … — unedited" note, real timing of the main run (21 min 32 s, 6 calls, 13,094 tokens; 1,500-token cap, final plan complete), agenda / CTO / CMO / CFO / plan cards equal the API's text exactly, PM WBS in the full transcript | ui/tests/e2e/replay.test.mjs | PASS |
 | ST-086 | System (replay) | the recorded meeting in Japanese on a 390 px phone: Japanese labels and note, the original English text, no horizontal overflow | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-087 | System (replay) | the first recording (700-token cap) is a second REAL RUN chip after the main one, with its own timing (17 min 18 s, 10,355 tokens), the note "First run, 700-token cap — some answers cut off." and its own final plan | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-088 | System (replay) | the rule-based route suggestion: board for the sample instruction, single answer ("mentions finance; money (costs)") for the SaaS recording, in EN and JA; the picked meeting plays anyway | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-022 | Non-functional: accessibility | axe on the finished recorded meeting in EN and JA: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
+| NF-023 | Non-functional: accessibility | axe on the finished 700-token recording with its note and the route suggestion, EN and JA: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
 | ST-080 | System (motion) | replay: thinking shows pulsing dots and a shimmer (running), every finite transition ≤ 300 ms, the answer fades in to opacity 1 | ui/tests/e2e/motion.test.mjs | PASS |
 | ST-081 | System (motion) | replay: CTO / CMO / CFO hand-off chips go pending → sent, connector light runs, merged-from chips on the plan; the plan card settles within 300 ms (+100 ms frame slack) | ui/tests/e2e/motion.test.mjs | PASS |
 | ST-082 | System (motion) | prefers-reduced-motion (`reducedMotion: 'reduce'`): finished meeting and hand-off at once, no running animation in the replay, nothing translucent, also after Restart | ui/tests/e2e/motion.test.mjs | PASS |

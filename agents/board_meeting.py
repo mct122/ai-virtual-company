@@ -15,6 +15,7 @@ import anyio.to_thread
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 from agents import llm_provider
+from agents.meeting_router import describe as describe_route, suggest_route
 from agents.personas import AGENTS
 
 EXECUTIVES = ("cto", "cmo", "cfo")
@@ -253,6 +254,8 @@ async def run_company_async():
             print("\nShutting down. Thanks for your work today.")
             break
 
+        # Rule-based hint only (agents/meeting_router.py): the meeting runs as asked either way.
+        print(describe_route(suggest_route(ceo_input)) + " (suggestion only; the board meeting runs as asked)")
         log = await board_meeting(ceo_input)
 
         # Execution phase (task split + test specification)

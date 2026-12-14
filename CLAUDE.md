@@ -12,6 +12,7 @@ Instructions for agents that change the code, tests or docs of AI Virtual Compan
 |---|---|
 | `main.py` | CLI entry for the board meeting (`python main.py`) |
 | `agents/board_meeting.py` | COO agenda -> CTO / CMO / CFO in parallel (`anyio`) -> COO plan -> PM WBS; optional execution phase |
+| `agents/meeting_router.py` | Rule-based suggestion (board meeting or single answer, with reasons) for a CEO instruction; rules in `ui/lib/route-rules.json`, shared with `ui/lib/route-suggest.ts` |
 | `agents/llm_provider.py` | Model switch for the board meeting: Claude (default) or Ollama (`LLM_PROVIDER=ollama`), standard library only |
 | `agents/personas.py`, `personas_ja.py` | Executive personas, EN and JA |
 | `company/agents/company.py` | CLI for the staff company: `status`, `new`, `meeting`, `escalate`, `chat`, `run`, `assign`, `dispatch`, `scan`, `proactive`, `pdca` |

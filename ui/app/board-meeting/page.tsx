@@ -7,6 +7,7 @@ import { BoardReplay } from "@/components/board-replay/board-replay";
 import { AskTheBoard, DEFAULT_SCENARIO, type ScenarioChip } from "@/components/board-replay/ask-the-board";
 import { FullTranscript } from "@/components/board-replay/full-transcript";
 import { RecordedNote, type Recorded } from "@/components/board-replay/recorded-note";
+import { RouteHint } from "@/components/board-replay/route-hint";
 
 type SampleMeeting = Meeting & { _note?: string; scenarios?: ScenarioChip[]; demo?: boolean };
 
@@ -68,6 +69,8 @@ export default function BoardMeetingPage() {
           <p role="alert" className="text-sm text-soft -mt-5 mb-8">{tr("この質問の回答を読み込めませんでした。もう一度お試しください。", "Couldn't load the answer to that question. Please try again.")}</p>
         )}
 
+        {/* Rule-based hint (board meeting or a single answer?) for the instruction on screen; never blocks the replay. */}
+        <RouteHint instruction={pick(current, "instruction")} />
         {current.recorded && <RecordedNote recorded={current.recorded} />}
         <BoardReplay key={`${scenario}-${run}`} meeting={current} autoplay={autoplay} />
         <FullTranscript meeting={current} />

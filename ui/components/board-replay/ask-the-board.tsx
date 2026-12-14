@@ -46,7 +46,7 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
       </div>
       <p data-testid="ask-hint" className="text-xs text-dim mt-3 leading-relaxed">{scenarios.some(s => s.recorded) ? tr(
         "デモでは、あらかじめ書いた架空の回答と、「実録」の印がある実際のモデル実行の記録（無編集）を再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
-        "The demo plays pre-written, fictional answers, and the one marked REAL RUN: a meeting recorded from a real model run, unedited. In the live version (python main.py with an API key) you can ask the board any question.",
+        "The demo plays pre-written, fictional answers, and the ones marked REAL RUN: meetings recorded from real model runs, unedited. In the live version (python main.py with an API key) you can ask the board any question.",
       ) : tr(
         "デモでは、あらかじめ書いた架空の回答だけを再生します。本番版（APIキーを設定して python main.py）では、どんな質問でも取締役会に聞けます。",
         "The demo only plays these pre-written, fictional answers. In the live version (python main.py with an API key) you can ask the board any question.",
