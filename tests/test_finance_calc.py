@@ -93,7 +93,7 @@ def test_compute_unknown_category():
 
 
 def test_compute_empty_input_no_reply_and_bad_input():
-    """UT-PY-142: no expenses -> every category 0 and under; no valid reply (None) -> every expense uncategorized; duplicate input ids or non-integer amounts are refused."""
+    """UT-PY-142: no expenses -> every category 0 and under; no valid reply (None) -> every expense uncategorized; duplicate input ids or non-integer amounts are refused (a negative amount is a refund and is allowed)."""
     r = fc.compute([], BUDGETS, [])
     assert r["input_total"] == 0 and r["overruns"] == [] and r["uncategorized"] == []
     assert {v["status"] for v in r["categories"].values()} == {"under"}
@@ -103,7 +103,7 @@ def test_compute_empty_input_no_reply_and_bad_input():
     assert failed["uncategorized_total"] == 55000 and failed["categorized_total"] == 0
     with pytest.raises(ValueError, match="unique"):
         fc.compute(EXPENSES + [EXPENSES[0]], BUDGETS, [])
-    for bad in (12.5, -1, True):
+    for bad in (12.5, "100", True):
         with pytest.raises(ValueError, match="amount"):
             fc.compute([{"id": 1, "description": "x", "amount": bad}], BUDGETS, [])
     with pytest.raises(ValueError, match="budget"):

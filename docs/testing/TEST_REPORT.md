@@ -4,27 +4,27 @@
 
 | | |
 |---|---|
-| Date | 2026-12-14 |
+| Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 988 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 978 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1002 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 992 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 145 | 208 | 208 | 0 |
-| Integration | Python `IT-PY` (fake model) | 63 | 71 | 71 | 0 |
+| Unit | Python `UT-PY` | 149 | 212 | 212 | 0 |
+| Integration | Python `IT-PY` (fake model) | 64 | 72 | 72 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 189 | 230 | 230 | 0 |
-| Integration | API routes `IT-API` (demo + local mode) | 70 | 132 | 132 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 192 | 233 | 233 | 0 |
+| Integration | API routes `IT-API` (demo + local mode) | 72 | 134 | 134 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
-| Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 72 | 73 | 73 | 0 |
+| Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 74 | 75 | 75 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
-| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion) | 33 | 33 | 33 | 0 |
+| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 34 | 34 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **988** | **988** | **0** |
+| **Total** | | | **1002** | **1002** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -90,6 +90,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **Where the router gets it wrong, and one staff department on a local model (round 9).** Four `limit-*` cases were added to `tests/fixtures/routing_cases.json` (one department with a high legal exposure → single; two departments mentioned in passing → board; a casual Japanese data-leak message → single; Japanese substrings inside other words → board). Their expected values are what the rules return; the rules were not changed. They run in UT-PY-127 (now 24 variants) and UT-UI-224. `STAFF_LOCAL_DEPTS=finance` sends Finance staff tasks to the OpenAI-compatible adapter, text only and without tools (`agent_runner.py`, `LOCAL_TEXT_DEPTS`); `scripts/run_local_staff.py` records one run. Tested by UT-PY-135…137 and IT-PY-058…060 against the fake server only. One real run on `qwen2.5:7b-instruct` (n = 1, 135.2 s, 2,762 + 340 tokens) is in `eval/local-staff/2026-12-14T140911Z/run.json`; its output left out 2 of 12 expenses and flagged 1 of the 3 over-budget categories (plus one that was not over). That is a model result, not a test result.
 
 **The model judges, code calculates, for the Finance expense check (round 10).** `agent_runner.run_expense_check` asks the local model only for a category per expense id as JSON (schema-checked; invalid JSON or a schema error is sent back once with the error, a second failure is recorded); `company/agents/finance_calc.py` computes the totals, the budget status (over = strictly greater than the budget; equal is "at") and the overruns, lists every omitted, duplicated or unknown-category expense as uncategorized so the totals reconcile to the input total, and writes the report. Tested by UT-PY-138…145 (calculator, schema, report, prompt) and IT-PY-061…063 (retry with the error message, invalid JSON twice, end to end incl. a down server) against the fake server only; UT-PY-137 and IT-PY-060 were updated for the new prompt and recording. A second real run on the same 12 fictional expenses (`qwen2.5:7b-instruct`, n = 1, 98.8 s, 2,791 + 155 tokens, one call) is in `eval/local-staff/2026-12-14T144313Z/run.json`: 12/12 categories right, no missing expense, all 3 overruns reported. That is a model result, not a test result.
+
+**Finance evaluation on 8 expense sets, and the staff run in the demo (round 11).** `docs/finance-eval-rules.md` (+ `ja/`) defines the category rules; `eval/finance-sets/sets.json` holds 8 fictional sets (113 expenses) and `labels.json` the reference labels, committed before any run. `scripts/eval_finance_sets.py` runs `run_expense_check` per set, then scores category accuracy, uncategorized items and over/not-over calls. `finance_calc` now accepts refunds (negative amounts) and shows the vendor in the prompt. Tested by UT-PY-146…149 and IT-PY-064 (fake server; the labels are read only after the model calls). The board-meeting page shows the round-10 Finance run under the replay ("Staff task · Finance expense check · REAL RUN", qwen2.5:7b-instruct, local, not Claude, 98.8 s), built by `scripts/build_demo_data.py` into `board/staff-runs.json` and served by `GET /api/board-meeting?staff=finance-expense-check`. Tested by UT-UI-231…233, IT-API-118/119, the demo smoke test, ST-089/090 and NF-024 (axe, EN + JA). It sits below the replay, so the visual baselines are unchanged. Real runs on `qwen2.5:7b-instruct` (n = 1 per set): 89/113 categories, 19/32 calls right before; 103/113, 27/32 after adding the rules to the prompt (tuned on the same sets). Those are model results, not test results.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

@@ -1,7 +1,7 @@
-// System tests (ST-07x, ST-085 – ST-088) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
+// System tests (ST-07x, ST-085 – ST-090) + accessibility (NF-02x) for the board meeting replay (/board-meeting):
 // autoplay, pause, skip, restart, "Ask the board" chips, EN + JA, mobile 390 px, reduced motion,
-// axe-core while the replay is running, the two meetings recorded from real local-model runs, and the
-// rule-based route suggestion.
+// axe-core while the replay is running, the two meetings recorded from real local-model runs, the
+// rule-based route suggestion, and the Finance staff task recorded from a real local-model run.
 // Everything else is fictional demo data; no AI is called.
 //
 //   Local (after `DEMO_MODE=true npm run build`):  node --test tests/e2e/replay.test.mjs
@@ -387,6 +387,67 @@ test("NF-023 axe: the 700-token recording with its note and the route suggestion
     await page.waitForSelector('[data-testid="recorded-note"]');
     await page.waitForSelector('[data-testid="route-hint"]');
     await page.locator('[data-testid="replay-end"]').click();
+    assert.deepEqual(await axe(page), [], lang);
+    await closeAll(page);
+  }
+});
+
+// A routine staff task recorded from a real local-model run (eval/local-staff/2026-12-14T144313Z, built into
+// board/staff-runs.json): shown under the replay, below the full transcript, so the screen above it is unchanged.
+const STAFF = '[data-testid="staff-run"]';
+const staffRun = page => page.evaluate(() => fetch("/api/board-meeting?staff=finance-expense-check").then(r => r.json()));
+
+test("ST-089 the Finance staff run under the replay: labelled real run on the local model (not Claude), timing, verbatim reply, the code's figures", async () => {
+  const page = await newPage(browser);
+  await openReplay(page);
+  await page.waitForSelector(STAFF);
+  const run = await staffRun(page);
+  const section = page.getByRole("region", { name: "Finance expense check (staff task)" });
+  await section.scrollIntoViewIfNeeded();
+  assert.ok(await section.isVisible());
+  const text = await section.innerText();
+  assert.match(text, /STAFF TASK · FINANCE EXPENSE CHECK · REAL RUN/);
+  assert.equal(await page.innerText('[data-testid="staff-run-model"]'),
+    "Model: qwen2.5:7b-instruct (Ollama, local) — not Claude. Staff member: Reese (Finance).");
+  assert.equal(await page.innerText('[data-testid="staff-run-timing"]'),
+    "Run on 2026-12-14 on a laptop CPU (Intel i7-1280P, no GPU): 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded, not replayed.");
+  assert.deepEqual(await page.$$eval('[data-testid="staff-run-reply"]', els => els.map(e => e.textContent)), run.replies);
+  const rows = await page.$$eval('[data-testid="staff-run-table"] tbody tr', trs => trs.map(t => [...t.children].map(c => c.textContent)));
+  assert.deepEqual(rows[0], ["Software", "¥30,000", "¥33,300", "OVER budget", "¥3,300"]);
+  assert.deepEqual(rows.map(r => r[3]), ["OVER budget", "within budget", "OVER budget", "OVER budget"]);
+  assert.equal(await page.innerText('[data-testid="staff-run-check"]'), "Uncategorized: 0. Input total ¥129,300 (reconciled by code).");
+  // The Markdown report as the code wrote it is one click away.
+  await page.getByText("Report text as produced (Markdown, by code)").click();
+  assert.ok((await section.textContent()).includes(run.report));
+  assert.equal(await page.getAttribute(`${STAFF} a`, "href"),
+    "https://github.com/mct122/ai-virtual-company/blob/main/eval/local-staff/2026-12-14T144313Z/run.json");
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-090 the Finance staff run in Japanese on a 390 px phone: Japanese labels, the reply unchanged, no overflow", async () => {
+  const page = await newPage(browser, { lang: "ja", viewport: VIEWPORTS.mobile });
+  await openReplay(page);
+  await page.waitForSelector(STAFF);
+  const run = await staffRun(page);
+  await page.locator(STAFF).scrollIntoViewIfNeeded();
+  assert.match(await page.innerText(STAFF), /スタッフの作業 · 経費チェック · 実録[\s\S]*Claude ではありません[\s\S]*モデルの返答（原文のまま）[\s\S]*コードが計算した報告/);
+  assert.match(await page.innerText('[data-testid="staff-run-timing"]'), /^2026-12-14 に ノート PC の CPU.* で実行: モデル呼び出し 1 回、モデルの時間 98.8 秒、2,946 トークン/);
+  assert.equal(await page.textContent('[data-testid="staff-run-reply"]'), run.replies[0]);
+  const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]'),
+    ...document.querySelectorAll('[data-testid="staff-run"], [data-testid="staff-run"] pre, [data-testid="staff-run-table"]')]
+    .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`));
+  assert.deepEqual(overflow, []);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("NF-024 axe: the board page with the Finance staff run (details opened), in EN and JA: no serious/critical violations", async () => {
+  for (const lang of ["en", "ja"]) {
+    const page = await newPage(browser, { lang });
+    await openReplay(page);
+    await page.waitForSelector(STAFF);
+    for (const s of await page.locator(`${STAFF} summary`).all()) await s.click();
     assert.deepEqual(await axe(page), [], lang);
     await closeAll(page);
   }

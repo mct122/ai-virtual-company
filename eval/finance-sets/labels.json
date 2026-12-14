@@ -1,0 +1,408 @@
+{
+  "_note": "Reference category per expense id, assigned from docs/finance-eval-rules.md before any model run. 'rule' names the numbered rule that decided an ambiguous item. Never sent to the model.",
+  "labels": {
+    "S1": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Travel"
+      },
+      "3": {
+        "category": "Office supplies"
+      },
+      "4": {
+        "category": "Marketing"
+      },
+      "5": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "6": {
+        "category": "Travel"
+      },
+      "7": {
+        "category": "Software",
+        "rule": 1
+      },
+      "8": {
+        "category": "Office supplies",
+        "rule": 2
+      }
+    },
+    "S2": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Travel"
+      },
+      "3": {
+        "category": "Travel"
+      },
+      "4": {
+        "category": "Marketing"
+      },
+      "5": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "6": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "7": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "8": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "9": {
+        "category": "Office supplies"
+      },
+      "10": {
+        "category": "Travel",
+        "rule": 2
+      }
+    },
+    "S3": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software",
+        "rule": 8
+      },
+      "3": {
+        "category": "Software"
+      },
+      "4": {
+        "category": "Office supplies"
+      },
+      "5": {
+        "category": "Software",
+        "rule": 8
+      },
+      "6": {
+        "category": "Office supplies"
+      },
+      "7": {
+        "category": "Travel"
+      },
+      "8": {
+        "category": "Travel"
+      },
+      "9": {
+        "category": "Marketing"
+      },
+      "10": {
+        "category": "Travel"
+      },
+      "11": {
+        "category": "Office supplies",
+        "rule": 2
+      },
+      "12": {
+        "category": "Marketing",
+        "rule": 3
+      }
+    },
+    "S4": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "4": {
+        "category": "Office supplies"
+      },
+      "5": {
+        "category": "Travel"
+      },
+      "6": {
+        "category": "Travel"
+      },
+      "7": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "8": {
+        "category": "Office supplies",
+        "rule": 6
+      },
+      "9": {
+        "category": "Marketing"
+      },
+      "10": {
+        "category": "Software"
+      },
+      "11": {
+        "category": "Office supplies"
+      },
+      "12": {
+        "category": "Travel"
+      },
+      "13": {
+        "category": "Travel"
+      },
+      "14": {
+        "category": "Software",
+        "rule": 2
+      }
+    },
+    "S5": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Software",
+        "rule": 1
+      },
+      "4": {
+        "category": "Travel"
+      },
+      "5": {
+        "category": "Marketing"
+      },
+      "6": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "7": {
+        "category": "Office supplies"
+      },
+      "8": {
+        "category": "Office supplies"
+      },
+      "9": {
+        "category": "Travel"
+      },
+      "10": {
+        "category": "Travel"
+      },
+      "11": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "12": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "13": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "14": {
+        "category": "Office supplies",
+        "rule": 2
+      },
+      "15": {
+        "category": "Software",
+        "rule": 8
+      }
+    },
+    "S6": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "4": {
+        "category": "Software",
+        "rule": 5
+      },
+      "5": {
+        "category": "Travel"
+      },
+      "6": {
+        "category": "Marketing"
+      },
+      "7": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "8": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "9": {
+        "category": "Office supplies"
+      },
+      "10": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "11": {
+        "category": "Travel"
+      },
+      "12": {
+        "category": "Travel"
+      },
+      "13": {
+        "category": "Office supplies"
+      },
+      "14": {
+        "category": "Marketing",
+        "rule": 2
+      },
+      "15": {
+        "category": "Software"
+      },
+      "16": {
+        "category": "Office supplies",
+        "rule": 7
+      }
+    },
+    "S7": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Software",
+        "rule": 1
+      },
+      "4": {
+        "category": "Travel"
+      },
+      "5": {
+        "category": "Travel"
+      },
+      "6": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "7": {
+        "category": "Travel"
+      },
+      "8": {
+        "category": "Office supplies"
+      },
+      "9": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "10": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "11": {
+        "category": "Marketing"
+      },
+      "12": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "13": {
+        "category": "Travel",
+        "rule": 2
+      },
+      "14": {
+        "category": "Travel"
+      },
+      "15": {
+        "category": "Software"
+      },
+      "16": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "17": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "18": {
+        "category": "Office supplies",
+        "rule": 2
+      }
+    },
+    "S8": {
+      "1": {
+        "category": "Software"
+      },
+      "2": {
+        "category": "Software"
+      },
+      "3": {
+        "category": "Software",
+        "rule": 8
+      },
+      "4": {
+        "category": "Software"
+      },
+      "5": {
+        "category": "Office supplies",
+        "rule": 5
+      },
+      "6": {
+        "category": "Software",
+        "rule": 5
+      },
+      "7": {
+        "category": "Office supplies"
+      },
+      "8": {
+        "category": "Travel"
+      },
+      "9": {
+        "category": "Travel"
+      },
+      "10": {
+        "category": "Travel",
+        "rule": 4
+      },
+      "11": {
+        "category": "Marketing",
+        "rule": 3
+      },
+      "12": {
+        "category": "Marketing"
+      },
+      "13": {
+        "category": "Marketing"
+      },
+      "14": {
+        "category": "Marketing",
+        "rule": 6
+      },
+      "15": {
+        "category": "Travel"
+      },
+      "16": {
+        "category": "Office supplies"
+      },
+      "17": {
+        "category": "Office supplies",
+        "rule": 7
+      },
+      "18": {
+        "category": "Software",
+        "rule": 2
+      },
+      "19": {
+        "category": "Travel",
+        "rule": 1
+      },
+      "20": {
+        "category": "Office supplies"
+      }
+    }
+  }
+}

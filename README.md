@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-988%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1002%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -189,7 +189,7 @@ Tests: `npm run test:i18n` parses every UI file and fails if Japanese text is sh
 
 ### Demo mode (Vercel)
 
-`DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting` (plus two meetings recorded from real local-model runs, see below), and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.
+`DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting` (plus two meetings and one Finance staff task recorded from real local-model runs, see below), and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.
 
 ```bash
 cd ui
@@ -284,7 +284,48 @@ The script now runs the expense check described under "The model judges, code ca
 
 After the change the report shows all three overruns (Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000), because the sums are no longer the model's job. With one run each this shows the design removes the arithmetic and omission errors on this task; it does not measure how often the model picks a wrong category, which would now show up as a wrong total or an uncategorized line, never as a silently missing expense.
 
-The demo does not include this run: the demo's DM list drives the sidebar on every page, so adding a conversation there would change every screen's baseline. The recording is in the JSON above.
+**See it in the demo:** the after run is shown under the board-meeting replay, [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting), section **Staff task · Finance expense check · REAL RUN**: the model's reply verbatim (the JSON with one category per expense), the table and report computed by code, and the timing (98.8 s, 1 call, 2,946 tokens). It is labelled as qwen2.5:7b-instruct running locally, not Claude. `scripts/build_demo_data.py` copies it from the recording into `ui/demo-data/board/staff-runs.json`; it sits below the replay, so the screens above it are unchanged.
+
+#### Measured on 8 expense sets (round 11)
+
+One run on 12 expenses says little about how often the model picks the wrong category, so the check was measured on **8 fictional expense sets** (8 to 20 expenses each, 113 in all; a different month and budget each) with deliberately ambiguous items: a software subscription charged to the travel card, client dinners on a business trip (Marketing or Travel?), laptops (Office supplies or Software?), refunds with negative amounts, duplicate charges, several lines from one vendor in different categories, and categories whose total is exactly at budget.
+
+- **Rules first, labels second, runs last.** The category rules were written first ([docs/finance-eval-rules.md](docs/finance-eval-rules.md), [日本語](ja/docs/finance-eval-rules.md)); every expense was then labelled from them in [eval/finance-sets/labels.json](eval/finance-sets/labels.json), and both were committed before any model run. The model sees only id, vendor and description ([sets.json](eval/finance-sets/sets.json)); amounts, dates, budgets and labels stay in code.
+- **How it is scored** (`scripts/eval_finance_sets.py`, one set at a time): category accuracy, uncategorized rate, and for each set and each of the 4 categories whether the "over / not over" call (code totals from the model's labels) matches the reference (code totals from the labels): 32 calls. Exactly at budget counts as not over.
+- **No tuning before the first measurement.** The first run used the prompt as it was. After it, one change was made: the eight category rules were added to the prompt (`--rules-in-prompt`), and the same 8 sets were run again. **The "after" numbers are tuned on the same sets they are measured on**, so they are optimistic for new data.
+
+**qwen2.5:7b-instruct, local (Ollama), not Claude**; n = 1 run per set and variant; same laptop CPU (Intel i7-1280P, no GPU); the model's default sampling, so a re-run can differ. Recordings (raw replies, code reports, scores): [before](eval/finance-sets/runs/2026-12-14T151646Z/summary.md), [after](eval/finance-sets/runs/2026-12-14T152405Z/summary.md).
+
+| 113 expenses, 8 sets | Before: categories only | After: + category rules in the prompt (tuned on these sets) |
+|---|---:|---:|
+| Category accuracy | 89/113 (78.8%) | 103/113 (91.2%) |
+| Uncategorized (omitted by the model) | 5 (4.4%) | 5 (4.4%) |
+| Over / not-over calls right (8 sets × 4 categories) | 19/32 | 27/32 |
+| Sets with every call right | 2 of 8 | 4 of 8 |
+| Retries (invalid JSON, sent back once) | 0 | 1 (S7; the retry was valid) |
+| Model time, all 8 sets | 422.7 s | 430.6 s |
+| Tokens (prompt + output) | 22,901 + 1,471 | 28,883 + 1,658 |
+
+Per set (category accuracy · over/not-over calls right):
+
+| Set | Items | Before | After |
+|---|---:|---|---|
+| S1 2026-01 | 8 | 7/8 · 2/4 | 8/8 · 4/4 |
+| S2 2026-02 | 10 | 8/10 · 3/4 | 9/10 · 3/4 |
+| S3 2026-03 | 12 | 10/12 · 1/4 | 11/12 · 3/4 |
+| S4 2026-04 | 14 | 10/14 · 0/4 | 14/14 · 4/4 |
+| S5 2026-05 | 15 | 13/15 · 4/4 | 15/15 · 4/4 |
+| S6 2026-06 | 16 | 13/16 · 2/4 | 14/16 · 2/4 |
+| S7 2026-07 | 18 | 14/18 · 4/4 | 16/18 · 4/4 |
+| S8 2026-08 | 20 | 14/20 · 3/4 | 16/20 · 3/4 |
+
+What the errors were (from the recordings):
+
+- **Before**, the misses followed the ambiguous items: laptops, a monitor and a laptop sleeve called Software (4); client meals called Travel (5); software charged to the travel card called Travel (2); refunds (2) and courier or postage (2) put in other categories; and a booth fee, a staff lunch on a trip, staff business cards and a software subscription for a laptop (1 each). Because one laptop is ¥89,000–¥145,000, a single wrong label moves two categories across their budgets, which is why the over/not-over calls (19/32) are much worse than the label accuracy.
+- **After**, those rule-driven errors are gone; what is left is mostly refunds put in a different category than the original purchase (3) and an own meal or taxi on a trip put elsewhere (2).
+- **Omissions did not change, and they are at the end of the list:** in both runs the model's reply had no entry for the last expense of S6 and of S7, and for 3 of the last 4 expenses of S8 (20 items), the longest set: 5 omissions each time, none before the 16th line. They show up as "uncategorized" with their amounts, so the totals still reconcile and a person sees them, but the over/not-over call for that set is made without them (S8 Travel is over in the reference and was called under after the change because the ¥27,000 flight was missing).
+- **The time per set** is 27–60 s, except the first call of the first run (103 s, the model was loaded into memory) and the retry in the second run (109 s for S7). The rules add about 310 prompt tokens per call.
+- **What this does not show:** with n = 1 per set and default sampling, part of the difference can be run-to-run variation; the sets and rules were written by the same person, so they test consistency with these rules, not with an accountant's judgement; and the after numbers are tuned on the test data. The demo still shows the round-10 run, not these.
 
 ### When to use the board meeting vs a single answer
 
@@ -326,7 +367,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 988 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 978 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 1002 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 992 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -350,18 +391,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-988 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+1002 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry) | pytest | 488 |
-| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 362 |
-| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (73); visual regression (10); accessibility with axe, EN + JA (33); security headers, CSP, no secrets in the bundle (8) | Playwright | 124 |
-| Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry, refunds), Finance evaluation sets and scoring | pytest | 493 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 367 |
+| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (75); visual regression (10); accessibility with axe, EN + JA (34); security headers, CSP, no secrets in the bundle (8) | Playwright | 127 |
+| Static checks | No untranslated UI text (6); demo data is fictional and complete (9) | node:test | 15 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 978 of the 988 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 992 of the 1002 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -394,7 +435,7 @@ ui/                Next.js chat UI (channels, DMs, projects, roster, escalations
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py
 ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
-scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model) and run_local_staff.py (one Finance task on the local model)
+scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model) run_local_staff.py (one Finance task on the local model) and eval_finance_sets.py (the Finance expense check over 8 sets)
 tests/             pytest suite (API mocked)
 CLAUDE.md          Instructions for agents working on this repository's code
 DEFINITION_OF_DONE.md  What must be true before a change is merged

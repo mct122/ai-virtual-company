@@ -63,6 +63,14 @@ test("sample board meeting has COO, CTO, CMO, CFO and a final plan", async () =>
   assert.ok(body.steps.some(s => s.phase === "最終方針"));
 });
 
+test("the recorded Finance staff run is served in the demo build (local model, verbatim reply)", async () => {
+  const { status, body } = await get("/api/board-meeting?staff=finance-expense-check");
+  assert.equal(status, 200);
+  assert.equal(body.model, "qwen2.5:7b-instruct");
+  assert.match(body.replies[0], /^\{"assignments": \[/);
+  assert.match(body.report, /figures computed by code/);
+});
+
 test("escalations are readable", async () => {
   const { status, body } = await get("/api/escalations");
   assert.equal(status, 200);

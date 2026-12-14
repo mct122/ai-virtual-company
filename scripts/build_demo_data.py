@@ -2,7 +2,8 @@
 
 Sources (all fictional): sample_data/, projects/maple-bakery/ and the staff roster, plus board
 meetings recorded from real local-model runs (eval/local/, the agents' text kept verbatim), which the
-replay offers next to the pre-written scenarios (board/recorded.json).
+replay offers next to the pre-written scenarios (board/recorded.json), and staff tasks recorded from
+real local-model runs (eval/local-staff/), shown under the replay (board/staff-runs.json).
 Run this after changing any of them; tests/test_demo_data.py fails if it is stale.
 Usage: python scripts/build_demo_data.py [output_dir]
 """
@@ -105,6 +106,60 @@ def write_recorded(out: Path) -> Path:
     return rel
 
 
+# Staff tasks recorded from real local-model runs (scripts/run_local_staff.py), shown under the board
+# replay. The Finance expense check of 2026-12-14 where the model only picks categories and code
+# calculates (round 10). The model's reply and the code's report are copied verbatim.
+# Each entry: (run id shown in the UI, recording, title JA/EN).
+STAFF_RUNS = [
+    ("finance-expense-check", ROOT / "eval" / "local-staff" / "2026-12-14T144313Z" / "run.json",
+     ("経費チェック（経理スタッフ）", "Finance expense check (staff task)")),
+]
+
+
+def staff_run(run_id: str, run_file: Path, title: tuple[str, str] = STAFF_RUNS[0][2]) -> dict:
+    """One staff task from a real run_local_staff.py recording: the model's raw replies and the code-computed report, verbatim."""
+    run = json.loads(run_file.read_text(encoding="utf-8"))
+    calc = run["calculation"]
+    return {
+        "id": run_id,
+        "title": title[0],
+        "title_en": title[1],
+        "agent": run["agent"],
+        "department": run["department"],
+        "model": run["model"],
+        "provider": "Ollama",
+        "date": run["date"][:10],
+        "hardware": RECORDED_HARDWARE[0],
+        "hardware_en": RECORDED_HARDWARE[1],
+        "latency_s": run["latency_s"],
+        "calls": run["calls"],
+        "prompt_tokens": run["prompt_tokens"],
+        "completion_tokens": run["completion_tokens"],
+        "task": run["task"],
+        "replies": [a["reply"] for a in run["attempts"]],
+        "report": run["report"],
+        "expenses": run["input"]["expenses"],
+        "categories": [{"category": c, "budget": v["budget"], "spent": v["spent"], "status": v["status"],
+                        "difference": v["difference"]} for c, v in calc["categories"].items()],
+        "uncategorized": len(calc["uncategorized"]),
+        "input_total": calc["input_total"],
+        "comparison": run["comparison_to_reference"],
+        "source": run_file.relative_to(ROOT).as_posix(),
+    }
+
+
+def write_staff_runs(out: Path) -> Path:
+    """Write board/staff-runs.json (staff tasks recorded from real runs) into the demo data; returns its relative path."""
+    rel = Path("board") / "staff-runs.json"
+    data = {
+        "_note": "ローカルモデルで実際に実行したスタッフの作業の記録です（モデルの返答とコードの計算結果は無編集）。",
+        "_note_en": "Staff tasks recorded from real local-model runs (model replies and code results unedited).",
+        "runs": [staff_run(rid, f, title) for rid, f, title in STAFF_RUNS],
+    }
+    (out / rel).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return rel
+
+
 def build(out: Path) -> list[Path]:
     if out.exists():
         shutil.rmtree(out)
@@ -124,6 +179,7 @@ def build(out: Path) -> list[Path]:
         (out / d / ".gitkeep").write_text("", encoding="utf-8")
         written.append(Path(d) / ".gitkeep")
     written.append(write_recorded(out))
+    written.append(write_staff_runs(out))
     return sorted(written)
 
 

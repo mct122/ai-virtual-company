@@ -9,7 +9,10 @@ the overruns and the report text. Nothing the model leaves out can disappear:
 - the category totals plus the uncategorized total always equal the input total (checked);
 - if the model never returns valid JSON, every expense is uncategorized and the failure is recorded.
 
-Budget status, per category (amounts are whole yen, so there is no rounding):
+Amounts are whole yen (no rounding). A refund or credit is a negative amount and reduces the total
+of the category it is labelled with; budgets are never negative.
+
+Budget status, per category:
 - "over"  : spent > budget (strictly greater; the overrun is spent - budget)
 - "at"    : spent == budget (exactly at the budget is not an overrun)
 - "under" : spent < budget
@@ -78,10 +81,20 @@ class Classification:
 
 # ── prompt ────────────────────────────────────────────────────────────────────
 
-def classification_prompt(expenses: list[dict], categories: list[str]) -> str:
-    """User message: the allowed categories, the schema and the expenses (id + description, no amounts)."""
+def _expense_line(e: dict) -> str:
+    """'id. description', or 'id. vendor: description' when the expense names a vendor. Never the amount or date."""
+    vendor = (e.get("vendor") or "").strip()
+    return f'{e["id"]}. {vendor}: {e["description"]}' if vendor else f'{e["id"]}. {e["description"]}'
+
+
+def classification_prompt(expenses: list[dict], categories: list[str], rules: str | None = None) -> str:
+    """User message: the allowed categories, the schema and the expenses (id, vendor if any, description; no amounts).
+
+    `rules`, if given, is a block of category rules placed before the expense list (used by the
+    finance evaluation to measure the effect of stating the rules; off by default).
+    """
     cats = ", ".join(f'"{c}"' for c in categories)
-    items = "\n".join(f'{e["id"]}. {e["description"]}' for e in expenses)
+    items = "\n".join(_expense_line(e) for e in expenses)
     example = json.dumps({"assignments": [{"id": expenses[0]["id"] if expenses else 1, "category": categories[0]}],
                           "note": "optional short remark without any numbers"}, ensure_ascii=False)
     return (
@@ -92,7 +105,8 @@ def classification_prompt(expenses: list[dict], categories: list[str]) -> str:
         f"{json.dumps(REPLY_SCHEMA)}\n"
         f"Give exactly one entry per expense id. Example of the format: {example}\n"
         f'"note" is optional: at most {NOTE_MAX_CHARS} characters and no numbers.\n\n'
-        f"Expenses:\n{items}"
+        + (f"Category rules (follow them):\n{rules.strip()}\n\n" if rules else "")
+        + f"Expenses:\n{items}"
     )
 
 
@@ -180,8 +194,8 @@ def _check_input(expenses: list[dict], budgets: dict[str, int]) -> None:
     if len(set(ids)) != len(ids):
         raise ValueError("expense ids must be unique")
     for e in expenses:
-        if not isinstance(e["amount"], int) or isinstance(e["amount"], bool) or e["amount"] < 0:
-            raise ValueError(f"expense {e['id']}: amount must be a non-negative whole number of yen")
+        if not isinstance(e["amount"], int) or isinstance(e["amount"], bool):
+            raise ValueError(f"expense {e['id']}: amount must be a whole number of yen (negative for a refund)")
     for cat, amount in budgets.items():
         if not isinstance(amount, int) or isinstance(amount, bool) or amount < 0:
             raise ValueError(f"budget {cat!r}: must be a non-negative whole number of yen")
