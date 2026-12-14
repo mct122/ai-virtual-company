@@ -97,4 +97,35 @@ describe("CompanySidebar (smoke)", () => {
     const dm = (await screen.findAllByRole("link", { name: /Morgan \(Project Manager\)/ }))[0];
     expect(within(dm).getByRole("img", { name: "Idle" })).toBeInTheDocument();
   });
+
+  it("UT-UI-216 holds the channel and project rows' place with fixed-height placeholders until the list arrives", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>(r => { release = r; });
+    const plain = fetchMock.getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/channels") await gate;
+      return plain(url, init);
+    });
+    render(<CompanySidebar />);
+    const rows = screen.getAllByTestId("sidebar-skeleton");
+    expect(rows).toHaveLength(3); // #general + #escalations, one project
+    for (const r of rows) {
+      expect(r).toHaveClass("h-7"); // the height of a link row
+      expect(r).toHaveAttribute("aria-hidden", "true");
+    }
+    release();
+    expect((await screen.findAllByText("maple-bakery")).length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId("sidebar-skeleton")).toHaveLength(0);
+  });
+
+  it("UT-UI-217 a failed channel request still removes the placeholders", async () => {
+    const plain = fetchMock.getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/channels") throw new Error("offline");
+      return plain(url, init);
+    });
+    render(<CompanySidebar />);
+    expect(await screen.findByRole("button", { name: /Team · 1 agents/ })).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryAllByTestId("sidebar-skeleton")).toHaveLength(0));
+  });
 });

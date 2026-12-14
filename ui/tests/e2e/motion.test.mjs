@@ -100,10 +100,17 @@ test("ST-082 reduced motion: the finished meeting and hand-off at once, nothing 
   await closeAll(page);
 });
 
-test("ST-083 no layout shift: /start, /board-meeting and the replay's first seconds stay under CLS 0.01", { timeout: 60000 }, async () => {
+test("ST-083 no layout shift: /start, /board-meeting, the replay's first seconds, a channel and a DM stay under CLS 0.01", { timeout: 120000 }, async () => {
   // The replay's thinking dots appear at 4 s (?autoplay=1): measured up to just before the agenda starts typing.
-  for (const path of ["/start", "/board-meeting", "/board-meeting?autoplay=1"]) {
-    const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  // Channel / DM pages: the sidebar lists and the page header load after hydration; placeholder rows and
+  // reserved header lines keep everything in place (desktop, where the sidebar is visible, and phone).
+  const cases = [
+    ...["/start", "/board-meeting", "/board-meeting?autoplay=1", "/channels/maple-bakery", "/dm/Morgan"].map(path => [path, { width: 1280, height: 900 }]),
+    ["/channels/general", { width: 390, height: 844 }],
+    ["/dm/Morgan", { width: 390, height: 844 }],
+  ];
+  for (const [path, viewport] of cases) {
+    const page = await newPage(browser, { viewport });
     await page.addInitScript(() => {
       window.__cls = 0;
       new PerformanceObserver(list => {
@@ -113,7 +120,7 @@ test("ST-083 no layout shift: /start, /board-meeting and the replay's first seco
     await open(page, path);
     await page.waitForTimeout(path.includes("autoplay") ? 5500 : 2500); // past the lazy motion chunk
     const cls = await page.evaluate(() => window.__cls);
-    assert.ok(cls < 0.01, `${path}: CLS ${cls}`);
+    assert.ok(cls < 0.01, `${path} (${viewport.width} px): CLS ${cls}`);
     await closeAll(page);
   }
 });

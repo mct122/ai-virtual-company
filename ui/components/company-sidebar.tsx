@@ -10,9 +10,15 @@ import { statusOf } from "@/lib/agent-status";
 import { NotificationBell } from "@/components/sidebar/notification-bell";
 import { CreateChannelModal, CreateProjectModal } from "@/components/sidebar/create-modals";
 import { DeleteChannelDialog, DeleteErrorToast } from "@/components/sidebar/delete-channel";
-import { AddButton, SectionLabel, SidebarNavLink } from "@/components/sidebar/nav-items";
+import { AddButton, SectionLabel, SidebarNavLink, SidebarSkeletonRow } from "@/components/sidebar/nav-items";
 import { isChannelUnread, isDmUnread, safeDecode, sortAgentsByLatest, sortByLatest } from "@/components/sidebar/unread";
 import { useCollapsedSections, useSidebarData } from "@/components/sidebar/use-sidebar-data";
+
+// Placeholder rows per section while the channel list loads: the default workspace has two system
+// channels (#general, #escalations) and one project, so a first visit does not shift at all.
+const SKELETON_ROWS = { channels: 2, projects: 1 };
+const skeletonRows = (n: number, key: string) =>
+  Array.from({ length: n }, (_, i) => <SidebarSkeletonRow key={`${key}-${i}`} />);
 
 const CH_ICON: Record<string, string> = {
   general: "#", escalation: "!", project: "/", custom: "#",
@@ -22,7 +28,7 @@ export function CompanySidebar() {
   const { tr, pick } = useLang();
   const router = useRouter();
   const pathname = usePathname();
-  const { channels, setChannels, agents, dmSummary, statuses } = useSidebarData(pathname);
+  const { channels, setChannels, channelsLoaded, agents, dmSummary, statuses } = useSidebarData(pathname);
   const { collapsed, toggleSection } = useCollapsedSections();
   const [showCreate, setShowCreate] = useState(false);
   const [showCreateProject, setShowCreateProject] = useState(false);
@@ -130,6 +136,7 @@ export function CompanySidebar() {
           {navLink({ href: "/start", icon: "▶", label: tr("ここから始める", "Start here") })}
           {/* System channels */}
           {sectionLabel("Channels", "channels", <AddButton label={tr("チャンネルを作成", "Create channel")} onClick={() => setShowCreate(true)} />)}
+          {!collapsed["channels"] && !channelsLoaded && skeletonRows(SKELETON_ROWS.channels, "ch")}
           {!collapsed["channels"] && systemChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON[ch.type], label: ch.name,
             danger: ch.type === "escalation", unread: isChannelUnread(ch, pathname),
@@ -138,6 +145,7 @@ export function CompanySidebar() {
 
           {/* Project channels - newest first */}
           {sectionLabel("Projects", "projects", <AddButton label={tr("プロジェクトを作成", "Create project")} onClick={() => setShowCreateProject(true)} />)}
+          {!collapsed["projects"] && !channelsLoaded && skeletonRows(SKELETON_ROWS.projects, "pr")}
           {!collapsed["projects"] && projectChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON.project, label: pick(ch, "name"), unread: isChannelUnread(ch, pathname), deletable: ch.id,
           }))}

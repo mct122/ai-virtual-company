@@ -43,6 +43,19 @@ export function SidebarNavLink({ href, icon, label, active, danger, unread, dele
   );
 }
 
+/**
+ * A placeholder row with exactly the height of a SidebarNavLink (28 px: py-1 + one line of text-sm),
+ * shown while the channel list loads so the sections below it stay where they are.
+ */
+export function SidebarSkeletonRow() {
+  return (
+    <div data-testid="sidebar-skeleton" aria-hidden="true" className="mr-2 h-7 flex items-center gap-2 pl-4 pr-3 border-l-2 border-transparent">
+      <span className="w-7 flex justify-center shrink-0"><span className="w-2.5 h-2.5 rounded-sm bg-raised" /></span>
+      <span className="h-2.5 w-24 rounded bg-raised animate-pulse motion-reduce:animate-none" />
+    </div>
+  );
+}
+
 export function SectionLabel({ label, action, sectionKey, collapsed, onToggle }: {
   label: string; action?: React.ReactNode; sectionKey?: string; collapsed: boolean; onToggle: (key: string) => void;
 }) {

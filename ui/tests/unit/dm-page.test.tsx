@@ -180,4 +180,14 @@ describe("DmPage", () => {
     render(<DmPage />);
     expect(await screen.findByText("DM with Morgan")).toBeInTheDocument();
   });
+
+  it("UT-UI-218 the header keeps its department line while the roster loads, so it does not grow later", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>(r => { release = r; });
+    setup({ "GET /api/roster": async () => { await gate; return roster; } });
+    render(<DmPage />);
+    expect(screen.getByTestId("dm-department").textContent).toBe("\u00a0");
+    release();
+    await waitFor(() => expect(screen.getByTestId("dm-department")).toHaveTextContent("PM"));
+  });
 });

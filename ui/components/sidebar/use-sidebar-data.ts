@@ -37,6 +37,9 @@ export function useSidebarData(pathname: string) {
   const [agents, setAgents] = useState<SidebarAgent[]>([]);
   const [dmSummary, setDmSummary] = useState<DmSummary>({});
   const [statuses, setStatuses] = useState<AgentStatusMap>({});
+  // False until the first channel list has arrived: the sidebar shows fixed-height placeholder rows
+  // until then, so the sections below do not jump down when the list loads (layout shift).
+  const [channelsLoaded, setChannelsLoaded] = useState(false);
   // Unread dots read localStorage directly; this state only triggers a re-render when it changes.
   const [, setLastRead] = useState<Record<string, string>>({});
 
@@ -52,6 +55,7 @@ export function useSidebarData(pathname: string) {
     ]);
     // Guard against the API returning an error object or a non-array (prevents TypeError)
     if (Array.isArray(chs)) setChannels(chs);
+    setChannelsLoaded(true);
     if (dmS && typeof dmS === "object" && !Array.isArray(dmS)) setDmSummary(dmS);
     if (st && typeof st === "object" && !Array.isArray(st)) setStatuses(st);
     refreshLastRead();
@@ -153,5 +157,5 @@ export function useSidebarData(pathname: string) {
     }
   }, [pathname, channels, dmSummary]);
 
-  return { channels, setChannels, agents, dmSummary, statuses };
+  return { channels, setChannels, channelsLoaded, agents, dmSummary, statuses };
 }
