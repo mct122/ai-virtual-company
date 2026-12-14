@@ -143,6 +143,15 @@ All of these are runtime data and are git-ignored (`.gitignore`), except the rep
 
 Screenshots were taken in **demo mode** (fictional data, no API key, no Python process).
 
+### Design
+
+Black with one neon-lime accent, kept calm and readable:
+
+- **Type:** [Outfit](https://fonts.google.com/specimen/Outfit) for all Latin text and [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) for Japanese, both self-hosted through `next/font` (no request to Google at runtime). Noto Sans JP is not preloaded; the browser only fetches the Unicode slices for the Japanese characters on screen. There is no monospace UI font: numbers that must line up (clock, tables, counts) use `font-variant-numeric: tabular-nums`, and only verbatim model output and code blocks use the system monospace.
+- **Shape:** cards have a 22 px radius and a faint top-lit gradient; buttons, chips and badges are fully rounded; inputs use 14 px; the sidebar is lifted slightly (`#0b0b0d`) from the black page.
+- **Words:** labels are in sentence case (no all-caps, no letter-spaced mono labels). The demo is marked by one small **Demo** badge (sidebar, or the top bar on a phone) instead of a banner on every page; the start page says once that the data is fictional and read-only. Honest labels stay, short: "Real run" chips for recorded model runs, "qwen2.5:7b-instruct (Ollama, local, not Claude)" on the staff run.
+- **Checks:** text contrast meets WCAG AA (`npm run test:a11y`, axe 0 serious/critical in EN and JA), and every transition ends within 300 ms and is skipped with reduced motion.
+
 The replay moves a little: each executive shows a thinking state (pulsing dots, shimmering lines) before their answer fades in, and the three answers are handed to the COO before the merged plan arrives. New chat messages slide in. Every transition ends within 300 ms; with "reduce motion" turned on in the OS, the finished state is shown at once.
 
 ## Quick start
@@ -247,7 +256,7 @@ Why there are two runs: the first run used the default cap of 700 tokens per cal
 | Single answer | 6.67 | 2.00 | 150 s | 778 |
 | Board meeting | 8.00 | 1.33 | 1,146 s | 10,773 |
 
-**Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
+**Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **Real run · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
 
 ### One staff department on the local model
 
@@ -284,7 +293,7 @@ The script now runs the expense check described under "The model judges, code ca
 
 After the change the report shows all three overruns (Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000), because the sums are no longer the model's job. With one run each this shows the design removes the arithmetic and omission errors on this task; it does not measure how often the model picks a wrong category, which would now show up as a wrong total or an uncategorized line, never as a silently missing expense.
 
-**See it in the demo:** the after run is shown under the board-meeting replay, [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting), section **Staff task · Finance expense check · REAL RUN**: the model's reply verbatim (the JSON with one category per expense), the table and report computed by code, and the timing (98.8 s, 1 call, 2,946 tokens). It is labelled as qwen2.5:7b-instruct running locally, not Claude. `scripts/build_demo_data.py` copies it from the recording into `ui/demo-data/board/staff-runs.json`; it sits below the replay, so the screens above it are unchanged.
+**See it in the demo:** the after run is shown under the board-meeting replay, [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting), section **Real run · Staff task · finance expense check**: the model's reply verbatim (the JSON with one category per expense), the table and report computed by code, and the timing (98.8 s, 1 call, 2,946 tokens). It is labelled as qwen2.5:7b-instruct running locally, not Claude. `scripts/build_demo_data.py` copies it from the recording into `ui/demo-data/board/staff-runs.json`; it sits below the replay, so the screens above it are unchanged.
 
 #### Measured on 8 expense sets (round 11)
 
