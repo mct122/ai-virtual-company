@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-967%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-977%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -222,7 +222,7 @@ python scripts/eval_local.py                 # real run -> eval/LOCAL_REPORT.md 
 | `OLLAMA_TIMEOUT` | `600` | seconds per call; a 7B model on a CPU is slow |
 | `OLLAMA_MAX_TOKENS` | `700` | cap on output tokens per call |
 
-If the server is not running or the model is missing, the error says so and gives the `ollama pull` command. The evaluation scores each plan with a written rubric ([docs/eval-rubric.md](docs/eval-rubric.md): concrete actions, owners, numbers, risks, fit to the instruction; 0–2 each) using both deterministic checks and the same model as judge, and records latency and tokens. Only the board meeting (`python main.py`) uses this switch; the staff agents still run on the Claude Agent SDK.
+If the server is not running or the model is missing, the error says so and gives the `ollama pull` command. The evaluation scores each plan with a written rubric ([docs/eval-rubric.md](docs/eval-rubric.md): concrete actions, owners, numbers, risks, fit to the instruction; 0–2 each) using both deterministic checks and the same model as judge, and records latency and tokens. Only the board meeting (`python main.py`) uses this switch; the staff agents run on the Claude Agent SDK, except one department that can opt in to the local model for text-only work (below).
 
 **Results on a free local model** (2026-12-14, `qwen2.5:7b-instruct` 4-bit on a laptop CPU: Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; the same 3 fictional prompts × 1 run each, so n = 3). Full report: [eval/LOCAL_REPORT.md](eval/LOCAL_REPORT.md); every agent's raw output: [eval/local/2026-12-14T131922Z/](eval/local/2026-12-14T131922Z/).
 
@@ -249,6 +249,24 @@ Why there are two runs: the first run used the default cap of 700 tokens per cal
 
 **Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
 
+### One staff department on the local model
+
+The staff agents normally run on the Claude Agent SDK with tools. One department can opt in to the free local model for routine text-only work: `STAFF_LOCAL_DEPTS=finance` (or `経理`) sends Finance tasks (`cd company/agents && python -X utf8 company.py run Reese "..."`, and tasks picked up by `dispatch`) to the same OpenAI-compatible adapter as the board meeting. Finance was picked because its routine work (expense checks, cost summaries) needs no file writes or commands. On this path the agent gets **no tools**: one chat call, with the usual staff prompt plus the Finance rules (`company/finance/CLAUDE.md`) and a note that it cannot read or write files. Only departments listed in `LOCAL_TEXT_DEPTS` in `agent_runner.py` are allowed; any other value is refused. Unset means everyone runs on Claude, as before.
+
+```bash
+python scripts/run_local_staff.py --dry-run   # canned reply, no server
+python scripts/run_local_staff.py             # one real run -> eval/local-staff/<run-id>/run.json
+```
+
+**One real run** (2026-12-14, n = 1; **qwen2.5:7b-instruct, local, not Claude**; Intel i7-1280P, 32 GB RAM, no GPU, Ollama 0.40.22; output cap 1,500 tokens). Recording, unedited: [eval/local-staff/2026-12-14T140911Z/run.json](eval/local-staff/2026-12-14T140911Z/run.json) (the task, the exact system prompt, the output, latency, tokens, and a reference answer computed by the script).
+
+- **Task** (fictional): Reese, the Finance Assistant, gets 12 expenses of the virtual company (¥2,400 to ¥22,000 each, ¥129,300 in all) and four monthly budgets (Software ¥30,000, Travel ¥40,000, Office supplies ¥15,000, Marketing ¥50,000), and is asked to categorise them, total each category and flag every category over budget.
+- **Time and tokens:** 135.2 s for the single call; 2,762 prompt tokens (mostly the staff prompt and Finance rules), 340 output tokens. Cost: none (local).
+- **Quality: wrong on the part that matters.** The 10 expenses it listed were all put in the right category, and the Marketing total and overrun (¥53,000, over by ¥3,000) are right. But it left out 2 of the 12 expenses (HostBay server ¥9,500, taxi ¥3,800), so the Software total is ¥23,800 instead of ¥33,300. Of the three categories that are over budget (reference: Software +¥3,300, Office supplies +¥1,100, Marketing +¥3,000) it flagged only Marketing. It wrote "Software: ¥23,800 (within budget)" and "Office Supplies: ¥16,100 (within budget)" (¥16,100 is over the ¥15,000 budget), and flagged a category that is not over: "Travel: ¥23,100 (over budget by ¥1,100)" against a ¥40,000 budget. It also wrapped the whole reply in a Markdown code fence.
+- **What this means:** the plumbing works (opt-in switch, no tools, prompt, recording), but on this one run the 7B model's arithmetic and completeness are not good enough to trust an expense check without a person or a deterministic total next to it. n = 1, so this is one example, not a measured error rate.
+
+The demo does not include this run: the demo's DM list drives the sidebar on every page, so adding a conversation there would change every screen's baseline. The recording is in the JSON above.
+
 ### When to use the board meeting vs a single answer
 
 A judgement from the numbers above only (3 prompts × 1 run, one small local model, rule checks plus a noisy 7B judge), not a measured rule. It is provisional until the plans in [eval/blind/plans.md](eval/blind/plans.md) are graded blind by people.
@@ -257,6 +275,18 @@ A judgement from the numbers above only (3 prompts × 1 run, one small local mod
 - **Single answer:** a question one department can answer, or anything you need quickly. On the SaaS-cost prompt the two tied (7 vs 7), and the single answer took about a tenth of the time.
 
 **Suggested route (rule-based).** `agents/meeting_router.py` puts this into explicit rules and returns `{route, reasons}`: **board** when the instruction mentions 2 or more functions (keyword lists in English and Japanese: engineering, marketing / sales, finance, legal, hiring / HR, research), or 1 function plus 2 or more signals (money, risk, client, launch, an instruction of 200+ characters); otherwise **single**. No model call. `python main.py` prints the suggestion before each meeting, and the demo's board-meeting page shows it above the replay, e.g. "Suggested: board meeting — mentions engineering and marketing / sales; client (shops); launch (start selling)". It only suggests: the meeting you asked for runs either way. The keyword lists and thresholds are in `ui/lib/route-rules.json`, shared by the Python and UI code and checked against the same examples (`tests/fixtures/routing_cases.json`). On the three eval prompts it gives: reservation-site package → board; SaaS costs → single (only finance is named); AI chatbot for three clients → board. The rules were not tuned to fit these results; the SaaS prompt is also the one where board and single tied, but with n = 3 that does not show the rules are right.
+
+#### Where the router gets it wrong
+
+Keyword rules see words, not meaning. The `limit-*` cases in [`tests/fixtures/routing_cases.json`](tests/fixtures/routing_cases.json) record what the rules return on instructions where a person would choose differently. Like every case in that file, the expected values are what the router actually returns; the rules were not changed to make these look right.
+
+| Instruction | Router returns | Reasons it gives | Why that is wrong |
+|---|---|---|---|
+| "Sign the new supplier contract today, it has an unlimited liability clause." | single | mentions 1 function(s): legal | Unlimited liability is a large legal and money exposure, but "liability", "unlimited" and "today" are in no keyword list, so no signal fires. One function with no signal stays single. |
+| "Thank the engineering and marketing teams for the party yesterday." | board | mentions 2 function(s): engineering, marketing | Two departments are only mentioned in passing; a thank-you note needs no meeting. The rules count department names, not whether a decision is asked for. |
+| 「お客様の住所が外に漏れちゃったかもしれない。どうしよう」 ("A customer's address may have leaked. What do we do?") | single | no department or function named; client: お客 | A possible personal-data leak. The lists have 個人情報 (personal information) but not 住所 (address) or 漏れ (leak), and the casual phrasing names no department, so only the client signal fires. |
+
+Why this is a limit of keyword rules and not a missing word: the rules have no synonyms or paraphrases (liability vs "legal", leak vs "privacy"), no sense of whether a word is the subject of the request or just mentioned, and Japanese keywords match as substrings, so they also fire inside other words (the fourth case, 「システム手帳と営業カレンダーを買っておいて」, a stationery errand, routes to board because システム counts as engineering and 営業 as sales). Adding words would fix these cases and break others. Reading meaning needs a model call per instruction, which is what these rules avoid. That is why the result is only a suggestion and the meeting you ask for runs either way.
 
 ## Cost
 
@@ -277,7 +307,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 967 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 957 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 977 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 967 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -301,18 +331,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-967 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+977 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion | pytest | 467 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server | pytest | 477 |
 | UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 362 |
 | Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (73); visual regression (10); accessibility with axe, EN + JA (33); security headers, CSP, no secrets in the bundle (8) | Playwright | 124 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 957 of the 967 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 967 of the 977 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -345,7 +375,7 @@ ui/                Next.js chat UI (channels, DMs, projects, roster, escalations
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py
 ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
-scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model)
+scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model) and run_local_staff.py (one Finance task on the local model)
 tests/             pytest suite (API mocked)
 CLAUDE.md          Instructions for agents working on this repository's code
 DEFINITION_OF_DONE.md  What must be true before a change is merged

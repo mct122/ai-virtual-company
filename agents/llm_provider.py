@@ -1,5 +1,8 @@
 """Model provider choice for the board meeting: Claude (default) or a free local model via Ollama.
 
+Also used by the staff agent runner (company/agents/agent_runner.py) when STAFF_LOCAL_DEPTS opts
+one department into the local model for text-only tasks.
+
 Environment:
     LLM_PROVIDER     "claude" (default) or "ollama"
     OLLAMA_BASE_URL  OpenAI-compatible endpoint, default http://localhost:11434/v1

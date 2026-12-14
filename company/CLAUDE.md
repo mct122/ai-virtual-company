@@ -739,6 +739,9 @@ A task that hits the limit is stopped automatically (`max_budget_usd` parameter)
 **To change the limits**: edit `DEPT_MAX_BUDGET` and `DEFAULT_TURNS` in `agent_runner.py`.
 **If a task trips the circuit breaker**: split the task, or raise the limit and report it to the CEO.
 
+### Free local model, text only (`LOCAL_TEXT_DEPTS`, opt-in)
+`STAFF_LOCAL_DEPTS=経理` (or `finance`) sends that department's tasks to the local OpenAI-compatible server (`agents/llm_provider.py`, Ollama by default) instead of the Claude Agent SDK. The local agent gets **no tools** (it cannot read, write or run anything) and answers from the task text only; its prompt is the usual staff prompt + the department's `CLAUDE.md` + a text-only note. Only departments listed in `LOCAL_TEXT_DEPTS` may use it (today: 経理 (Finance), whose routine expense checks need no tools); any other value is refused with an error. Unset means every department runs on Claude as before.
+
 ### HEARTBEAT monitoring
 `cmd_dispatch` updates `board/HEARTBEAT.md` on every run.
 If the last update is more than 30 minutes old, the system may have stopped (it recovers on the next message sent from the UI).
