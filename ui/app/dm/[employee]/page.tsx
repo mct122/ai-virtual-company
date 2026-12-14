@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
+import {
+  File as FileGeneric, FileImage, FileSpreadsheet, FileText, Loader2, MoreHorizontal, Paperclip, Pencil, Search, Trash2, X,
+} from "lucide-react";
 import { MsgContent } from "@/components/msg-content";
+import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
 
 type Attachment = { url: string; name: string; type: string; size: number };
@@ -38,13 +42,13 @@ function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
-function fileIcon(type: string) {
-  if (type.startsWith("image/")) return "🖼";
-  if (type === "application/pdf") return "📄";
-  if (type.startsWith("text/")) return "📝";
-  if (type.includes("spreadsheet") || type.includes("excel")) return "📊";
-  if (type.includes("word") || type.includes("document")) return "📃";
-  return "📎";
+function FileIcon({ type, className = "w-4 h-4" }: { type: string; className?: string }) {
+  const cls = `${className} shrink-0 text-neon`;
+  if (type.startsWith("image/")) return <FileImage className={cls} aria-hidden="true" />;
+  if (type === "application/pdf" || type.startsWith("text/")) return <FileText className={cls} aria-hidden="true" />;
+  if (type.includes("spreadsheet") || type.includes("excel")) return <FileSpreadsheet className={cls} aria-hidden="true" />;
+  if (type.includes("word") || type.includes("document")) return <FileText className={cls} aria-hidden="true" />;
+  return <FileGeneric className={cls} aria-hidden="true" />;
 }
 
 function AttachmentView({ attachments }: { attachments?: Attachment[] }) {
@@ -55,16 +59,16 @@ function AttachmentView({ attachments }: { attachments?: Attachment[] }) {
         if (att.type.startsWith("image/")) return (
           <a key={i} href={att.url} target="_blank" rel="noreferrer" className="block">
             <img src={att.url} alt={att.name}
-              className="max-w-[280px] max-h-[200px] object-cover rounded-xl border border-[#2d2f33] hover:opacity-90 transition-opacity cursor-pointer" />
+              className="max-w-[280px] max-h-[200px] object-cover rounded-[14px] border border-line hover:border-neon transition-colors cursor-pointer" />
           </a>
         );
         return (
           <a key={i} href={att.url} target="_blank" rel="noreferrer"
-            className="flex items-center gap-2 bg-[#0d1117] border border-[#2d2f33] rounded-lg px-3 py-2 hover:border-indigo-500 transition-colors max-w-[220px]">
-            <span className="text-lg">{fileIcon(att.type)}</span>
+            className="flex items-center gap-2.5 bg-panel border border-line rounded-[14px] px-3 py-2 card-glow max-w-[240px]">
+            <FileIcon type={att.type} className="w-5 h-5" />
             <div className="min-w-0">
-              <p className="text-[#d4d8e0] text-xs truncate">{att.name}</p>
-              <p className="text-[#5d6270] text-xs">{formatSize(att.size)}</p>
+              <p className="text-fg text-xs truncate">{att.name}</p>
+              <p className="text-dim font-mono text-[11px]">{formatSize(att.size)}</p>
             </div>
           </a>
         );
@@ -80,31 +84,26 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
 }) {
   const { tr, pick, dept: deptLabel, locale } = useLang();
   const isCeo = msg.role === "ceo";
-  const emoji = msg.emoji || agentInfo?.emoji || "🤖";
   const name = isCeo ? "CEO" : (msg.agent || pick(agentInfo, "full_name") || tr("エージェント", "Agent"));
   const dept = msg.department || agentInfo?.department;
   const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
 
   return (
-    <div className={`flex gap-3 group ${isCeo ? "flex-row-reverse" : ""}`}
+    <div className={`relative flex gap-3 pr-10 py-2 rounded-[10px] border-l-2 pl-3 transition-colors hover:bg-hover ${
+      isCeo ? "border-neon" : "border-transparent"
+    }`}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => { setHovered(false); setMenuOpen(false); }}>
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 ${
-        isCeo ? "bg-indigo-900/60 text-indigo-300 font-bold" : "bg-[#1e2028] text-lg"
-      }`}>
-        {isCeo ? "C" : emoji}
-      </div>
-      <div className={`max-w-[70%] flex flex-col gap-0.5 ${isCeo ? "items-end" : "items-start"}`}>
-        <div className={`flex items-baseline gap-2 ${isCeo ? "flex-row-reverse" : ""}`}>
-          <span className="text-[#9ea3b0] text-xs font-medium">{name}</span>
-          {dept && <span className="text-[#5d6270] text-xs">{deptLabel(dept)}</span>}
-          {hovered && <span className="text-[#3d4048] text-xs">{formatTime(msg.createdAt, locale)}</span>}
-          {msg.editedAt && <span className="text-[#3d4048] text-xs italic">{tr("（編集済み）", "(edited)")}</span>}
+      <Avatar name={name} highlight={isCeo} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-sm font-semibold text-fg">{name}</span>
+          {dept && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-dim">{deptLabel(dept)}</span>}
+          <span className="font-mono text-[11px] text-dim">{formatTime(msg.createdAt, locale)}</span>
+          {msg.editedAt && <span className="font-mono text-[11px] text-dim italic">{tr("（編集済み）", "(edited)")}</span>}
         </div>
         {msg.content && (
-          <div className={`px-3 py-2 rounded-2xl text-sm ${
-            isCeo ? "bg-indigo-600 text-white rounded-tr-sm" : "bg-[#1a1d21] text-[#d4d8e0] rounded-tl-sm"
-          }`}>
+          <div className="mt-0.5 text-sm text-fg/90 leading-relaxed break-words">
             <MsgContent content={pick(msg, "content")} query={searchQuery} agents={agents} />
           </div>
         )}
@@ -112,20 +111,21 @@ function MessageBubble({ msg, agentInfo, agents, employee, onEdit, onDelete, sea
       </div>
 
       {hovered && isCeo && (
-        <div className={`flex-shrink-0 self-start mt-1 relative ${isCeo ? "order-first" : ""}`}>
+        <div className="absolute top-2 right-2">
           <button onClick={() => setMenuOpen(p => !p)}
-            className="w-6 h-6 flex items-center justify-center rounded text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33] text-xs transition-colors">
-            ⋯
+            aria-label={tr("その他の操作", "More actions")} aria-haspopup="menu" aria-expanded={menuOpen}
+            className="w-7 h-7 flex items-center justify-center rounded-[8px] text-dim hover:text-neon hover:bg-raised transition-colors">
+            <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
           </button>
           {menuOpen && (
-            <div className="absolute top-7 right-0 bg-[#1a1d21] border border-[#2d2f33] rounded-xl shadow-2xl z-40 min-w-[130px] py-1">
+            <div className="absolute top-8 right-0 bg-raised border border-line rounded-[14px] shadow-2xl z-40 min-w-[140px] py-1">
               <button onClick={() => { onEdit(msg); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-[#9ea3b0] hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>✏️</span> {tr("編集", "Edit")}
+                className="w-full text-left px-3 py-1.5 text-sm text-soft hover:text-fg hover:bg-hover transition-colors flex items-center gap-2">
+                <Pencil className="w-3.5 h-3.5 text-dim" aria-hidden="true" /> {tr("編集", "Edit")}
               </button>
               <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-[#2d2f33] transition-colors flex items-center gap-2">
-                <span>🗑️</span> {tr("削除", "Delete")}
+                className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-hover transition-colors flex items-center gap-2">
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> {tr("削除", "Delete")}
               </button>
             </div>
           )}
@@ -141,11 +141,11 @@ function ConfirmModal({ message, onConfirm, onCancel }: {
   const { tr } = useLang();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel}>
-      <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <p className="text-white text-sm mb-4">{message}</p>
+      <div className="bg-panel border border-line rounded-[14px] p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <p className="text-fg text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
-          <button onClick={onConfirm} className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">{tr("削除", "Delete")}</button>
+          <button onClick={onCancel} className="px-3 py-1.5 text-sm text-dim hover:text-fg hover:bg-hover rounded-[10px] transition-colors">{tr("キャンセル", "Cancel")}</button>
+          <button onClick={onConfirm} className="px-4 py-1.5 text-sm font-semibold bg-red-600 hover:bg-red-500 text-white rounded-[10px] transition-colors">{tr("削除", "Delete")}</button>
         </div>
       </div>
     </div>
@@ -177,17 +177,17 @@ function EditModal({ msg, employee, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-[#1a1d21] border border-[#2d2f33] rounded-2xl p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-white font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
+      <div className="bg-panel border border-line rounded-[14px] p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <h3 className="label-mono text-[11px] text-neon mb-3">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
-          className="w-full bg-[#0d1117] border border-[#2d2f33] rounded-xl px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-indigo-500"
+          className="w-full bg-ink border border-line rounded-[14px] px-3 py-2 text-sm text-fg leading-relaxed resize-none focus:outline-none focus:border-neon"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
           autoFocus />
-        {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">{error}</p>}
+        {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[10px] px-3 py-2 mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-3">
-          <button onClick={onClose} className="px-3 py-1.5 text-sm text-[#9ea3b0] hover:text-white transition-colors">{tr("キャンセル", "Cancel")}</button>
+          <button onClick={onClose} className="px-3 py-1.5 text-sm text-dim hover:text-fg hover:bg-hover rounded-[10px] transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !text.trim()}
-            className="px-4 py-1.5 text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg transition-colors">
+            className="px-4 py-1.5 text-sm font-semibold bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink rounded-[10px] transition-colors">
             {saving ? tr("保存中…", "Saving…") : tr("保存", "Save")}
           </button>
         </div>
@@ -365,66 +365,68 @@ export default function DmPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-3 border-b border-[#1e2028] flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-[#1e2028] flex items-center justify-center text-lg flex-shrink-0">
-          {agentInfo?.emoji ?? "🤖"}
+      <div className="flex-shrink-0 px-6 py-5 border-b border-line flex items-center gap-4">
+        <Avatar name={pick(agentInfo, "full_name") || employee} size="lg" />
+        <div className="min-w-0">
+          <h1 className="text-fg font-bold text-[28px] md:text-[32px] tracking-tight leading-none truncate">{pick(agentInfo, "full_name") || employee}</h1>
+          {agentInfo?.department && <p className="label-mono text-[11px] text-dim mt-2">{dept(agentInfo.department)}</p>}
         </div>
-        <div>
-          <h1 className="text-white font-bold text-sm leading-none">{pick(agentInfo, "full_name") || employee}</h1>
-          {agentInfo?.department && <p className="text-[#5d6270] text-xs mt-0.5">{dept(agentInfo.department)}</p>}
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="flex items-center gap-1.5 text-xs text-green-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+        <div className="ml-auto flex items-center gap-3">
+          <span className="flex items-center gap-1.5 label-mono text-[11px] text-neon">
+            <span className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse" />
             {tr("オンライン", "Online")}
           </span>
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
-            className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors text-sm ${
-              searchOpen ? "bg-indigo-600/20 text-indigo-400" : "text-[#5d6270] hover:text-[#9ea3b0] hover:bg-[#2d2f33]"
+            className={`w-8 h-8 flex items-center justify-center rounded-[10px] border transition-colors ${
+              searchOpen ? "border-neon text-neon bg-hover" : "border-transparent text-dim hover:text-neon hover:bg-hover"
             }`}
             title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")}>
-            🔍
+            <Search className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* 検索バー */}
       {searchOpen && (
-        <div className="flex-shrink-0 px-6 py-2 border-b border-[#1e2028] bg-[#0d1117]">
-          <div className="flex items-center gap-2 bg-[#1a1d21] border border-indigo-500/50 rounded-xl px-3 py-1.5">
-            <span className="text-[#5d6270] text-sm">🔍</span>
+        <div className="flex-shrink-0 px-6 py-3 border-b border-line">
+          <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-2">
+            <Search className="w-4 h-4 text-dim" aria-hidden="true" />
             <input ref={searchInputRef} type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
               placeholder={tr("メッセージを検索…", "Search messages…")}
-              className="flex-1 bg-transparent text-sm text-white placeholder-[#5d6270] focus:outline-none"
+              className="flex-1 bg-transparent text-sm text-fg placeholder:text-dim focus:outline-none"
               onKeyDown={e => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
             />
-            {searchQuery && <span className="text-[#5d6270] text-xs">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
-            {searchQuery && <button onClick={() => setSearchQuery("")} className="text-[#5d6270] hover:text-white text-sm">×</button>}
+            {searchQuery && <span className="bg-neon text-ink font-mono text-[11px] font-bold px-2 py-0.5 rounded-full">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} className="text-dim hover:text-neon transition-colors" aria-label={tr("閉じる", "Close")}>
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-1">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-0.5">
         {initialLoading ? (
-          <div className="space-y-4 pt-4">
+          <div className="space-y-5 pt-4">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className={`flex gap-3 ${i % 3 === 2 ? "flex-row-reverse" : ""}`}>
-                <div className="w-8 h-8 rounded-full bg-[#1e2028] flex-shrink-0 animate-pulse" />
-                <div className="space-y-1.5 max-w-[60%]">
-                  <div className="h-2.5 w-20 bg-[#1e2028] rounded animate-pulse" />
-                  <div className={`h-8 bg-[#1e2028] rounded-2xl animate-pulse ${i % 2 === 0 ? "w-48" : "w-64"}`} />
+              <div key={i} className="flex gap-3 pl-3">
+                <div className="w-9 h-9 rounded-full bg-raised flex-shrink-0 animate-pulse" />
+                <div className="space-y-2 flex-1 max-w-[60%]">
+                  <div className="h-2.5 w-28 bg-raised rounded animate-pulse" />
+                  <div className={`h-3 bg-raised rounded animate-pulse ${i % 2 === 0 ? "w-56" : "w-80"}`} />
                 </div>
               </div>
             ))}
           </div>
         ) : displayMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center text-[#5d6270]">
+          <div className="flex flex-col items-center justify-center h-full text-center text-dim">
             {searchQuery
-              ? <><div className="text-4xl mb-3">🔍</div><p className="text-[#9ea3b0]">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
-              : <><div className="text-4xl mb-3">{agentInfo?.emoji ?? "🤖"}</div>
-                  <p className="font-semibold text-[#9ea3b0]">{tr(`${pick(agentInfo, "full_name") || employee} へのDM`, `DM with ${pick(agentInfo, "full_name") || employee}`)}</p>
-                  <p className="text-sm mt-1">{tr("メッセージを送って直接やり取りしましょう", "Send a message to start a direct conversation")}</p></>
+              ? <><Search className="w-10 h-10 text-neon mb-4" aria-hidden="true" /><p className="text-soft">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
+              : <><Avatar name={pick(agentInfo, "full_name") || employee} size="lg" className="mb-4" />
+                  <p className="font-semibold text-fg">{tr(`${pick(agentInfo, "full_name") || employee} へのDM`, `DM with ${pick(agentInfo, "full_name") || employee}`)}</p>
+                  <p className="text-sm mt-1 text-dim">{tr("メッセージを送って直接やり取りしましょう", "Send a message to start a direct conversation")}</p></>
             }
           </div>
         ) : (
@@ -434,19 +436,17 @@ export default function DmPage() {
             return (
               <div key={msg.id}>
                 {showDate && (
-                  <div className="flex items-center gap-3 my-4">
-                    <div className="flex-1 h-px bg-[#1e2028]" />
-                    <span className="text-[#5d6270] text-xs">{formatDate(msg.createdAt, locale)}</span>
-                    <div className="flex-1 h-px bg-[#1e2028]" />
+                  <div className="flex items-center gap-3 my-5">
+                    <div className="flex-1 h-px bg-line" />
+                    <span className="label-mono text-[11px] text-dim">{formatDate(msg.createdAt, locale)}</span>
+                    <div className="flex-1 h-px bg-line" />
                   </div>
                 )}
-                <div className="py-0.5">
-                  <MessageBubble
-                    msg={msg} agentInfo={agentInfo} agents={agents} employee={employee}
-                    onEdit={setEditMsg} onDelete={handleDelete}
-                    searchQuery={searchQuery}
-                  />
-                </div>
+                <MessageBubble
+                  msg={msg} agentInfo={agentInfo} agents={agents} employee={employee}
+                  onEdit={setEditMsg} onDelete={handleDelete}
+                  searchQuery={searchQuery}
+                />
               </div>
             );
           })
@@ -455,49 +455,46 @@ export default function DmPage() {
       </div>
 
       {/* Input */}
-      <div className="flex-shrink-0 px-6 py-4 border-t border-[#1e2028]">
+      <div className="flex-shrink-0 px-6 py-4 border-t border-line">
         {pendingFiles.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-2 px-1">
             {pendingFiles.map(pf => (
               <div key={pf.id} className="relative group flex-shrink-0">
                 {pf.preview ? (
-                  <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-xl border border-[#2d2f33]" />
+                  <img src={pf.preview} alt={pf.file.name} className="w-16 h-16 object-cover rounded-[10px] border border-line" />
                 ) : (
-                  <div className="flex items-center gap-1.5 bg-[#1a1d21] border border-[#2d2f33] rounded-lg px-2.5 py-2 max-w-[140px]">
-                    <span className="text-sm">{fileIcon(pf.file.type)}</span>
-                    <span className="text-[#9ea3b0] text-xs truncate">{pf.file.name}</span>
+                  <div className="flex items-center gap-1.5 bg-panel border border-line rounded-[10px] px-2.5 py-2 max-w-[160px]">
+                    <FileIcon type={pf.file.type} className="w-3.5 h-3.5" />
+                    <span className="text-soft text-xs truncate">{pf.file.name}</span>
                   </div>
                 )}
-                <button onClick={() => removeFile(pf.id)}
-                  className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#3d4048] hover:bg-red-500 rounded-full text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all leading-none">
-                  ×
+                <button onClick={() => removeFile(pf.id)} aria-label={tr("削除", "Delete")}
+                  className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-line-strong hover:bg-neon text-fg hover:text-ink rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all">
+                  <X className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        <div className="flex items-end gap-2 bg-[#1a1d21] border border-[#2d2f33] rounded-xl px-3 py-2 focus-within:border-indigo-500 transition-colors">
+        <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
           <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-            className="flex-shrink-0 text-[#5d6270] hover:text-[#9ea3b0] transition-colors pb-1.5 disabled:opacity-40"
+            className="flex-shrink-0 text-dim hover:text-neon transition-colors pb-1.5 disabled:opacity-40"
             title={tr("ファイルを添付", "Attach file")} aria-label={tr("ファイルを添付", "Attach file")}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-            </svg>
+            <Paperclip className="w-4 h-4" aria-hidden="true" />
           </button>
           <textarea
             value={input} onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); if (!busy) send(); } }}
             placeholder={tr(`${pick(agentInfo, "full_name") || employee} にメッセージ… (Shift+Enterで送信)`, `Message ${pick(agentInfo, "full_name") || employee}… (Shift+Enter to send)`)}
             rows={1} disabled={busy}
-            className="flex-1 bg-transparent text-white text-sm placeholder-[#5d6270] resize-none focus:outline-none leading-6 max-h-40 overflow-auto"
+            className="flex-1 bg-transparent text-fg text-sm placeholder:text-dim resize-none focus:outline-none leading-6 max-h-40 overflow-auto"
             style={{ minHeight: "24px" }}
             onInput={e => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }}
           />
           <button onClick={send} disabled={busy || (!input.trim() && pendingFiles.length === 0)}
-            className="flex-shrink-0 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg text-sm transition-colors font-medium">
-            {busy ? "⏳" : tr("送信", "Send")}
+            className="flex-shrink-0 bg-neon hover:bg-neon-hover disabled:opacity-30 text-ink px-4 py-1.5 rounded-[10px] text-sm font-semibold transition-colors">
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : tr("送信", "Send")}
           </button>
         </div>
 
@@ -505,8 +502,8 @@ export default function DmPage() {
           accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.tsx,.js,.jsx"
           onChange={e => e.target.files && addFiles(e.target.files)} />
 
-        {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">{uploadError}</p>}
-        {sending && <p className="text-[#5d6270] text-xs mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
+        {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[10px] px-3 py-2 mt-2">{uploadError}</p>}
+        {sending && <p className="label-mono text-[11px] text-dim mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
       </div>
 
       {/* 編集モーダル */}
