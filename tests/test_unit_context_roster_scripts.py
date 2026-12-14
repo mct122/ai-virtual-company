@@ -216,7 +216,25 @@ def test_build_demo_data_recorded_meeting_is_verbatim(tmp_path):
     out = tmp_path / "demo"
     assert Path("board/recorded.json") in build_demo_data.build(out)
     data = json.loads((out / "board" / "recorded.json").read_text(encoding="utf-8"))
-    assert [sc["id"] for sc in data["scenarios"]] == ["recorded-saas-costs"]
+    assert [sc["id"] for sc in data["scenarios"]] == ["recorded-saas-costs", "recorded-saas-costs-cap700"]
+
+
+def test_build_demo_data_recordings_main_run_first_with_cap_notes():
+    """UT-PY-134: the main recording is the 1,500-token run, the 700-token first run follows with its cut-off note; labels default to the main one's."""
+    import inspect
+    import build_demo_data
+    ids = [r[0] for r in build_demo_data.RECORDED]
+    runs = [r[1].name for r in build_demo_data.RECORDED]
+    assert ids == ["recorded-saas-costs", "recorded-saas-costs-cap700"]
+    assert runs == ["2026-12-14T131922Z", "2026-12-14T104955Z"]
+    assert build_demo_data.RECORDED[1][4][1] == "First run, 700-token cap — some answers cut off."
+    assert inspect.signature(build_demo_data.recorded_scenario).parameters["label"].default == build_demo_data.RECORDED[0][3]
+    first = build_demo_data.recorded_scenario("x", build_demo_data.RECORDED[1][1] / "p1-r0-board.json",
+                                              build_demo_data.RECORDED[1][3], build_demo_data.RECORDED[1][4])
+    assert first["recorded"]["max_tokens"] == 700 and first["recorded"]["cap_note_en"].startswith("First run")
+    main = build_demo_data.recorded_scenario("y", build_demo_data.RECORDED[0][1] / "p1-r0-board.json")
+    assert main["recorded"]["max_tokens"] == 1500 and "cap_note" not in main["recorded"]
+    assert (main["recorded"]["latency_s"], main["recorded"]["calls"]) == (1291.82, 6)
 
 
 # eval_board_meeting: real-call adapter with a mocked SDK, env-file loader, failure capture, CLI

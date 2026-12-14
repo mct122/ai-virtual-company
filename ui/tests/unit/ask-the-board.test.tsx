@@ -56,7 +56,7 @@ describe("AskTheBoard", () => {
     expect(chip).toHaveAttribute("data-recorded", "true");
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Hire a part-time designer?" })).not.toHaveAttribute("data-recorded");
-    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/the one marked REAL RUN: a meeting recorded from a real model run, unedited/);
+    expect(screen.getByTestId("ask-hint")).toHaveTextContent(/the ones marked REAL RUN: meetings recorded from real model runs, unedited/);
     act(() => setLang("ja"));
     expect(screen.getByRole("button", { name: "実録 実録の会議" })).toBeInTheDocument();
     expect(screen.getByTestId("ask-hint")).toHaveTextContent(/実際のモデル実行の記録（無編集）/);

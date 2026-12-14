@@ -1,6 +1,6 @@
 # Python test cases (new)
 
-182 case IDs: 126 unit (UT-PY), 56 integration (IT-PY). Parametrized cases share one ID; pytest collects 230 new test items (166 unit, 64 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
+191 case IDs: 134 unit (UT-PY), 57 integration (IT-PY). Parametrized cases share one ID; pytest collects 258 new test items (193 unit, 65 integration). `company/agents/company.py` was split into modules in round 1; rows marked "split from company.py" cover helpers that now live across `storage.py`, `messaging.py` and `routing.py`.
 
 | ID | Level | Module | What it checks | Test function |
 |---|---|---|---|---|
@@ -129,7 +129,15 @@
 | UT-PY-123 | unit | `scripts/eval_local.py` | `fit` drops to 1 when a number from the instruction (e.g. 20%) is missing from the plan. | `tests/test_local_model.py::test_rule_score_fit_requires_prompt_numbers` |
 | UT-PY-124 | unit | `scripts/eval_local.py` | judge JSON is found inside extra text and clamped to 0-2; missing keys or junk → no score. | `tests/test_local_model.py::test_parse_judge_variants` |
 | UT-PY-125 | unit | `docs/eval-rubric.md` · `scripts/eval_local.py` | the rubric document lists every criterion key the code scores. | `tests/test_local_model.py::test_rubric_doc_matches_code` |
-| UT-PY-126 | unit | `scripts/build_demo_data.py` | the recorded meeting copies a real eval_local.py run's six outputs verbatim (JA fields = the English original), with the run's model, date, latency, calls, tokens and token cap; the build writes it as `board/recorded.json`. | `tests/test_unit_context_roster_scripts.py::test_build_demo_data_recorded_meeting_is_verbatim` |
+| UT-PY-126 | unit | `scripts/build_demo_data.py` | the recorded meeting copies a real eval_local.py run's six outputs verbatim (JA fields = the English original), with the run's model, date, latency, calls, tokens and token cap; the build writes both recordings to `board/recorded.json`, the main run first. | `tests/test_unit_context_roster_scripts.py::test_build_demo_data_recorded_meeting_is_verbatim` |
+| UT-PY-127 | unit | `agents/meeting_router.py` | every example in `tests/fixtures/routing_cases.json` (EN, JA, edge cases; shared with the UI tests) gets its recorded route, functions and signals [20 variants]. | `tests/test_meeting_router.py::test_shared_cases` |
+| UT-PY-128 | unit | `agents/meeting_router.py` | the three eval prompts (from `eval/local/2026-12-14T131922Z/summary.json`) route board / single / board, reported as is. | `tests/test_meeting_router.py::test_eval_prompts_route_as_recorded` |
+| UT-PY-129 | unit | `agents/meeting_router.py` | reasons name the functions and the keywords behind each signal; a long instruction is a signal; `None` is an empty instruction. | `tests/test_meeting_router.py::test_reasons_name_what_was_found` |
+| UT-PY-130 | unit | `agents/meeting_router.py` | English matches whole words in any case (`app` not in `approach`); 15%, $500 and 5万円 count as money. | `tests/test_meeting_router.py::test_word_boundaries_case_and_amounts` |
+| UT-PY-131 | unit | `agents/meeting_router.py` | one function + one signal stays single, one function + two signals is board, signals alone never make it board. | `tests/test_meeting_router.py::test_thresholds` |
+| UT-PY-132 | unit | `agents/meeting_router.py` | the CLI line names the route and joins the reasons. | `tests/test_meeting_router.py::test_describe_line` |
+| UT-PY-133 | unit | `agents/meeting_router.py` | rules are read from `ui/lib/route-rules.json` (the file the UI imports); every group has EN and JA keywords. | `tests/test_meeting_router.py::test_rules_file_is_shared_with_ui` |
+| UT-PY-134 | unit | `scripts/build_demo_data.py` | the main recording is the 1,500-token run (21 min 32 s, 6 calls), the 700-token first run follows with its cut-off note. | `tests/test_unit_context_roster_scripts.py::test_build_demo_data_recordings_main_run_first_with_cap_notes` |
 | IT-PY-001 | integration | `company/agents/` (split from company.py) | empty inbox → friendly message, no client created, no heartbeat written. | `tests/test_it_company_dispatch.py::test_dispatch_empty_inbox` |
 | IT-PY-002 | integration | `company/agents/` (split from company.py) | PM picks a channel member → chat reply posted → @mention queued and processed in the same run (depth-limited). | `tests/test_it_company_dispatch.py::test_dispatch_pm_routes_channel_message_and_chains_mention` |
 | IT-PY-003 | integration | `company/agents/` (split from company.py) | PM picks a non-member (or garbage) → falls back to the first channel member. | `tests/test_it_company_dispatch.py::test_dispatch_pm_pick_outside_channel_falls_back_to_member` |
@@ -186,3 +194,4 @@
 | IT-PY-054 | integration | `scripts/eval_local.py` | --dry-run writes LOCAL_REPORT-dry.md and one raw JSON per run under eval/local/ without any HTTP call. | `tests/test_local_model.py::test_eval_local_dry_run_makes_no_network_calls` |
 | IT-PY-055 | integration | `scripts/eval_local.py` | run against the fake server: per-prompt rule and judge scores, latency, tokens in LOCAL_REPORT.md; raw JSON keeps every agent output and no local paths; --max-tokens is sent. | `tests/test_local_model.py::test_eval_local_full_run_against_fake_server` |
 | IT-PY-056 | integration | `scripts/eval_local.py` | server down → clear exit before any run; failed calls, unparseable judge replies and parallel-step error groups are recorded, not raised. | `tests/test_local_model.py::test_eval_local_preflight_and_failure_paths` |
+| IT-PY-057 | integration | `agents/board_meeting.py` · `agents/meeting_router.py` | the CLI prints the rule-based route suggestion for each instruction, then runs the board meeting anyway. | `tests/test_it_board_meeting.py::test_cli_prints_route_suggestion_and_still_runs` |

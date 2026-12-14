@@ -39,4 +39,14 @@ describe("RecordedNote", () => {
     expect(screen.getByTestId("recorded-note")).not.toHaveTextContent(/capped/);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("UT-UI-230 a recording's own cap note (EN / JA) replaces the generic 'capped' sentence", () => {
+    const rec = { ...REC, cap_note: "初回の実行（上限 700 トークン）のため、途中で切れている回答があります。", cap_note_en: "First run, 700-token cap — some answers cut off." };
+    render(<RecordedNote recorded={rec} />);
+    const note = screen.getByTestId("recorded-note");
+    expect(note).toHaveTextContent(/Markdown marks included\. First run, 700-token cap — some answers cut off\. The PM's work breakdown/);
+    expect(note).not.toHaveTextContent(/so some stop mid-sentence/);
+    act(() => setLang("ja"));
+    expect(note).toHaveTextContent(/そのまま）。 初回の実行（上限 700 トークン）のため、途中で切れている回答があります。 PM の WBS/);
+  });
 });

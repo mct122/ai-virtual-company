@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-927%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-967%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -189,7 +189,7 @@ Tests: `npm run test:i18n` parses every UI file and fails if Japanese text is sh
 
 ### Demo mode (Vercel)
 
-`DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting` (plus one meeting recorded from a real local-model run, see below), and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.
+`DEMO_MODE=true` runs the UI on its own: API routes read the read-only fictional data in `ui/demo-data/`, a pre-written sample board meeting is shown at `/board-meeting` (plus two meetings recorded from real local-model runs, see below), and every write or agent action returns `403` with a "demo mode" notice. No Python, no API key, no external calls.
 
 ```bash
 cd ui
@@ -247,7 +247,16 @@ Why there are two runs: the first run used the default cap of 700 tokens per cal
 | Single answer | 6.67 | 2.00 | 150 s | 778 |
 | Board meeting | 8.00 | 1.33 | 1,146 s | 10,773 |
 
-**Watch one of these meetings:** the SaaS-cost prompt (highest rule score, 9/10) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks and the 700-token cut-offs included); the real meeting took 17 min 18 s, the replay is sped up to 1 minute. It is built into the demo data from the raw JSON by `scripts/build_demo_data.py`.
+**Watch one of these meetings:** the SaaS-cost prompt from the main run (1,500-token cap) is in the demo's board-meeting replay as an unedited recording, the chip **REAL RUN · Cut SaaS costs by 20%** on [/board-meeting](https://ai-virtual-company-kappa.vercel.app/board-meeting). Its COO final plan is complete (rule score 7/10, the same as the single answer to this prompt). Every agent's text is shown exactly as the model wrote it (in English, Markdown marks included); the real meeting took 21 min 32 s (6 model calls, 13,094 tokens), the replay is sped up to 1 minute. The first run's recording of the same prompt is kept as a second chip, marked "first run, 700-token cap — some answers cut off" (17 min 18 s, 10,355 tokens). Both are built into the demo data from the raw JSON ([main run](eval/local/2026-12-14T131922Z/p1-r0-board.json), [first run](eval/local/2026-12-14T104955Z/p1-r0-board.json)) by `scripts/build_demo_data.py`.
+
+### When to use the board meeting vs a single answer
+
+A judgement from the numbers above only (3 prompts × 1 run, one small local model, rule checks plus a noisy 7B judge), not a measured rule. It is provisional until the plans in [eval/blind/plans.md](eval/blind/plans.md) are graded blind by people.
+
+- **Board meeting:** decisions that cross departments (for example engineering + sales + budget), where naming risks and trade-offs matters and the answer is not needed right away. On the rule checks it scored 8.33 vs 6.33 (judge 2.00 vs 1.67), mostly from risks with a mitigation and fit to the instruction, at about 10× the time and 15× the tokens.
+- **Single answer:** a question one department can answer, or anything you need quickly. On the SaaS-cost prompt the two tied (7 vs 7), and the single answer took about a tenth of the time.
+
+**Suggested route (rule-based).** `agents/meeting_router.py` puts this into explicit rules and returns `{route, reasons}`: **board** when the instruction mentions 2 or more functions (keyword lists in English and Japanese: engineering, marketing / sales, finance, legal, hiring / HR, research), or 1 function plus 2 or more signals (money, risk, client, launch, an instruction of 200+ characters); otherwise **single**. No model call. `python main.py` prints the suggestion before each meeting, and the demo's board-meeting page shows it above the replay, e.g. "Suggested: board meeting — mentions engineering and marketing / sales; client (shops); launch (start selling)". It only suggests: the meeting you asked for runs either way. The keyword lists and thresholds are in `ui/lib/route-rules.json`, shared by the Python and UI code and checked against the same examples (`tests/fixtures/routing_cases.json`). On the three eval prompts it gives: reservation-site package → board; SaaS costs → single (only finance is named); AI chatbot for three clients → board. The rules were not tuned to fit these results; the SaaS prompt is also the one where board and single tied, but with n = 3 that does not show the rules are right.
 
 ## Cost
 
@@ -268,7 +277,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 927 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 917 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 967 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 957 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -292,18 +301,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-927 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+967 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics | pytest | 439 |
-| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 353 |
-| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (71); visual regression (10); accessibility with axe, EN + JA (32); security headers, CSP, no secrets in the bundle (8) | Playwright | 121 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion | pytest | 467 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 362 |
+| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (73); visual regression (10); accessibility with axe, EN + JA (33); security headers, CSP, no secrets in the bundle (8) | Playwright | 124 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (8) | node:test | 14 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 917 of the 927 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 957 of the 967 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

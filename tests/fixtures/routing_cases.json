@@ -1,0 +1,211 @@
+{
+  "_note": "Example CEO instructions and the route the rules give them. Both tests/test_meeting_router.py and ui/tests/unit/route-suggest.test.ts check every case, so the Python and UI copies of the rules cannot drift apart. Expected values are what the rules return; they were not tuned to fit.",
+  "cases": [
+    {
+      "id": "eval-p0",
+      "instruction": "Next month we want to start selling a reservation-site package for small local shops. Please decide on a plan.",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": [
+        "client",
+        "launch"
+      ]
+    },
+    {
+      "id": "eval-p1",
+      "instruction": "We want to cut our monthly SaaS tool costs by 20%. Please decide where to start.",
+      "route": "single",
+      "functions": [
+        "finance"
+      ],
+      "signals": [
+        "money"
+      ]
+    },
+    {
+      "id": "eval-p2",
+      "instruction": "We want to propose adding an AI chatbot to three existing clients. Please decide how to proceed.",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": [
+        "client"
+      ]
+    },
+    {
+      "id": "en-cross",
+      "instruction": "Engineering and marketing should agree on the launch budget for the new app.",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing",
+        "finance"
+      ],
+      "signals": [
+        "money",
+        "launch"
+      ]
+    },
+    {
+      "id": "en-one-function-two-signals",
+      "instruction": "Set the price for our biggest client before the launch.",
+      "route": "board",
+      "functions": [
+        "finance"
+      ],
+      "signals": [
+        "money",
+        "client",
+        "launch"
+      ]
+    },
+    {
+      "id": "en-one-function",
+      "instruction": "Should we hire one part-time designer? Please decide on a plan.",
+      "route": "single",
+      "functions": [
+        "hr"
+      ],
+      "signals": []
+    },
+    {
+      "id": "en-quick",
+      "instruction": "What is our refund policy?",
+      "route": "single",
+      "functions": [],
+      "signals": []
+    },
+    {
+      "id": "en-word-boundary",
+      "instruction": "Please approach the situation with an apple.",
+      "route": "single",
+      "functions": [],
+      "signals": []
+    },
+    {
+      "id": "en-case",
+      "instruction": "MARKETING and SALES need a new WEBSITE.",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": []
+    },
+    {
+      "id": "en-money-amount",
+      "instruction": "Can the website team spend $500 on a client demo?",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "finance"
+      ],
+      "signals": [
+        "money",
+        "client"
+      ]
+    },
+    {
+      "id": "en-long",
+      "instruction": "Write a short summary of last week's meeting notes for the team. Keep it friendly and plain, include who attended, what was discussed in order, and what the follow-ups are, so that people who missed it can read it in two minutes over coffee.",
+      "route": "single",
+      "functions": [],
+      "signals": [
+        "long"
+      ]
+    },
+    {
+      "id": "en-amount-only",
+      "instruction": "Cut 15% from the hosting bill.",
+      "route": "single",
+      "functions": [],
+      "signals": [
+        "money"
+      ]
+    },
+    {
+      "id": "ja-amount",
+      "instruction": "広告費を月5万円にしたい。",
+      "route": "single",
+      "functions": [
+        "marketing"
+      ],
+      "signals": [
+        "money"
+      ]
+    },
+    {
+      "id": "ja-cross",
+      "instruction": "来月から小さなお店向けに予約サイトのパッケージを販売したい。計画を決めてください。",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": [
+        "client"
+      ]
+    },
+    {
+      "id": "ja-money",
+      "instruction": "SaaS のコストを 20% 削りたい。どこから始めるか決めてください。",
+      "route": "single",
+      "functions": [
+        "finance"
+      ],
+      "signals": [
+        "money"
+      ]
+    },
+    {
+      "id": "ja-legal-client",
+      "instruction": "取引先との契約更新で個人情報の扱いを見直したい。",
+      "route": "board",
+      "functions": [
+        "legal"
+      ],
+      "signals": [
+        "risk",
+        "client"
+      ]
+    },
+    {
+      "id": "ja-quick",
+      "instruction": "議事録を要約して",
+      "route": "single",
+      "functions": [],
+      "signals": []
+    },
+    {
+      "id": "ja-mixed-ai",
+      "instruction": "既存のクライアント3社にAIチャットボットの追加を提案したい。",
+      "route": "board",
+      "functions": [
+        "engineering",
+        "marketing"
+      ],
+      "signals": [
+        "client"
+      ]
+    },
+    {
+      "id": "empty",
+      "instruction": "",
+      "route": "single",
+      "functions": [],
+      "signals": []
+    },
+    {
+      "id": "whitespace",
+      "instruction": "   \n  ",
+      "route": "single",
+      "functions": [],
+      "signals": []
+    }
+  ]
+}

@@ -165,3 +165,17 @@ def test_cli_loop_meeting_execution_and_exit(tmp_path, monkeypatch):
     assert saved == [("新サービスを始めたい", True), ("コスト削減", False)]
     keys = [k for k, _ in rec.calls]
     assert keys.count("coo") == 4 and keys.count("secretary") == 1
+
+
+def test_cli_prints_route_suggestion_and_still_runs(tmp_path, monkeypatch, capsys):
+    """IT-PY-057: the CLI prints the rule-based route suggestion for each instruction, then runs the board meeting anyway."""
+    monkeypatch.chdir(tmp_path)
+    rec = Recorder(delay=0)
+    monkeypatch.setattr(board, "call_agent", rec)
+    monkeypatch.setattr(board, "save_meeting_log", lambda *a, **k: None)
+    answers = iter(["What is our refund policy?", "n", "exit"])
+    monkeypatch.setattr("builtins.input", lambda *a: next(answers))
+    board.run_company()
+    out = capsys.readouterr().out
+    assert "Suggested: single answer — no department or function named (suggestion only; the board meeting runs as asked)" in out
+    assert [k for k, _ in rec.calls].count("coo") == 2
