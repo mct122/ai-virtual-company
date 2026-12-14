@@ -224,3 +224,50 @@ for (const [id, lang] of [["NF-020", "en"], ["NF-021", "ja"]]) {
     await closeAll(page);
   });
 }
+
+// Auto-scroll (owner request): at 1280 × 800 the executive cards and then the final plan come into
+// view without the user scrolling; manual scrolling wins; reduced motion never scrolls.
+const topOf = (page, sel) => page.$eval(sel, el => Math.round(el.getBoundingClientRect().top));
+const inView = async (page, sel) => { const t = await topOf(page, sel); return t >= 0 && t < 800; };
+
+for (const lang of ["en", "ja"]) {
+  test(`ST-077 auto-scroll at 1280×800 (${lang.toUpperCase()}): executive cards, then the final plan, come into view by themselves; focus stays put`, { timeout: 90000 }, async () => {
+    const page = await newPage(browser, { viewport: { width: 1280, height: 800 }, lang });
+    await openReplay(page, "?autoplay=1");
+    assert.equal(await inView(page, '[data-testid="parallel-cards"]'), false, "cards start below the fold");
+    const focusBefore = await page.evaluate(() => document.activeElement?.tagName);
+    await waitStage(page, 2);
+    await page.waitForFunction(() => { const t = document.querySelector('[data-testid="parallel-cards"]').getBoundingClientRect().top; return t >= 0 && t < 800; }, null, { timeout: 5000 });
+    await waitStage(page, 3, 40000);
+    await page.waitForFunction(() => { const t = document.querySelector('[data-testid="final-plan"]').getBoundingClientRect().top; return t >= 0 && t < 800; }, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), focusBefore);
+    assert.deepEqual(page.problems(), []);
+    await closeAll(page);
+  });
+}
+
+test("ST-078 auto-scroll stops once the user scrolls during playback", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 800 } });
+  await openReplay(page, "?autoplay=1");
+  // The page's own scroll container (the typed agenda grows, so compare scroll offsets, not element tops).
+  const scrollTop = () => page.evaluate(() => { const el = document.querySelector('[data-testid="board-replay"]').closest('[role="region"]'); return Math.round(el.scrollTop); });
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 120); // the user takes over
+  await page.waitForTimeout(1200); // let the wheel scroll settle
+  const before = await scrollTop();
+  assert.ok(before > 0, "the wheel scrolled the page");
+  await waitStage(page, 2);
+  await page.waitForTimeout(1500);
+  const after = await scrollTop();
+  assert.equal(after, before, `page did not move by itself (before ${before}, after ${after})`);
+  await closeAll(page);
+});
+
+test("ST-079 reduced motion: no auto-scroll, the page stays at the top", async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  await openReplay(page, "?autoplay=1");
+  await page.waitForTimeout(1500);
+  const y = await page.evaluate(() => [window.scrollY, ...[...document.querySelectorAll("main *")].filter(e => e.scrollTop > 0).map(e => e.scrollTop)]);
+  assert.ok(y.every(v => v === 0), `scroll positions ${JSON.stringify(y)}`);
+  await closeAll(page);
+});

@@ -1,7 +1,7 @@
 # AI Virtual Company
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-825%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-834%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -149,7 +149,7 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 825 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ）。すべて CI で実行（[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。
+- 自動テスト 834 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ）。すべて CI で実行（[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。
 - Python の行カバレッジ 98%（もとは 21%）、UI 91%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
@@ -171,20 +171,20 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 ## 品質：テストと CI
 
-**自動テスト 825 件・失敗 0 件**。すべてのレベルでテストしています。モデルは常に偽物に差し替えるので、**テストで有料 API は呼びません**。詳細：[テスト計画書](docs/testing/TEST_PLAN.ja.md) · [テスト報告書](docs/testing/TEST_REPORT.ja.md)
+**自動テスト 834 件・失敗 0 件**。すべてのレベルでテストしています。モデルは常に偽物に差し替えるので、**テストで有料 API は呼びません**。詳細：[テスト計画書](docs/testing/TEST_PLAN.ja.md) · [テスト報告書](docs/testing/TEST_REPORT.ja.md)
 
 | レベル | 内容 | ツール | 件数 |
 |---|---|---|---|
-| 単体 | Python のロジック（振り分け、プロンプト、状態、スケジューラ、記憶、RTM など）、UI 部品・日英切り替え・フック | pytest · Vitest + Testing Library | 149 + 169 |
+| 単体 | Python のロジック（振り分け、プロンプト、状態、スケジューラ、記憶、RTM など）、UI 部品・日英切り替え・フック | pytest · Vitest + Testing Library | 149 + 174 |
 | 結合 | 偽モデルでの取締役会議（並列・エラー・タイムアウト・壊れた出力）、振り分けの通し確認、全 API ルート（デモ／ローカル、入力チェック、パス・トラバーサル） | pytest · Vitest | 52 + 137 |
 | 以前からのテスト | 取締役会議、振り分け、メンバー制御、受信箱の形式、RTM、記憶、評価指標 | pytest | 209 |
-| 総合／E2E | Chrome で全画面、画面遷移、404、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC | Playwright | 60 |
+| 総合／E2E | Chrome で全画面、画面遷移、404、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC | Playwright | 64 |
 | 見た目の回帰 | 主要画面を基準画像と比較 | Playwright + pixelmatch | 10 |
 | 非機能 | アクセシビリティ（axe：重大・深刻 0 件、英日）、セキュリティヘッダー、CSP、配布 JS に秘密情報なし、`npm audit`／`pip-audit` 指摘なし | axe-core · node:test | 39 |
 
 - **カバレッジ：** Python 21% → **98%**（CI の合格ライン 95%）。UI は行 91%（`lib` 100%、API ルート 98%）。
 - **Lighthouse：** 性能 93〜100、アクセシビリティ・ベストプラクティス・SEO 100。
-- テスト中に**不具合 40 件を見つけて修正**。API のパス・トラバーサル、振り分けが止まる不具合と委任の堂々巡り、スマホで使えなかったレイアウトなど。
+- テスト中に**不具合 41 件を見つけて修正**。API のパス・トラバーサル、振り分けが止まる不具合と委任の堂々巡り、スマホで使えなかったレイアウトなど。
 - GitHub Actions（`.github/workflows/ci.yml`）が push / PR ごとに全部を実行します。
 
 ```bash

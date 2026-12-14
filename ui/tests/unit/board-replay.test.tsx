@@ -176,3 +176,45 @@ describe("FullTranscript", () => {
     expect(within(box).getByText(norm(MEETING.steps[4].content))).toBeInTheDocument();
   });
 });
+
+describe("BoardReplay — auto-scroll", () => {
+  let calls: string[];
+  beforeEach(() => {
+    calls = [];
+    // Everything is "below the fold" in this fake layout.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 2000, bottom: 2400, left: 0, right: 0, width: 0, height: 400, x: 0, y: 2000, toJSON: () => ({}) } as DOMRect);
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      calls.push((this as HTMLElement).dataset.testid ?? (this.querySelector("[data-testid=final-plan]") ? "final" : "?"));
+    });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("UT-UI-167 while playing, brings the executive cards and then the final plan into view, without moving focus", () => {
+    render(<BoardReplay meeting={MEETING} autoplay />);
+    const focused = document.activeElement;
+    advance(STAGE_START.parallel + 200);
+    expect(calls).toEqual(["parallel-cards"]);
+    advance(STAGE_START.final - STAGE_START.parallel + 200);
+    expect(calls).toEqual(["parallel-cards", "final"]);
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it("UT-UI-168 does not scroll after the user scrolls during playback, and scrolls again after Restart", () => {
+    render(<BoardReplay meeting={MEETING} autoplay />);
+    advance(1000);
+    fireEvent.wheel(window);
+    advance(STAGE_START.final);
+    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByTestId("replay-restart"));
+    if (replay().dataset.status !== "playing") fireEvent.click(screen.getByTestId("replay-toggle"));
+    advance(STAGE_START.parallel + 200);
+    expect(calls).toEqual(["parallel-cards"]);
+  });
+
+  it("UT-UI-169 never auto-scrolls with prefers-reduced-motion (the finished meeting is shown at once)", () => {
+    mockReducedMotion(true);
+    render(<BoardReplay meeting={MEETING} autoplay />);
+    advance(TOTAL_MS);
+    expect(calls).toEqual([]);
+  });
+});

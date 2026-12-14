@@ -2,7 +2,7 @@
 
 Run: Windows 11, Node 24, Google Chrome (playwright-core 1.66 `channel: chrome`, headless), `DEMO_MODE=true` production build served by `next start`.
 Command: `node --test --test-concurrency=1 tests/e2e/system.test.mjs tests/e2e/language.test.mjs tests/e2e/a11y.test.mjs tests/e2e/security.test.mjs tests/e2e/visual.test.mjs tests/e2e/start.test.mjs tests/e2e/replay.test.mjs` (= `npm run test:system-all`).
-Result: **109 cases, 109 pass, 0 fail** (each per-page / per-viewport sub-case counted).
+Result: **113 cases, 113 pass, 0 fail** (each per-page / per-viewport sub-case counted).
 
 | Category | Cases | npm script |
 |---|---|---|
@@ -107,7 +107,7 @@ Notes
 | ST-061 | System (start page) | English by default with no Japanese; Japanese when chosen, with <html lang=ja> | ui/tests/e2e/start.test.mjs | PASS |
 | ST-062 | System (start page) | the buttons go to the board meeting replay (?autoplay=1), the roster and the How it works section | ui/tests/e2e/start.test.mjs | PASS |
 | ST-063 | System (start page) | the three 'Try one of these' cards open the board replay, #maple-bakery and the escalation | ui/tests/e2e/start.test.mjs | PASS |
-| ST-064 | System (start page) | the stats row shows the roster counts (21 agents, 11 departments) and the test numbers (825, 98%) | ui/tests/e2e/start.test.mjs | PASS |
+| ST-064 | System (start page) | the stats row shows the roster counts (21 agents, 11 departments) and the test numbers (834, 98%) | ui/tests/e2e/start.test.mjs | PASS |
 | ST-065 | System (start page) | mobile 390 px (EN + JA): no horizontal overflow, the page scrolls inside <main>, cards stack | ui/tests/e2e/start.test.mjs | PASS |
 | ST-066 | System (sidebar) | the team list heading counts the agents; every agent has a labelled status light matching /api/agent-status | ui/tests/e2e/start.test.mjs | PASS |
 | NF-010 | Non-functional: accessibility | axe: /start in EN and JA (desktop): 0 serious/critical violations [2 variants] | ui/tests/e2e/start.test.mjs | PASS |
@@ -119,6 +119,9 @@ Notes
 | ST-074 | System (board replay) | mobile 390 px: no horizontal overflow mid-play and at the end; agent cards stack in one column; controls fit the screen | ui/tests/e2e/replay.test.mjs | PASS |
 | ST-075 | System (board replay) | prefers-reduced-motion: the finished meeting is shown at once without typing; Restart and chips show the finished answer | ui/tests/e2e/replay.test.mjs | PASS |
 | ST-076 | System (board replay) | keyboard: Space / Enter on Play-Pause, Tab to Skip, Enter on the Full transcript disclosure | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-077 | System (replay) | auto-scroll at 1280×800, EN and JA: the CTO/CMO/CFO cards and then the final plan come into view without manual scrolling; focus does not move | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-078 | System (replay) | once the user scrolls during playback, the replay no longer scrolls the page | ui/tests/e2e/replay.test.mjs | PASS |
+| ST-079 | System (replay) | prefers-reduced-motion: no auto-scroll, page stays at the top | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-020 | Non-functional: accessibility | axe mid-play in EN (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
 | NF-021 | Non-functional: accessibility | axe mid-play in JA (parallel stage, cards thinking / writing) and at the end: 0 serious/critical violations | ui/tests/e2e/replay.test.mjs | PASS |
 | VR-001 | Visual regression | /channels/maple-bakery desktop 1440x900 matches win32/channel-desktop-en.png | ui/tests/e2e/visual.test.mjs | PASS |

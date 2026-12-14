@@ -174,6 +174,11 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-162 | Unit | demo-data/board/scenarios.json | has the three chips with unique slug ids and a bilingual note | ui/tests/unit/board-scenarios.test.ts |
 | UT-UI-163 | Unit | demo-data/board/scenarios.json | every scenario has label / instruction and agenda, CTO, CMO, CFO, final steps in JA + EN | ui/tests/unit/board-scenarios.test.ts |
 | UT-UI-164 | Unit | demo-data/board/scenarios.json | the sample meeting (default scenario) also fits the replay | ui/tests/unit/board-scenarios.test.ts |
+| UT-UI-165 | Unit | lib/replay | auto-scroll target: parallel stage → executive cards, final stage → final plan; never on restart | ui/tests/unit/replay.test.ts |
+| UT-UI-166 | Unit | lib/replay | visibility rule (upper 60 % of the viewport) and page-scroll keys | ui/tests/unit/replay.test.ts |
+| UT-UI-167 | Unit | BoardReplay | while playing, scrolls to the cards then the final plan; focus unchanged | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-168 | Unit | BoardReplay | no auto-scroll after the user scrolls; resumes after Restart | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-169 | Unit | BoardReplay | no auto-scroll with prefers-reduced-motion | ui/tests/unit/board-replay.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |
@@ -195,4 +200,4 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | IT-API-102 | Integration | API (local data) — agent status | working from in_progress tasks, needs_you from escalation filer lines (wins); .en siblings ignored | ui/tests/integration/api-agent-status.test.ts |
 | IT-API-103 | Integration | API (local data) — agent status | no state / escalation folders → everyone idle; no roster → {} | ui/tests/integration/api-agent-status.test.ts |
 
-**Totals:** 123 unit case IDs (163 executed tests), 67 integration case IDs (129 executed tests).
+**Totals:** 128 unit case IDs (168 executed tests), 67 integration case IDs (129 executed tests).

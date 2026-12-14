@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { ChevronsRight, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { Avatar } from "@/components/avatar";
 import {
-  STAGES, TOTAL_MS, deriveView, initialState, replayReducer, toScript,
+  SCROLL_KEYS, STAGES, TOTAL_MS, deriveView, initialState, isTopVisible, replayReducer, scrollTargetForStage, stageIndexAt, toScript,
   type CardView, type Meeting, type Step,
 } from "@/lib/replay";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -93,6 +93,39 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
     }, TICK_MS);
     return () => clearInterval(id);
   }, [playing]);
+
+  // Auto-scroll: bring the executive cards, then the final plan, into view as the replay reaches
+  // them — unless the user has scrolled on their own during playback. Focus is never moved.
+  const parallelRef = useRef<HTMLDivElement>(null);
+  const finalRef = useRef<HTMLDivElement>(null);
+  const userScrolled = useRef(false);
+  const prevStage = useRef(-1);
+  const stageNow = stageIndexAt(state.t);
+
+  useEffect(() => {
+    if (!playing) return;
+    const takeOver = () => { userScrolled.current = true; };
+    const onKey = (e: KeyboardEvent) => { if (SCROLL_KEYS.has(e.key)) takeOver(); };
+    window.addEventListener("wheel", takeOver, { passive: true });
+    window.addEventListener("touchmove", takeOver, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", takeOver);
+      window.removeEventListener("touchmove", takeOver);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [playing]);
+
+  useEffect(() => {
+    const prev = prevStage.current;
+    prevStage.current = stageNow;
+    if (stageNow < prev || (state.status !== "playing" && stageNow === 0)) userScrolled.current = false; // restart
+    if (prev < 0 || reduced || userScrolled.current) return;
+    const target = scrollTargetForStage(prev, stageNow);
+    const el = target === "parallel" ? parallelRef.current : target === "final" ? finalRef.current : null;
+    if (!el || isTopVisible(el.getBoundingClientRect(), window.innerHeight)) return;
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [stageNow, reduced, state.status]);
 
   const script = toScript(meeting);
   if (!script) return null;
@@ -199,7 +232,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
         <p className="label-mono text-[11px] text-dim border-l-2 border-line ml-5 py-1.5 pl-4">
           {tr("↓ CTO・CMO・CFO が同時に意見を出す", "↓ CTO, CMO and CFO give their views at the same time")}
         </p>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div ref={parallelRef} data-testid="parallel-cards" className="grid grid-cols-1 lg:grid-cols-3 gap-5 scroll-mt-6">
           {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} />)}
         </div>
 
@@ -214,12 +247,14 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
         <p className="label-mono text-[11px] text-dim border-l-2 border-line ml-5 py-1.5 pl-4">
           {tr("↓ COO が1つの方針にまとめる", "↓ COO merges them into one plan")}
         </p>
+        <div ref={finalRef} className="scroll-mt-6">
         {finalShown ? <AgentCard step={script.final} view={view.final} testId="final-plan" /> : (
           <div data-testid="final-plan" data-phase="waiting"
             className="border-2 border-dashed border-line-strong rounded-[14px] p-8 text-center">
             <p className="label-mono text-xs text-dim">{tr("最終方針はここに表示されます", "Final plan appears here")}</p>
           </div>
         )}
+        </div>
       </div>
     </section>
   );

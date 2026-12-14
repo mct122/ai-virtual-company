@@ -153,3 +153,24 @@ describe("lib/replay — state machine", () => {
     expect(run(off, { type: "RESTART" }).t).toBe(0);
   });
 });
+
+describe("lib/replay — auto-scroll targets", async () => {
+  const { scrollTargetForStage, isTopVisible, SCROLL_KEYS } = await import("@/lib/replay");
+  it("UT-UI-165 scrolls to the executive cards on entering the parallel stage and to the final plan on entering the last stage", () => {
+    expect(scrollTargetForStage(1, 2)).toBe("parallel");
+    expect(scrollTargetForStage(2, 3)).toBe("final");
+    expect(scrollTargetForStage(0, 3)).toBe("final"); // skipped ahead
+    expect(scrollTargetForStage(0, 1)).toBeNull();
+    expect(scrollTargetForStage(3, 4)).toBeNull(); // finished: stay
+    expect(scrollTargetForStage(3, 0)).toBeNull(); // restart never scrolls
+    expect(scrollTargetForStage(2, 2)).toBeNull();
+  });
+  it("UT-UI-166 treats an element whose top is in the upper 60 % of the viewport as visible; page-scroll keys count as manual scrolling", () => {
+    expect(isTopVisible({ top: 100 }, 800)).toBe(true);
+    expect(isTopVisible({ top: 480 }, 800)).toBe(true);
+    expect(isTopVisible({ top: 700 }, 800)).toBe(false);
+    expect(isTopVisible({ top: -50 }, 800)).toBe(false);
+    for (const k of ["PageDown", "ArrowDown", " ", "End"]) expect(SCROLL_KEYS.has(k)).toBe(true);
+    expect(SCROLL_KEYS.has("Tab")).toBe(false);
+  });
+});

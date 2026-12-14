@@ -174,3 +174,31 @@ export function deriveView(
 export function busyParallel(t: number, count = PARALLEL_SLOTS.length): number {
   return PARALLEL_SLOTS.slice(0, count).filter(s => t >= s.think && t < s.done).length;
 }
+
+// ---------------------------------------------------------------------------
+// Auto-scroll: which part of the page to bring into view when the stage changes.
+// Pure so it can be unit-tested; the component decides whether scrolling is allowed.
+
+export type ScrollTarget = "parallel" | "final";
+
+/**
+ * When the replay moves into the parallel stage, the three executive cards should come into
+ * view; when the final plan starts, the final plan box. Moving backwards (restart) or staying in
+ * the same stage never scrolls.
+ */
+export function scrollTargetForStage(prevStage: number, nextStage: number): ScrollTarget | null {
+  if (nextStage <= prevStage) return null;
+  const parallel = STAGES.indexOf("parallel");
+  const final = STAGES.indexOf("final");
+  if (nextStage === final) return "final";
+  if (nextStage === parallel) return "parallel";
+  return null;
+}
+
+/** True when the top of an element is already comfortably on screen (upper 60 % of the viewport). */
+export function isTopVisible(rect: { top: number }, viewportHeight: number): boolean {
+  return rect.top >= 0 && rect.top <= viewportHeight * 0.6;
+}
+
+/** Keys that scroll the page; pressing one counts as the user taking over scrolling. */
+export const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
