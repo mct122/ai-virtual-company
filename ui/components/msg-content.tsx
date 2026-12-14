@@ -2,7 +2,7 @@ import React from "react";
 
 type Agent = { key: string; full_name: string; emoji: string; department: string };
 
-// インライン要素（bold / italic / inline-code / @mention）をパース
+// Parse inline elements (bold / italic / inline-code / @mention)
 function renderInline(text: string, query: string, agentKeys: Set<string>, baseKey: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   const re = /(\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|@([\w\u3040-\u9FFF\u30A0-\u30FF]+))/g;
@@ -71,7 +71,7 @@ export function MsgContent({
   const agentKeys = new Set(agents.map(a => a.key));
   const nodes: React.ReactNode[] = [];
 
-  // コードブロックを先に分離
+  // Split out code blocks first
   const segments: { type: "text" | "code"; lang?: string; content: string }[] = [];
   const codeRe = /```(\w*)\n?([\s\S]*?)```/g;
   let last = 0;
@@ -115,7 +115,7 @@ export function MsgContent({
     lines.forEach((line, li) => {
       const isLast = si === segments.length - 1 && li === lines.length - 1;
 
-      // 見出し
+      // Headings
       const hm = line.match(/^(#{1,3})\s+(.+)/);
       if (hm) {
         flushBullets(si * 1000 + li);
@@ -133,7 +133,7 @@ export function MsgContent({
         return;
       }
 
-      // 箇条書き（バッファに溜めて一括レンダリング）
+      // Bullet lists (buffered and rendered in one go)
       const bm = line.match(/^[-*]\s+(.+)/);
       if (bm) {
         bulletBuffer.push({ content: bm[1], li });
@@ -142,13 +142,13 @@ export function MsgContent({
 
       flushBullets(si * 1000 + li);
 
-      // 空行
+      // Blank line
       if (!line.trim()) {
         nodes.push(<br key={`br-${si}-${li}`} />);
         return;
       }
 
-      // 通常行
+      // Normal line
       nodes.push(
         <span key={`ln-${si}-${li}`}>
           {renderInline(line, query, agentKeys, `ln-${si}-${li}`)}

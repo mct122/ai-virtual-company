@@ -9,7 +9,7 @@ const AGENTS_DIR = path.resolve(process.cwd(), "..", "company", "agents");
 export async function POST() {
   const demo = demoGuard();
   if (demo) return demo;
-  // バックグラウンドで実行（ウィンドウ非表示）
+  // Run in the background (window hidden)
   const proc = spawn(
     PYTHON,
     ["-X", "utf8", "company.py", "proactive"],

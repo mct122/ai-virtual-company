@@ -29,7 +29,7 @@ export default function ChannelPage() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // 検索トグル
+  // Search toggle
   useEffect(() => {
     if (searchOpen) setTimeout(() => searchInputRef.current?.focus(), 50);
   }, [searchOpen]);
@@ -55,7 +55,7 @@ export default function ChannelPage() {
     if (res?.ok) forgetPin(msgId);
   }
 
-  // 検索フィルター
+  // Search filter
   const displayMessages = searchQuery
     ? messages.filter(m => m.content.toLowerCase().includes(searchQuery.toLowerCase()) || m.author.toLowerCase().includes(searchQuery.toLowerCase()))
     : messages;
@@ -86,7 +86,7 @@ export default function ChannelPage() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* 検索バー */}
+      {/* Search bar */}
       {searchOpen && (
         <ChannelSearchBar
           inputRef={searchInputRef} query={searchQuery} resultCount={displayMessages.length}
@@ -132,7 +132,7 @@ export default function ChannelPage() {
         {sending && <p className="label-mono text-dim text-[11px] mt-2 text-center">{tr("送信中... エージェントが対応します", "Sending… the agents will respond")}</p>}
       </div>
 
-      {/* メンバーパネル */}
+      {/* Members panel */}
       {membersOpen && channel?.type === "project" && (
         <MembersPanel
           channelId={id}
@@ -143,7 +143,7 @@ export default function ChannelPage() {
         />
       )}
 
-      {/* ピン留めパネル */}
+      {/* Pins panel */}
       {pinsOpen && (
         <PinsPanel
           pinnedIds={pinnedIds}
@@ -153,7 +153,7 @@ export default function ChannelPage() {
         />
       )}
 
-      {/* 編集モーダル */}
+      {/* Edit modal */}
       {editMsg && (
         <EditModal
           msg={editMsg}
@@ -163,7 +163,7 @@ export default function ChannelPage() {
         />
       )}
 
-      {/* チャンネル設定モーダル */}
+      {/* Channel settings modal */}
       {settingsOpen && channel && (
         <ChannelSettingsModal
           channel={channel}
@@ -172,7 +172,7 @@ export default function ChannelPage() {
         />
       )}
 
-      {/* 削除確認モーダル */}
+      {/* Delete confirmation modal */}
       {deleteConfirmId && (
         <ConfirmModal
           message={tr("このメッセージを削除しますか？", "Delete this message?")}

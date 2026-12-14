@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { markRead } from "@/lib/chat-format";
 import type { Agent, Channel, Message } from "./types";
 
-const POLL_MS = 3_000; // ポーリング間隔（ms）
+const POLL_MS = 3_000; // Polling interval (ms)
 
 const jsonPost = (method: string, body: unknown): RequestInit => ({
   method,
@@ -30,7 +30,7 @@ export function useChannelData(id: string) {
     fetch("/api/roster").then(r => r.json()).then(a => { if (Array.isArray(a)) setAgents(a); }).catch(() => {});
     fetch(`/api/channels/${id}/pins`).then(r => r.json()).then(p => { if (Array.isArray(p)) setPinnedIds(p); }).catch(() => {});
     markRead(id, new Date().toISOString());
-    // ブックマーク読み込み
+    // Load bookmarks
     try {
       const bm = JSON.parse(localStorage.getItem("vc_bookmarks") || "{}");
       setBookmarkedIds(bm[id] || []);
@@ -92,7 +92,7 @@ export function useChannelMessages(id: string) {
     setMessages(data);
     const countChanged = data.length !== lastCountRef.current;
     lastCountRef.current = data.length;
-    // ページを開いている間は常に既読更新（ポーリングのたびに更新することで未読バッジを正確に消す）
+    // Keep marking as read while the page is open (updating on every poll clears the unread badge reliably)
     markRead(id, data.length > 0 ? data[data.length - 1].createdAt : new Date().toISOString());
     if (countChanged) {
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);

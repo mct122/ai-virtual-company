@@ -37,7 +37,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-// DELETE: チャンネル削除（general/escalation は削除不可）
+// DELETE: delete a channel (general/escalation cannot be deleted)
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -55,7 +55,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     }
     fs.writeFileSync(channelsFile, JSON.stringify(filtered, null, 2), "utf-8");
 
-    // _deleted.json に追加（フォルダリネームに頼らない確実な方式）
+    // Add to _deleted.json (reliable; does not depend on renaming the folder)
     const deletedFile = path.join(PATHS.channels, "_deleted.json");
     try {
       const existing: string[] = fs.existsSync(deletedFile)
@@ -64,12 +64,12 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       fs.writeFileSync(deletedFile, JSON.stringify(existing, null, 2), "utf-8");
     } catch { /* ok */ }
 
-    // フォルダのリネームは試みる（失敗しても削除は成立）
+    // Try to rename the folder (the delete still succeeds if this fails)
     try {
       const projDir = path.join(PATHS.projects, id);
       if (fs.existsSync(projDir))
         fs.renameSync(projDir, path.join(PATHS.projects, `_deleted_${id}`));
-    } catch { /* ロック中でも_deleted.jsonで防御済み */ }
+    } catch { /* Already covered by _deleted.json even if the folder is locked */ }
     try {
       const chDir = path.join(PATHS.channels, id);
       if (fs.existsSync(chDir))
@@ -82,7 +82,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-// PATCH: チャンネル名・説明の更新
+// PATCH: update the channel name and description
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;

@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (typeof msgId !== "string" || !msgId) return NextResponse.json({ ok: false }, { status: 400 });
   const pins = readPins(id);
   if (!pins.includes(msgId)) {
-    pins.unshift(msgId); // 最新を先頭に
+    pins.unshift(msgId); // Newest first
     fs.mkdirSync(path.join(PATHS.channels, id), { recursive: true });
     fs.writeFileSync(pinsFile(id), JSON.stringify(pins, null, 2), "utf-8");
   }

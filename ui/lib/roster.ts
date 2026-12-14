@@ -51,7 +51,7 @@ function parseRoster(): AgentEntry[] {
   return agents;
 }
 
-// roster.py のパース結果をキャッシュ（roster変更時は1分後に自動リフレッシュ）
+// Cache the parsed roster.py result (refreshes automatically after 1 minute when the roster changes)
 let cache: { data: AgentEntry[]; mtime: number; ts: number } | null = null;
 const CACHE_TTL_MS = 60_000;
 

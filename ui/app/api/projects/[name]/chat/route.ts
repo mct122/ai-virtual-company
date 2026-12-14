@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   if (!isStringArray(mentions)) return badRequest("mentions must be an array of strings");
   if (typeof content !== "string" || !content.trim()) return NextResponse.json({ ok: false }, { status: 400 });
 
-  // チャット履歴に追加
+  // Append to the chat history
   let messages: ChatMessage[] = [];
   try { messages = JSON.parse(fs.readFileSync(chatFile(name), "utf-8")); } catch { /* new */ }
 
@@ -56,11 +56,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(chatFile(name), JSON.stringify(messages, null, 2), "utf-8");
 
-  // inbox投下
+  // Drop into the inbox
   const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const filename = `task_${name}_${ts}.txt`;
 
-  // @all or 特定メンションに応じてヘッダーを変える
+  // Change the header depending on @all or a specific mention
   const isAll = mentions.includes("all") || mentions.length === 0;
   const directAgent = !isAll && mentions.length === 1 ? mentions[0] : null;
 

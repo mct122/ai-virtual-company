@@ -36,7 +36,7 @@ export default function DmPage() {
         body: JSON.stringify({ msgId }),
       });
     } catch {
-      // 削除失敗はサイレントに扱う（モーダルを閉じてリロードで最新状態を表示）
+      // Treat a failed delete silently (close the modal and reload to show the latest state)
     }
     setDeleteConfirmId(null);
     loadMessages();
@@ -90,7 +90,7 @@ export default function DmPage() {
         </div>
       </div>
 
-      {/* 検索バー */}
+      {/* Search bar */}
       {searchOpen && (
         <div className="flex-shrink-0 px-6 py-3 border-b border-line">
           <div className="flex items-center gap-2 bg-panel border border-neon rounded-[14px] px-3 py-2">
@@ -162,12 +162,12 @@ export default function DmPage() {
       {/* Input */}
       <DmComposer employee={employee} displayName={displayName} onSent={loadMessages} />
 
-      {/* 編集モーダル */}
+      {/* Edit modal */}
       {editMsg && (
         <DmEditModal msg={editMsg} employee={employee} onClose={() => setEditMsg(null)} onSaved={loadMessages} />
       )}
 
-      {/* 削除確認モーダル */}
+      {/* Delete confirmation modal */}
       {deleteConfirmId && (
         <DmConfirmModal
           message={tr("このメッセージを削除しますか？", "Delete this message?")}

@@ -149,14 +149,12 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI ([test report](docs/testing/TEST_REPORT.md)).
+- 878 automated tests across unit, integration, system/E2E, visual, accessibility and security levels, all run in CI (the visual baselines are compared on Windows only) ([test report](docs/testing/TEST_REPORT.md)).
 - Python line coverage 98.8% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
 - CI runs every suite on every push without an API key.
-
-<!-- TODO(owner): the live evaluation (scripts/eval_board_meeting.py) has not been run yet because it bills an API key. If you run it, add its success rate, latency, cost per meeting and plan consistency here from eval/REPORT.md. -->
-<!-- TODO(owner): real-world usage, e.g. how many weeks/months you used it, how many tasks it handled, time saved per week. Do not estimate; only add numbers you actually measured. -->
+- Live-model quality (success rate, latency, cost per meeting, plan consistency) is not measured yet; the evaluation that measures it is ready (see [Evaluation](#evaluation-next-step)).
 
 ## Key design decisions and trade-offs
 

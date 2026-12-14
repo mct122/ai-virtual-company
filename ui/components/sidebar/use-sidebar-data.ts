@@ -4,7 +4,7 @@ import type { AgentStatusMap } from "@/lib/agent-status";
 import { safeDecode } from "./unread";
 import type { DmSummary, SidebarAgent, SidebarChannel } from "./types";
 
-const SIDEBAR_POLL_MS = 5_000; // サイドバーのポーリング間隔（ms）
+const SIDEBAR_POLL_MS = 5_000; // Sidebar polling interval (ms)
 const COLLAPSED_KEY = "vc_collapsed";
 
 function loadCollapsed(): Record<string, boolean> {
@@ -50,7 +50,7 @@ export function useSidebarData(pathname: string) {
       fetch("/api/dm").then(r => r.json()).catch(() => ({})),
       fetch("/api/agent-status").then(r => r.json()).catch(() => ({})),
     ]);
-    // APIがエラーオブジェクトや非配列を返した場合の防御（TypeError防止）
+    // Guard against the API returning an error object or a non-array (prevents TypeError)
     if (Array.isArray(chs)) setChannels(chs);
     if (dmS && typeof dmS === "object" && !Array.isArray(dmS)) setDmSummary(dmS);
     if (st && typeof st === "object" && !Array.isArray(st)) setStatuses(st);
@@ -59,22 +59,22 @@ export function useSidebarData(pathname: string) {
 
   useEffect(() => {
     fetch("/api/roster").then(r => r.json()).then(a => { if (Array.isArray(a)) setAgents(a); }).catch(() => {});
-    fetchData(); // 初回ロード
+    fetchData(); // Initial load
 
     let es: EventSource | null = null;
     let fallbackTimer: ReturnType<typeof setInterval> | null = null;
-    // 再接続試行のタイムアウトID
+    // Timeout ID for the reconnect attempt
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
     function connectSSE() {
       es = new EventSource("/api/sse");
 
-      // ファイル変化通知を受信したらデータを再取得
+      // Refetch data when a file-change notification arrives
       es.addEventListener("update", () => {
         fetchData();
       });
 
-      // SSE接続成功 → フォールバックのポーリングタイマーを停止
+      // SSE connected: stop the fallback polling timer
       es.addEventListener("connected", () => {
         if (fallbackTimer) {
           clearInterval(fallbackTimer);
@@ -82,25 +82,25 @@ export function useSidebarData(pathname: string) {
         }
       });
 
-      // ping は接続維持用なので特に何もしない
+      // ping only keeps the connection alive, so do nothing
 
       es.onerror = () => {
-        // SSE失敗 → ポーリングにフォールバック
+        // SSE failed: fall back to polling
         es?.close();
         es = null;
         if (!fallbackTimer) {
           fallbackTimer = setInterval(fetchData, SIDEBAR_POLL_MS);
         }
-        // 5秒後に SSE 再接続を試みる
+        // Try to reconnect SSE after 5 seconds
         reconnectTimeout = setTimeout(connectSSE, 5_000);
       };
     }
 
     if (typeof EventSource !== "undefined") {
-      // SSE対応環境
+      // Environment with SSE support
       connectSSE();
     } else {
-      // SSE非対応環境（古いブラウザ等）はポーリングにフォールバック
+      // Environments without SSE (e.g. old browsers) fall back to polling
       fallbackTimer = setInterval(fetchData, SIDEBAR_POLL_MS);
     }
 
@@ -113,10 +113,10 @@ export function useSidebarData(pathname: string) {
 
   useEffect(() => { refreshLastRead(); }, [pathname, refreshLastRead]);
 
-  // 現在開いているチャンネル/DMを既読としてlocalStorageに即時反映
-  // （チャンネルページの3秒ポーリングを待たず、サイドバーのchannels更新(5秒)に合わせて書き込む）
+  // Immediately write the currently open channel/DM to localStorage as read
+  // (Write in step with the sidebar channels refresh (5s) instead of waiting for the channel page's 3s polling)
   useEffect(() => {
-    // 日本語チャンネル名/エージェント名がURLエンコードされる場合があるためデコードして使用
+    // Japanese channel/agent names may be URL-encoded, so decode before use
     const decoded = safeDecode(pathname);
 
     const chMatch = decoded.match(/^\/channels\/([^/]+)$/);

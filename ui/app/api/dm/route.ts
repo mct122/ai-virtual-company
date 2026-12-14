@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { PATHS } from "@/lib/paths";
 
-// 全DMの最終メッセージ時刻サマリを返す
+// Returns a summary of the last message time for every DM
 export async function GET() {
   const result: Record<string, { lastMessageAt: string }> = {};
   try {

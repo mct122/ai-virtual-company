@@ -6,7 +6,7 @@ import path from "path";
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const MAX_SIZE = 20 * 1024 * 1024; // 20MB
 
-// 許可する拡張子とMIMEタイプの対応（サーバー側で強制）
+// Allowed extensions and their MIME types (enforced server-side)
 const ALLOWED_EXTS = new Set([
   ".jpg", ".jpeg", ".png", ".gif", ".webp",
   ".pdf", ".txt", ".md", ".csv", ".json",
@@ -19,7 +19,7 @@ const ALLOWED_MIME_PREFIXES = [
   "application/vnd.openxmlformats",
   "application/vnd.ms-excel",
   "application/msword",
-  "application/octet-stream",  // 一部のテキストファイルがこれで来る
+  "application/octet-stream",  // Some text files arrive with this type
 ];
 
 export async function POST(req: NextRequest) {

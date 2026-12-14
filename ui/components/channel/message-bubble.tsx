@@ -45,7 +45,7 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
         <ReactionBar reactions={msg.reactions} msgId={msg.id} channelId={channelId} onUpdate={onReactionUpdate} />
       </div>
 
-      {/* アクションメニュー */}
+      {/* Action menu */}
       {hovered && (
         <div className="absolute top-1.5 right-2">
           <button onClick={() => setMenuOpen(p => !p)} aria-label={tr("メッセージの操作", "Message actions")}

@@ -26,9 +26,9 @@ export function useMentions({ agents, channelMembers, value, setValue, textareaR
     ...agents,
   ];
 
-  // members=[] はキックオフ前 → メンション候補なし
-  // members=["all"] → 全員
-  // members=[具体名] → そのメンバーのみ
+  // members=[] means before kickoff: no mention candidates
+  // members=["all"]: everyone
+  // members=[specific names]: only those members
   const filteredByMember = !channelMembers
     ? allOptions
     : channelMembers.includes("all")

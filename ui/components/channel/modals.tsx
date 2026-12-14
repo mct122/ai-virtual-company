@@ -5,7 +5,7 @@ import { apiError } from "@/components/api-error";
 import { useEscape } from "@/components/use-escape";
 import type { Channel, Message } from "./types";
 
-// 削除確認モーダル
+// Delete confirmation modal
 export function ConfirmModal({ message, onConfirm, onCancel }: {
   message: string; onConfirm: () => void; onCancel: () => void;
 }) {
@@ -24,7 +24,7 @@ export function ConfirmModal({ message, onConfirm, onCancel }: {
   );
 }
 
-// 編集モーダル
+// Edit modal
 export function EditModal({ msg, channelId, onClose, onSaved }: {
   msg: Message; channelId: string; onClose: () => void; onSaved: () => void;
 }) {
@@ -70,7 +70,7 @@ export function EditModal({ msg, channelId, onClose, onSaved }: {
   );
 }
 
-// チャンネル設定モーダル
+// Channel settings modal
 export function ChannelSettingsModal({ channel, onClose, onSaved }: {
   channel: Channel; onClose: () => void; onSaved: (updated: Channel) => void;
 }) {

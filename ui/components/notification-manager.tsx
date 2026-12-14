@@ -8,17 +8,17 @@ type DmSummary = Record<string, { lastMessageAt: string }>;
 
 /**
  * NotificationManager
- * - 初回マウント時に Notification API の許可を要求
- * - 3秒ごとにチャンネル・DM を監視し、現在開いていないページに新着があればブラウザ通知を出す
+ * - Request Notification API permission on first mount
+ * - Every 3 seconds, check channels and DMs and show a browser notification for new messages on pages that are not currently open
  */
 export function NotificationManager() {
   const pathname = usePathname();
   const { tr, pick } = useLang();
-  // 通知済みタイムスタンプを記録（セッション内での重複通知防止）
+  // Record notified timestamps (prevents duplicate notifications within a session)
   const notifiedRef = useRef<Record<string, string>>({});
   const permissionRef = useRef<NotificationPermission>("default");
 
-  // 起動時に許可を要求
+  // Request permission on startup
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     permissionRef.current = Notification.permission;
@@ -40,14 +40,14 @@ export function NotificationManager() {
       ]);
       const lastRead: Record<string, string> = JSON.parse(lastReadRaw);
 
-      // チャンネルの新着チェック
+      // Check channels for new messages
       for (const ch of channels) {
         if (!ch.lastMessageAt) continue;
-        // 現在開いているチャンネルは通知しない
+        // Do not notify for the currently open channel
         if (pathname === `/channels/${ch.id}`) continue;
         const lr = lastRead[ch.id];
         const notified = notifiedRef.current[ch.id];
-        // lastReadより新しく、かつ通知済みより新しいときのみ通知
+        // Notify only when newer than lastRead and newer than the last notified
         if ((!lr || ch.lastMessageAt > lr) && (!notified || ch.lastMessageAt > notified)) {
           notifiedRef.current[ch.id] = ch.lastMessageAt;
           new Notification(tr(`# ${pick(ch, "name")} — 新着メッセージ`, `# ${pick(ch, "name")} — New message`), {
@@ -58,7 +58,7 @@ export function NotificationManager() {
         }
       }
 
-      // DMの新着チェック
+      // Check DMs for new messages
       for (const [agentKey, summary] of Object.entries(dmSummary)) {
         if (!summary.lastMessageAt) continue;
         if (pathname === `/dm/${agentKey}`) continue;
@@ -74,7 +74,7 @@ export function NotificationManager() {
         }
       }
     } catch {
-      // ネットワークエラーなどは無視
+      // Ignore network errors and the like
     }
   }, [pathname, tr, pick]);
 
@@ -83,6 +83,6 @@ export function NotificationManager() {
     return () => clearInterval(timer);
   }, [check]);
 
-  // UIは何も表示しない（バックグラウンド機能のみ）
+  // The UI renders nothing (background functionality only)
   return null;
 }

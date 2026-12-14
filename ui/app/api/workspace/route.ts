@@ -18,12 +18,12 @@ function write(ws: Workspace) {
   fs.renameSync(tmp, PATHS.workspace);
 }
 
-// GET /api/workspace — 全エントリ取得
+// GET /api/workspace — fetch all entries
 export async function GET() {
   return NextResponse.json(read());
 }
 
-// POST /api/workspace — パスを登録/更新 { projectId, externalPath }
+// POST /api/workspace — register/update a path { projectId, externalPath }
 export async function POST(req: NextRequest) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "projectId と externalPath は必須です" }, { status: 400 });
   }
 
-  // パスの存在確認
+  // Check that the path exists
   const resolved = path.resolve(externalPath);
   if (!fs.existsSync(resolved)) {
     return NextResponse.json({ ok: false, error: `パスが存在しません: ${resolved}` }, { status: 400 });
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, projectId, externalPath: resolved });
 }
 
-// DELETE /api/workspace?projectId=xxx — エントリ削除
+// DELETE /api/workspace?projectId=xxx — delete an entry
 export async function DELETE(req: NextRequest) {
   const demo = demoGuard();
   if (demo) return demo;

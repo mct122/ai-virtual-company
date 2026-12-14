@@ -16,7 +16,7 @@ function writeMembers(name: string, members: string[]) {
   const dir = path.join(PATHS.projects, name);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(membersFile(name), JSON.stringify(members, null, 2), "utf-8");
-  // channels.json の members も同期（dispatch はこちらを唯一の真実として参照する）
+  // Keep members in channels.json in sync too (dispatch treats it as the single source of truth)
   syncChannelMembers(name, members);
 }
 
@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ nam
   return NextResponse.json(readMembers(name));
 }
 
-// POST: メンバーを追加 { key: "agentKey" }
+// POST: add a member { key: "agentKey" }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   return NextResponse.json({ ok: true, members });
 }
 
-// DELETE: メンバーを削除 { key: "agentKey" }
+// DELETE: remove a member { key: "agentKey" }
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
@@ -68,7 +68,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ n
   return NextResponse.json({ ok: true });
 }
 
-// PUT: メンバーを一括セット { members: ["key1","key2",...] }
+// PUT: set the members in bulk { members: ["key1","key2",...] }
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ name: string }> }) {
   const demo = demoGuard();
   if (demo) return demo;
