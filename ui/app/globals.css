@@ -7,8 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Outfit for Latin text; Japanese glyphs fall through to Noto Sans JP (both self-hosted by next/font). */
-  --font-sans: var(--font-outfit), var(--font-noto-jp), ui-sans-serif, system-ui, sans-serif;
+  /* Outfit (self-hosted by next/font) for Latin text; Japanese glyphs fall through to the system's
+     Japanese font (macOS / iOS, Windows, Android / Linux), so no Japanese web font is downloaded. */
+  --font-sans: var(--font-outfit), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
   /* Only for verbatim model output and code blocks; no web font is loaded for it. */
   --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   /* Neon lime theme */

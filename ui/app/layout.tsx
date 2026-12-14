@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_JP, Outfit } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { CompanySidebar } from "@/components/company-sidebar";
 import { ProactiveTrigger } from "@/components/proactive-trigger";
@@ -9,10 +9,9 @@ import { SkipLinkLabel } from "@/components/skip-link";
 import { HtmlLangSync } from "@/lib/i18n";
 import { isDemoMode } from "@/lib/demo";
 
-// Outfit (variable) for all Latin text. Noto Sans JP is not preloaded: Google Fonts splits it into
-// unicode-range slices, so the browser only downloads the slices for Japanese glyphs on screen.
+// Outfit (variable, one 31 KiB file) for all Latin text. Japanese uses the system's Japanese font
+// (see --font-sans in globals.css): a web font for Japanese costs 390-670 KiB per page.
 const outfit = Outfit({ subsets: ["latin"], display: "swap", variable: "--font-outfit" });
-const notoJp = Noto_Sans_JP({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-noto-jp" });
 
 export const metadata: Metadata = {
   title: { default: "AI Virtual Company", template: "%s · AI Virtual Company" },
@@ -27,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${outfit.variable} ${notoJp.variable}`}>
+    <html lang="en" className={`dark ${outfit.variable}`}>
       <body className="font-sans text-fg antialiased">
         <HtmlLangSync />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-neon focus:text-ink focus:px-3 focus:py-2 focus:rounded-[12px] focus:font-semibold">
