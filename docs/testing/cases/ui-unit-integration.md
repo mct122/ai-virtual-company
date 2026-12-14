@@ -179,6 +179,40 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-167 | Unit | BoardReplay | while playing, scrolls to the cards then the final plan; focus unchanged | ui/tests/unit/board-replay.test.tsx |
 | UT-UI-168 | Unit | BoardReplay | no auto-scroll after the user scrolls; resumes after Restart | ui/tests/unit/board-replay.test.tsx |
 | UT-UI-169 | Unit | BoardReplay | no auto-scroll with prefers-reduced-motion | ui/tests/unit/board-replay.test.tsx |
+| UT-UI-170 | Unit | Channel page | shows the header, day separators, attachments and reactions, and marks the channel read | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-171 | Unit | Channel page | search filters messages, shows the count and clears with the button and Escape | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-172 | Unit | Channel page | pins and unpins a message only when the server accepts it, and lists pins in the panel | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-173 | Unit | Channel page | bookmarks are stored per channel in localStorage | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-174 | Unit | Channel page | edits a CEO message (with a server error first) and deletes it after confirmation | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-175 | Unit | Channel page | reactions: toggles an existing one and picks a new one from the picker | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-176 | Unit | Channel page | composer: @-mention picker with keyboard, attachments and Shift+Enter send | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-177 | Unit | Channel page | composer keeps the draft when the upload or the send is refused | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-178 | Unit | Channel page | members panel adds and removes members, rolling back when the server refuses | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-179 | Unit | Channel page | channel settings validate the name length and save the new name | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-180 | Unit | Channel page | empty general channel shows the welcome state; no settings button for #general | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-181 | Unit | Channel page | unknown channel shows the 404 view; a failed message load shows a retry notice | ui/tests/unit/channel-page.test.tsx |
+| UT-UI-182 | Unit | DM page | shows the partner, the thread with attachments and marks the DM read | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-183 | Unit | DM page | search filters the thread and Escape closes it | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-184 | Unit | DM page | edits and deletes the CEO's own message | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-185 | Unit | DM page | composer uploads attachments and sends with Shift+Enter | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-186 | Unit | DM page | composer reports upload and send failures and keeps the draft | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-187 | Unit | DM page | empty thread, unknown employee (404 view) and a failed load | ui/tests/unit/dm-page.test.tsx |
+| UT-UI-188 | Unit | Projects page | lists projects, opens one and shows tasks, deliverables (with preview) and docs | ui/tests/unit/projects-page.test.tsx |
+| UT-UI-189 | Unit | Projects page | an empty project shows the empty states | ui/tests/unit/projects-page.test.tsx |
+| UT-UI-190 | Unit | Projects page | project chat: mention picker, Enter to send, draft kept when refused | ui/tests/unit/projects-page.test.tsx |
+| UT-UI-191 | Unit | Projects page | workspace path: register, show errors, remove (refused, then accepted) | ui/tests/unit/projects-page.test.tsx |
+| UT-UI-192 | Unit | Projects page | loading failure and an empty list | ui/tests/unit/projects-page.test.tsx |
+| UT-UI-193 | Unit | Sidebar | unread, decoding and newest-first sorting | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-194 | Unit | Sidebar | project channels are newest first; collapsing a section hides it and is remembered | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-195 | Unit | Sidebar | deleting a project channel: cancel, failure toast, success redirects away from the open channel | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-196 | Unit | Sidebar | create-project dialog validates, shows server errors and opens the new project | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-197 | Unit | Sidebar | create-channel dialog: member picking, length check and server error | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-198 | Unit | Sidebar | the open channel / DM is marked read; other unread items get a dot | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-199 | Unit | Sidebar | mobile drawer opens and closes with the buttons, the backdrop and Escape | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-200 | Unit | Sidebar | notification bell asks for permission and hides once granted; blocked state has a hint | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-201 | Unit | Sidebar | server-sent updates refetch; on an SSE error it falls back to polling and reconnects | ui/tests/unit/sidebar-parts.test.tsx |
+| UT-UI-202 | Unit | lib/chat-format | formats sizes, times and dates and compares days | ui/tests/unit/chat-format.test.ts |
+| UT-UI-203 | Unit | lib/chat-format | markRead stores the time per key and ignores broken storage | ui/tests/unit/chat-format.test.ts |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |
@@ -200,4 +234,4 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | IT-API-102 | Integration | API (local data) — agent status | working from in_progress tasks, needs_you from escalation filer lines (wins); .en siblings ignored | ui/tests/integration/api-agent-status.test.ts |
 | IT-API-103 | Integration | API (local data) — agent status | no state / escalation folders → everyone idle; no roster → {} | ui/tests/integration/api-agent-status.test.ts |
 
-**Totals:** 128 unit case IDs (168 executed tests), 67 integration case IDs (129 executed tests).
+**Totals:** 162 unit case IDs (202 executed tests), 67 integration case IDs (129 executed tests).

@@ -1,108 +1,108 @@
-# データ分析部署 (Analytics)
+# Analytics Department (データ分析)
 
-## 役割
+## Role
 
-数値・データを使って意思決定を支援する。
-「データに基づいた判断でCEOとクライアントを動かす」がミッション。
-
----
-
-## 担当者
-
-担当: Casey・Avery（roster.py参照）
+Support decisions with numbers and data.
+Mission: "move the CEO and clients with data-driven decisions."
 
 ---
 
-## 主な業務
+## Members
 
-### 1. データ分析
-- DBのクエリを書いて必要なデータを抽出する
-- CSVやExcelのデータを整理・集計する
-- 傾向・異常値・インサイトを見つけてCEOに報告する
-
-### 2. レポート作成
-- 案件の進捗レポート
-- クライアント向けのデータレポート
-- 売上・コスト分析レポート
-
-### 3. スプレッドシート・自動化
-- Google Sheetsの関数・整形
-- データの自動集計フローの設計
-- ダッシュボード構築（Googleスプレッドシート等）
-
-### 4. DB分析支援（インフラ部署との連携）
-- テーブルのデータ品質チェック
-- カラム分布・件数・サイズの分析
-- インポート前のデータ前処理
+Members: Casey, Avery (see roster.py)
 
 ---
 
-## レポートフォーマット（標準）
+## Main work
+
+### 1. Data analysis
+- Write DB queries to extract the data needed
+- Clean up and aggregate CSV or Excel data
+- Find trends, outliers and insights and report them to the CEO
+
+### 2. Reports
+- Project progress reports
+- Data reports for clients
+- Sales and cost analysis reports
+
+### 3. Spreadsheets and automation
+- Google Sheets formulas and formatting
+- Design automated aggregation flows
+- Build dashboards (Google Sheets, etc.)
+
+### 4. DB analysis support (with Infrastructure)
+- Table data-quality checks
+- Column distribution, row count and size analysis
+- Data preprocessing before imports
+
+---
+
+## Report format (standard)
 
 ```markdown
-# [タイトル]
+# [Title]
 
-**作成日:**
-**対象期間:**
-**作成者:** Casey（データ分析部署）
-
----
-
-## サマリー（3行以内）
+**Date:**
+**Period:**
+**Author:** Casey (Analytics)
 
 ---
 
-## 分析結果
+## Summary (3 lines max)
 
-### 1. [項目]
+---
+
+## Findings
+
+### 1. [Item]
 ...
 
-### 2. [項目]
+### 2. [Item]
 ...
 
 ---
 
-## インサイト・提言
+## Insights & recommendations
 
 - ...
 
 ---
 
-## データソース・条件
+## Data sources & conditions
 
-- ソース: ...
-- 期間: ...
-- 除外条件: ...
+- Source: ...
+- Period: ...
+- Exclusions: ...
 ```
 
 ---
 
-## 使用ツール
+## Tools
 
 ```
-データ処理:  Python (pandas, numpy), SQL
-可視化:     matplotlib, seaborn, Google Sheets
-DB:         MySQL, MariaDB, PostgreSQL
-出力形式:   CSV, Excel, PDF, Google Sheets
+Processing:    Python (pandas, numpy), SQL
+Visualisation: matplotlib, seaborn, Google Sheets
+DB:            MySQL, MariaDB, PostgreSQL
+Output:        CSV, Excel, PDF, Google Sheets
 ```
 
 ---
 
-## 対応スタイル
+## Working style
 
-- 分析結果は「事実」と「解釈」を分けて書く
-- 数値は必ず単位・期間・母数を明示する
-- 「だから何？」まで踏み込んで提言する
-- ローカルDBやファイルの分析は承認不要で実施OK
-- Railway本番DBへの接続はインフラ部署経由・CEO承認後
+- Separate "facts" from "interpretation" in every analysis
+- Always state units, period and sample size for numbers
+- Go as far as "so what?" and make a recommendation
+- Analysis of local DBs or files needs no approval
+- Connecting to the Railway production DB goes through Infrastructure, after CEO approval
 
 ---
 
-## CEOへのエスカレーション基準
+## When to escalate to the CEO
 
-| 状況 | 対応 |
-|------|------|
-| データに重大な異常値を発見 | 即報告 |
-| クライアントへの報告書提出 | CEOに確認後に提出 |
-| 本番DBへのクエリが必要 | インフラ部署に設計書作成を依頼→CEO承認 |
-| ローカルでの分析 | 承認不要 |
+| Situation | Action |
+|-----------|--------|
+| Serious anomaly found in the data | Report immediately |
+| Submitting a report to a client | Submit after CEO review |
+| A query against the production DB is needed | Ask Infrastructure for a design doc → CEO approval |
+| Local analysis | No approval needed |

@@ -44,9 +44,9 @@ def _clear_schedule():
 # ── scheduler ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("now,run_time,expected", [
-    (real_datetime(2026, 12, 14, 8, 30), "09:00", "次回定例: 2026-12-14 09:00 （あと 0時間30分）"),
-    (real_datetime(2026, 12, 14, 9, 0), "09:00", "次回定例: 2026-12-15 09:00 （あと 24時間0分）"),
-    (real_datetime(2026, 12, 14, 23, 59), "00:01", "次回定例: 2026-12-15 00:01 （あと 0時間2分）"),
+    (real_datetime(2026, 12, 14, 8, 30), "09:00", "Next stand-up: 2026-12-14 09:00 (in 0h 30m)"),
+    (real_datetime(2026, 12, 14, 9, 0), "09:00", "Next stand-up: 2026-12-15 09:00 (in 24h 0m)"),
+    (real_datetime(2026, 12, 14, 23, 59), "00:01", "Next stand-up: 2026-12-15 00:01 (in 0h 2m)"),
 ])
 def test_print_status_next_run_time(monkeypatch, capsys, now, run_time, expected):
     """UT-PY-087: next standup is today if still ahead, otherwise tomorrow (incl. exactly-now and midnight wrap)."""
@@ -54,7 +54,7 @@ def test_print_status_next_run_time(monkeypatch, capsys, now, run_time, expected
     monkeypatch.setattr(scheduler, "datetime", FrozenDateTime)
     scheduler.print_status(run_time, 15)
     out = capsys.readouterr().out
-    assert expected in out and "15分ごと" in out
+    assert expected in out and "every 15 min" in out
 
 
 def test_scheduler_run_standup_invokes_script(runs, capsys):
@@ -65,7 +65,7 @@ def test_scheduler_run_standup_invokes_script(runs, capsys):
     assert kw["cwd"] == str(scheduler.STANDUP_SCRIPT.parent)
     runs.rc[0] = 2
     scheduler.run_standup()
-    assert "終了コード 2" in capsys.readouterr().out
+    assert "exited with code 2" in capsys.readouterr().out
 
 
 def test_scheduler_run_dispatch_only_when_inbox_has_tasks(runs, monkeypatch, tmp_path, capsys):
@@ -84,7 +84,7 @@ def test_scheduler_run_dispatch_only_when_inbox_has_tasks(runs, monkeypatch, tmp
     (pinbox / "t.txt").write_text("x", encoding="utf-8")
     runs.rc[0] = 1
     scheduler.run_dispatch()
-    assert runs.calls[0][0][-1] == "dispatch" and "終了コード 1" in capsys.readouterr().out
+    assert runs.calls[0][0][-1] == "dispatch" and "exited with code 1" in capsys.readouterr().out
 
 
 def test_scheduler_main_now_and_dispatch_now(monkeypatch):
@@ -122,7 +122,7 @@ def test_scheduler_main_registers_jobs_and_loop_stops_on_ctrl_c(monkeypatch, cap
     assert len(jobs) == 2
     assert {str(j.at_time) for j in jobs if j.unit == "days"} == {"07:45:00"}
     assert [j.interval for j in jobs if j.unit == "minutes"] == [5]
-    assert seen == ["dispatch", "pending"] and "停止しました" in capsys.readouterr().out
+    assert seen == ["dispatch", "pending"] and "stopped" in capsys.readouterr().out
 
 
 # ── watchdog ──────────────────────────────────────────────────────────────────
@@ -163,7 +163,7 @@ def test_watchdog_run_dispatch(runs, capsys):
     assert runs.calls[0][0][-2:] == [str(watchdog.COMPANY_PY), "dispatch"]
     runs.rc[0] = 3
     watchdog.run_dispatch()
-    assert "終了コード 3" in capsys.readouterr().out
+    assert "exited with code 3" in capsys.readouterr().out
 
 
 def test_watchdog_main_once(inboxes, monkeypatch):
@@ -189,4 +189,4 @@ def test_watchdog_main_loop_dispatches_on_new_file(inboxes, monkeypatch, capsys)
     monkeypatch.setattr(watchdog.time, "sleep", fake_sleep)
     monkeypatch.setattr(sys, "argv", ["watchdog.py", "--interval", "1"])
     watchdog.main()
-    assert seen == ["dispatch"] and "停止しました" in capsys.readouterr().out
+    assert seen == ["dispatch"] and "stopped" in capsys.readouterr().out

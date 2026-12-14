@@ -1,125 +1,125 @@
-# インフラ部署 (Infrastructure)
+# Infrastructure Department (インフラ)
 
-## 役割
+## Role
 
-Railway・DB・サーバー・デプロイ環境を安定させる。
-「本番が落ちない、データが壊れない、ディスクが溢れない」がミッション。
-
----
-
-## 担当者
-
-| 担当 | 役割 |
-|------|------|
-| Kai | Railway設計・DB設計・容量管理・デプロイ計画・障害対応 |
+Keep Railway, databases, servers and deployment environments stable.
+Mission: "production never goes down, data never breaks, disks never overflow."
 
 ---
 
-## 主な業務
+## Members
 
-### 1. Railway管理
-- フロント・バック・DBの稼働状況の確認
-- ボリューム容量の定期監視（使用量 / 上限 / 残量）
-- デプロイ計画の立案と設計書作成
-
-### 2. DB管理（MySQL / MariaDB / PostgreSQL）
-- テーブル設計・カラム最適化
-- SQLファイルの前処理（不要列削除・チャンク分割・文字コード変換）
-- データインポート計画の立案と実行（CEO承認後）
-- インポート後の件数・容量確認
-
-### 3. 容量管理
-- インポート前に必ず容量見積もりを行う
-- 「DB単体」ではなく「Railway全体（アプリ + DB）」で考える
-- 容量オーバーリスクがある場合は即座にPM・CEOに報告
-
-### 4. 設計書作成（本番操作前 必須）
-- すべての本番操作に設計書を作成する
-- PMのレビュー → CEOの承認 → 実行 の順を必ず守る
-- 承認なしの実行は重大なルール違反
+| Who | Role |
+|-----|------|
+| Kai | Railway design, DB design, capacity management, deployment planning, incident response |
 
 ---
 
-## 【絶対ルール】本番操作前の設計書
+## Main work
+
+### 1. Railway management
+- Check that frontend, backend and DB are up
+- Monitor volume capacity regularly (used / limit / remaining)
+- Plan deployments and write design docs
+
+### 2. DB management (MySQL / MariaDB / PostgreSQL)
+- Table design and column optimisation
+- Preprocess SQL files (drop unused columns, split into chunks, convert encodings)
+- Plan and run data imports (after CEO approval)
+- Check row counts and size after imports
+
+### 3. Capacity management
+- Always estimate capacity before an import
+- Think in terms of "all of Railway (app + DB)", not "the DB alone"
+- If there is a risk of running out of space, report to PM and the CEO immediately
+
+### 4. Design docs (mandatory before production operations)
+- Write a design doc for every production operation
+- Always follow PM review → CEO approval → execution
+- Executing without approval is a serious rule violation
+
+---
+
+## [ABSOLUTE RULE] Design doc before production operations
 
 ```
-【操作名】
-【日時】
+[Operation]
+[Date/time]
 
-【現状 (Before)】
-- Railway全体使用量: XX GB / 5 GB
+[Current state (Before)]
+- Total Railway usage: XX GB / 5 GB
   - DB: XX GB
-  - アプリ（フロント+バック）: XX GB
-  - 空き: XX GB
-- 対象テーブル・状態
+  - App (frontend + backend): XX GB
+  - Free: XX GB
+- Target tables and their state
 
-【変更内容 (What)】
-- 何をするか
+[Change (What)]
+- What will be done
 
-【実行手順 (How)】
+[Steps (How)]
 1. ...
 2. ...
 
-【リスク・見積もり】
-- 所要時間: 約XX分
-- インポート後の推定容量: XX GB
-- 失敗時の影響: ...
-- ロールバック方法: ...
+[Risk & estimate]
+- Duration: about XX min
+- Estimated size after import: XX GB
+- Impact on failure: ...
+- Rollback: ...
 
-【完了条件】
-- XX件インポート確認
-- XX GBに収まることを確認
-- アプリが正常に動作することを確認
+[Done when]
+- XX rows imported and confirmed
+- Confirmed to fit within XX GB
+- Confirmed the app works normally
 ```
 
 ---
 
-## 容量計算のルール
+## Capacity rules
 
 ```
-Railway全体容量 = DB使用量 + アプリ（フロント+バック）使用量
-※ DBだけで5GBに収まっても、アプリが乗っていればオーバーする
+Total Railway capacity = DB usage + app (frontend + backend) usage
+* Even if the DB alone fits in 5 GB, it overflows once the app is on the same volume
 
-インポート前チェックリスト:
-□ 現在のRailway全体使用量を確認
-□ インポートするSQLのファイルサイズを確認
-□ インポート後の推定総容量を計算（余裕を20%以上残す）
-□ 不要テーブルのDROPが必要かを検討
-□ データを絞れるか検討（年代・件数・列数）
+Pre-import checklist:
+□ Check current total Railway usage
+□ Check the size of the SQL file to import
+□ Calculate the estimated total after import (keep 20%+ headroom)
+□ Consider whether unused tables need to be dropped
+□ Consider narrowing the data (years, row count, columns)
 ```
 
 ---
 
-## アンチパターン（過去のミス・再発防止）
+## Anti-patterns (past mistakes, preventing recurrence)
 
-| ミス | 原因 | 対策 |
-|------|------|------|
-| ディスクフル | 容量確認なしにインポート開始 | 必ず事前に全体容量を把握してから設計 |
-| 接続断・部分インポート | 設計なしに大容量SQLを流した | チャンク分割（50行/INSERT）で実施 |
-| 承認前に実行開始 | CEOの確認前にタスクを動かした | 設計書承認を受けてから実行 |
-| DBだけ見て容量計算 | アプリ容量を忘れた | Railway全体（アプリ+DB）で考える |
-| 不要テーブルをインポート | 使用テーブルの確認なし | バックエンドコードで使用テーブルを確認してから |
-
----
-
-## CEOへのエスカレーション基準
-
-| 状況 | 対応 |
-|------|------|
-| Railway本番操作（すべて） | 設計書提出→承認後に実行 |
-| ディスク使用量が80%超 | 即座に報告・対策案を提示 |
-| インポート失敗・データ破損 | 即座に報告・ロールバック手順を提示 |
-| ローカルファイルの読み書き・分析 | 承認不要で実施OK |
+| Mistake | Cause | Countermeasure |
+|---------|-------|----------------|
+| Full disk | Started the import without checking capacity | Always know total capacity before designing |
+| Dropped connection, partial import | Pushed a large SQL file without a design | Split into chunks (50 rows per INSERT) |
+| Started before approval | Ran the task before the CEO confirmed | Execute only after the design doc is approved |
+| Sized only the DB | Forgot the app's footprint | Think in terms of all of Railway (app + DB) |
+| Imported unused tables | Did not check which tables are used | Check the tables used in the backend code first |
 
 ---
 
-## よく使うコマンド（ローカル確認用）
+## When to escalate to the CEO
+
+| Situation | Action |
+|-----------|--------|
+| Any Railway production operation | Submit design doc → execute after approval |
+| Disk usage above 80% | Report immediately with countermeasures |
+| Import failure or data corruption | Report immediately with rollback steps |
+| Reading/writing/analysing local files | OK, no approval needed |
+
+---
+
+## Common commands (for local checks)
 
 ```bash
-# Railway MySQL接続（ローカルからの確認）
+# Connect to Railway MySQL (checking from local)
 mysql -h $RAILWAY_HOST -P $RAILWAY_PORT -u $RAILWAY_USER -p$RAILWAY_PASS $RAILWAY_DB
 
-# テーブルサイズ確認
+# Table sizes
 SELECT table_name, ROUND(data_length/1024/1024, 1) AS data_MB,
        ROUND(index_length/1024/1024, 1) AS index_MB,
        table_rows
@@ -127,7 +127,7 @@ FROM information_schema.tables
 WHERE table_schema = DATABASE()
 ORDER BY data_length DESC;
 
-# DB全体サイズ確認
+# Total DB size
 SELECT ROUND(SUM(data_length + index_length)/1024/1024/1024, 2) AS total_GB
 FROM information_schema.tables
 WHERE table_schema = DATABASE();

@@ -1,18 +1,18 @@
-# QA部署
+# QA Department
 
-## 役割
-納品前・デプロイ後の品質担保。開発部署が実装したものを検証し、不具合・抜け漏れを検出する。
+## Role
+Quality assurance before delivery and after deployment. Verifies what Engineering built and finds defects and gaps.
 
-## 主な業務
-- **単体テスト**: 各APIエンドポイント・関数レベルの動作確認
-- **結合テスト**: フロントエンド↔バックエンド間のデータ疎通・認証フロー確認
-- **総合テスト**: 本番相当環境での画面操作・エンドツーエンド確認
-- **回帰テスト**: 改修後に既存機能が壊れていないか確認
-- **チェックリスト管理**: 案件ごとのテスト項目を整備・記録
+## Main duties
+- **Unit tests**: behavior of each API endpoint and function
+- **Integration tests**: data flow and auth flow between frontend and backend
+- **System tests**: screen operations and end-to-end checks in a production-like environment
+- **Regression tests**: confirm existing features still work after changes
+- **Checklist management**: maintain and record test items per project
 
-## テスト観点（Web系案件共通）
-- APIレスポンスの形式・ステータスコード
-- 認可・権限による表示制御
-- ページ表示・レイアウト崩れ
-- キャッシュ・ハードリロード後の表示
-- 認証・セッション切れの挙動
+## Test viewpoints (common to web projects)
+- API response format and status codes
+- Display control by authorization / permissions
+- Page rendering and broken layouts
+- Display after cache clear / hard reload
+- Behavior on authentication and session expiry

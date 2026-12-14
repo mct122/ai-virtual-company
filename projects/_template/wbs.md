@@ -1,55 +1,55 @@
-# WBS — {案件名}
+# WBS — {project-name}
 
-**作成者:** Morgan（高橋大輔）
-**作成日:**
-**最終更新:**
-
----
-
-## フェーズ構成
-
-```
-Phase 1: 要件定義・設計
-Phase 2: 実装
-Phase 3: テスト
-Phase 4: 納品・リリース
-```
+**Author:** Morgan
+**Created:**
+**Last updated:**
 
 ---
 
-## Phase 1: 要件定義・設計
-| タスク | 担当 | 優先度 | 期限 | ステータス |
+## Phases
+
+```
+Phase 1: Requirements & design
+Phase 2: Implementation
+Phase 3: Testing
+Phase 4: Delivery & release
+```
+
+---
+
+## Phase 1: Requirements & design
+| Task | Owner | Priority | Due | Status |
 |--------|------|--------|------|-----------|
-| 要件ヒアリング・整理 | Morgan | 高 | | 🔲 |
-| アーキテクチャ設計 | Alex | 高 | | 🔲 |
-| テスト仕様書作成 | Blake | 高 | | 🔲 |
+| Gather and organize requirements | Morgan | High | | 🔲 |
+| Architecture design | Alex | High | | 🔲 |
+| Write test spec | Blake | High | | 🔲 |
 
-## Phase 2: 実装
-| タスク | 担当 | 優先度 | 期限 | ステータス |
+## Phase 2: Implementation
+| Task | Owner | Priority | Due | Status |
 |--------|------|--------|------|-----------|
 | | Drew | | | 🔲 |
 
-## Phase 3: テスト
-| タスク | 担当 | 優先度 | 期限 | ステータス |
+## Phase 3: Testing
+| Task | Owner | Priority | Due | Status |
 |--------|------|--------|------|-----------|
-| 単体テスト実施 | Blake | 高 | | 🔲 |
-| 結合テスト実施 | Blake | 高 | | 🔲 |
-| 外部テスト（E2E）実施 | Blake | 高 | | 🔲 |
-| コードレビュー | Alex | 高 | | 🔲 |
+| Run unit tests | Blake | High | | 🔲 |
+| Run integration tests | Blake | High | | 🔲 |
+| Run external tests (E2E) | Blake | High | | 🔲 |
+| Code review | Alex | High | | 🔲 |
 
-## Phase 4: 納品・リリース
-| タスク | 担当 | 優先度 | 期限 | ステータス |
+## Phase 4: Delivery & release
+| Task | Owner | Priority | Due | Status |
 |--------|------|--------|------|-----------|
-| 納品物確認 | Morgan | 高 | | 🔲 |
-| CEO最終確認 | CEO | 高 | | 🔲 |
-| リリース・納品 | Drew | 高 | | 🔲 |
+| Check deliverables | Morgan | High | | 🔲 |
+| CEO final check | CEO | High | | 🔲 |
+| Release / deliver | Drew | High | | 🔲 |
 
 ---
 
-## 依存関係
-- テスト仕様書 → 実装開始前に完成させること
-- 実装完了 → テストフェーズ開始
-- テスト合格 → CEOレビュー → リリース
+## Dependencies
+- Test spec → must be finished before implementation starts
+- Implementation done → testing phase starts
+- Tests pass → CEO review → release
 
-## ナレッジメモ
-<!-- 完了後に振り返りとして記録 -->
+## Knowledge notes
+<!-- Record as a retrospective after completion -->

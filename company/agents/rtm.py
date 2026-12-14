@@ -1,7 +1,7 @@
 """
-RTM（要件トレーサビリティマトリックス）管理モジュール
-projects/[案件名]/rtm.json を唯一の真実として管理する。
-全フェーズのエージェントはこのモジュールを通じてRTMを読み書きする。
+RTM (Requirements Traceability Matrix) management.
+projects/<project>/rtm.json is the single source of truth.
+Agents in every phase read and write the RTM through this module.
 """
 import json
 from pathlib import Path
@@ -10,10 +10,10 @@ from typing import Literal
 
 PROJECTS_DIR = Path(__file__).parent.parent.parent / "projects"
 
-# RTMのステータス定義
+# RTM status values
 RTMStatus = Literal["PENDING", "DESIGNED", "IMPLEMENTED", "TESTED", "ACCEPTED"]
 
-# rtm.jsonの1エントリのスキーマ
+# Schema of one rtm.json entry
 EMPTY_ENTRY = {
     "requirement_id": "",
     "title": "",
@@ -21,10 +21,10 @@ EMPTY_ENTRY = {
     "priority": "Must",       # Must / Should / Could
     "phase": "Phase1",
     "traceability": {
-        "basic_design_id": "",      # Phase2で埋める
-        "detail_design_id": "",     # Phase2で埋める
-        "implementation_refs": [],  # Phase3で埋める
-        "test_case_ids": [],        # Phase4で埋める
+        "basic_design_id": "",      # filled in Phase 2
+        "detail_design_id": "",     # filled in Phase 2
+        "implementation_refs": [],  # filled in Phase 3
+        "test_case_ids": [],        # filled in Phase 4
     },
     "status": "PENDING",
     "updated_at": "",
@@ -34,14 +34,14 @@ def _rtm_path(project_name: str) -> Path:
     return PROJECTS_DIR / project_name / "rtm.json"
 
 def load_rtm(project_name: str) -> list[dict]:
-    """RTMを読み込む。存在しない場合は空リストを返す。"""
+    """Load the RTM; an empty list when it does not exist."""
     path = _rtm_path(project_name)
     if not path.exists():
         return []
     return json.loads(path.read_text(encoding="utf-8"))
 
 def _save_rtm(project_name: str, rtm: list[dict]) -> None:
-    """RTMをアトミックに書き込む。"""
+    """Write the RTM atomically."""
     path = _rtm_path(project_name)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
@@ -50,7 +50,7 @@ def _save_rtm(project_name: str, rtm: list[dict]) -> None:
 
 def init_rtm(project_name: str, requirements: list[dict]) -> list[dict]:
     """
-    Phase1: 要件定義からRTMの初期版を生成する。
+    Phase 1: create the initial RTM from the requirements.
     requirements: [{"id": "REQ-001", "title": "...", "description": "...", "priority": "Must"}, ...]
     """
     now = datetime.now(timezone.utc).isoformat()
@@ -74,7 +74,7 @@ def init_rtm(project_name: str, requirements: list[dict]) -> list[dict]:
 
 def update_design(project_name: str, req_id: str,
                   basic_design_id: str = "", detail_design_id: str = "") -> bool:
-    """Phase2: 設計IDをRTMに追記する。"""
+    """Phase 2: record design IDs in the RTM."""
     rtm = load_rtm(project_name)
     for entry in rtm:
         if entry["requirement_id"] == req_id:
@@ -89,7 +89,7 @@ def update_design(project_name: str, req_id: str,
     return False
 
 def update_implementation(project_name: str, req_id: str, file_refs: list[str]) -> bool:
-    """Phase3: 実装ファイルのパスをRTMに追記する。"""
+    """Phase 3: record implementation file paths in the RTM."""
     rtm = load_rtm(project_name)
     for entry in rtm:
         if entry["requirement_id"] == req_id:
@@ -104,7 +104,7 @@ def update_implementation(project_name: str, req_id: str, file_refs: list[str]) 
     return False
 
 def update_test(project_name: str, req_id: str, test_ids: list[str]) -> bool:
-    """Phase4: テストケースIDをRTMに追記する。"""
+    """Phase 4: record test case IDs in the RTM."""
     rtm = load_rtm(project_name)
     for entry in rtm:
         if entry["requirement_id"] == req_id:
@@ -119,7 +119,7 @@ def update_test(project_name: str, req_id: str, test_ids: list[str]) -> bool:
     return False
 
 def accept(project_name: str, req_id: str) -> bool:
-    """UAT通過後に ACCEPTED に更新する。"""
+    """Mark a requirement ACCEPTED after UAT."""
     rtm = load_rtm(project_name)
     for entry in rtm:
         if entry["requirement_id"] == req_id:
@@ -129,12 +129,12 @@ def accept(project_name: str, req_id: str) -> bool:
             return True
     return False
 
-# ─── Checker関数群（設計漏れ・過剰設計・テスト漏れの検知）───
+# ─── Checkers (detect design, implementation and test gaps) ───
 
 def check_design_gaps(project_name: str) -> list[str]:
     """
-    設計漏れ検知: detail_design_idが空のREQ-IDを返す。
-    Checkerエージェントが呼び出す。
+    Design gaps: REQ-IDs whose detail_design_id is empty.
+    Called by the Checker agent.
     """
     rtm = load_rtm(project_name)
     return [
@@ -143,7 +143,7 @@ def check_design_gaps(project_name: str) -> list[str]:
     ]
 
 def check_implementation_gaps(project_name: str) -> list[str]:
-    """実装漏れ検知: implementation_refsが空のREQ-IDを返す。"""
+    """Implementation gaps: REQ-IDs with no implementation_refs."""
     rtm = load_rtm(project_name)
     return [
         e["requirement_id"] for e in rtm
@@ -151,7 +151,7 @@ def check_implementation_gaps(project_name: str) -> list[str]:
     ]
 
 def check_test_gaps(project_name: str) -> list[str]:
-    """テスト漏れ検知: test_case_idsが空のREQ-IDを返す。"""
+    """Test gaps: REQ-IDs with no test_case_ids."""
     rtm = load_rtm(project_name)
     return [
         e["requirement_id"] for e in rtm
@@ -160,18 +160,18 @@ def check_test_gaps(project_name: str) -> list[str]:
 
 def is_ready_for_release(project_name: str) -> tuple[bool, list[str]]:
     """
-    リリース可否判定: 全REQ-IDのtest_case_idsが埋まっているか確認。
-    Returns: (ok, [未完了のREQ-IDリスト])
+    Release check: every REQ-ID must have test_case_ids.
+    Returns: (ok, [open REQ-IDs])
     """
     gaps = check_test_gaps(project_name)
     return (len(gaps) == 0, gaps)
 
 def generate_rtm_report(project_name: str) -> str:
-    """RTMのMarkdownレポートを生成する（人間確認用）。"""
+    """A Markdown RTM report for humans."""
     rtm = load_rtm(project_name)
-    lines = [f"# RTMレポート: {project_name}", ""]
-    lines.append("| REQ-ID | タイトル | 優先度 | 設計 | 実装 | テスト | ステータス |")
-    lines.append("|--------|---------|-------|------|------|--------|-----------|")
+    lines = [f"# RTM report: {project_name}", ""]
+    lines.append("| REQ-ID | Title | Priority | Design | Implementation | Test | Status |")
+    lines.append("|--------|-------|----------|--------|----------------|------|--------|")
     for e in rtm:
         t = e["traceability"]
         design = "OK" if t["detail_design_id"] else "NG"

@@ -87,7 +87,7 @@ def test_relationships_and_trusted_colleagues(ctx):
     assert context.get_trusted_colleagues("Alex") == [("Kai", 3), ("Sam", 1)]
     assert context._load_relationships()["Kai"]["Alex"] == 3
     out = context.build_relationship_context("Alex")
-    assert "・Kai（インフラ）: 一緒に 3 件" in out
+    assert "- Kai (Infrastructure): 3 tasks done together" in out
     assert context.build_relationship_context("Riley") == ""
 
 
@@ -105,10 +105,10 @@ def test_build_agent_system_includes_all_sections(ctx):
     context.save_ceo_memory_entry("コスト意識")
     context.save_reflection("Sam", ["顧客の言葉で書く"])
     s = context.build_agent_system("Sam", extra="EXTRA")
-    for part in ("あなたはSam", "全社員共通行動指針", "社員名簿", "信頼できる同僚", "数字を入れる",
-                 "（文脈: 前回の提案）", "顧客の言葉で書く", "コスト意識", "EXTRA"):
+    for part in ("You are Sam", "code of conduct for all staff", "Staff roster", "Trusted colleagues", "数字を入れる",
+                 "(context: 前回の提案)", "顧客の言葉で書く", "コスト意識", "EXTRA"):
         assert part in s, part
-    assert "PMオーケストレーター" not in s
+    assert "PM orchestrator" not in s
 
 
 def test_build_agent_system_uses_latest_reflection(ctx, monkeypatch):
@@ -126,21 +126,21 @@ def test_pm_orchestrator_context(ctx, tmp_path, monkeypatch):
     rtm.init_rtm("p", [{"id": "REQ-001", "title": "a"}, {"id": "REQ-002", "title": "b"}])
     rtm.update_design("p", "REQ-001", "BD", "DD")
     out = context._build_pm_orchestrator_context("p")
-    assert "総要件数: 2" in out and "設計漏れ: 1件" in out
-    assert "プロジェクト未指定" in context._build_pm_orchestrator_context(None)
-    assert "PMオーケストレーター" in context.build_agent_system("Morgan", project_name="p")
+    assert "Total requirements: 2" in out and "Design gaps: 1" in out
+    assert "No project specified" in context._build_pm_orchestrator_context(None)
+    assert "PM orchestrator" in context.build_agent_system("Morgan", project_name="p")
 
     def boom(name):
         raise RuntimeError("corrupt rtm")
     monkeypatch.setattr(rtm, "load_rtm", boom)
-    assert "RTM未作成" in context._build_pm_orchestrator_context("p")
+    assert "No RTM yet" in context._build_pm_orchestrator_context("p")
 
 
 def test_roster_integrity():
     """UT-PY-106: every agent has full_name/department/system_prompt and every department has an emoji."""
     for key, a in roster.AGENTS.items():
         assert {"full_name", "department", "system_prompt"} <= set(a)
-        assert a["system_prompt"].startswith(f"あなたは{key}。")
+        assert a["system_prompt"].startswith(f"You are {key}, ")
         assert a["department"] in roster.DEPT_EMOJI
 
 
@@ -148,7 +148,7 @@ def test_roster_main_prints_headcount(capsys):
     """UT-PY-107: running roster.py prints the headcount per department."""
     runpy.run_path(str(ROOT / "company" / "agents" / "roster.py"), run_name="__main__")
     out = capsys.readouterr().out
-    assert f"社員数: {len(roster.AGENTS)}名" in out and "QA: 2名" in out
+    assert f"Staff: {len(roster.AGENTS)}" in out and "QA: 2" in out
 
 
 # ── scripts ───────────────────────────────────────────────────────────────────
@@ -219,7 +219,7 @@ def test_eval_load_env_file_only_reads_api_key(tmp_path, monkeypatch):
 
 def test_eval_records_failed_runs(monkeypatch):
     """UT-PY-112: a board meeting that raises is recorded as an invalid run with its error, not hidden."""
-    import agents.company as board
+    import agents.board_meeting as board
     import eval_board_meeting as ev
 
     async def broken(agent_key, prompt):

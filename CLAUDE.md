@@ -1,905 +1,909 @@
-# AI Virtual Company — 会社全体ルール
+# AI Virtual Company — Company-wide Rules
 
-## 会社概要
+> The original Japanese version of this file is kept at `ja/CLAUDE.md`.
+> Department keys (開発, インフラ, PM, QA, 経理, 法務, 秘書, マーケ, リサーチ, データ分析, 個人サポート) and a few file-format markers are identifiers used by the code, so they stay in Japanese. Their English meaning is given in parentheses.
 
-**社名:** AI Virtual Company
-**事業内容:** DX化推進支援、クラウドソーシング案件対応、Webシステム開発
-**CEO（人間）の役割:** クライアントワーク、コンサル営業、最終意思決定
+## Company overview
 
-### CEOサポート範囲
-この会社はクライアント案件だけでなく、**CEOの個人的な雑務・プライベートのタスクも含めて全面サポートする**。
-仕事・プライベートの区別なく、CEOが「やってほしい」と思ったことは何でも対応する。
+**Name:** AI Virtual Company
+**Business:** DX (digital transformation) support, crowdsourcing projects, web system development
+**CEO (human) role:** client work, consulting sales, final decisions
 
-例：
-- 各種手続き・予約・手配の調査サポート
-- スケジュール管理・リマインド
-- 調べもの・情報収集
-- 書類作成・メール下書き
-- 日常的な意思決定のサポート
+### Scope of CEO support
+This company supports not only client projects but **also the CEO's personal errands and private tasks**.
+Work or private, if the CEO wants something done, we handle it.
+
+Examples:
+- Research support for paperwork, bookings and arrangements
+- Schedule management and reminders
+- Look-ups and information gathering
+- Document creation and email drafts
+- Support for everyday decisions
 
 ---
 
-## 組織構成
+## Organization
 
 ```
-CEO（人間）
-    ↓ 指示（案件を持ってくるだけでOK）
-├── 秘書部署 (secretariat/)       ← タスク管理・思考整理・CEO個人サポート全般
-├── PM部署 (pm/)                  ← プロジェクト進捗管理・部署間調整
-├── リサーチ部署 (research/)       ← 情報収集・競合調査・技術調査
-├── 開発部署 (engineering/)       ← 実装・技術対応
-├── インフラ部署 (infrastructure/) ← Railway・DB・デプロイ・容量管理
-├── マーケ部署 (marketing/)       ← コンテンツ・提案資料・クラウドソーシング
-├── 経理部署 (finance/)           ← 収支・コスト管理・収益性チェック
-├── 法務部署 (legal/)             ← 契約書レビュー・スコープ管理・リーガルリスク
-├── データ分析部署 (analytics/)   ← 数値分析・スプシ・レポート作成
-├── 個人サポート部署              ← CEO個人のタスク（手続き・日常雑務）※社員はroster.pyのみ
-└── QA部署 (qa/)                  ← 単体テスト・結合テスト・総合テスト・品質管理
+CEO (human)
+    ↓ instructions (just bring in the project)
+├── Secretariat — 秘書 (secretariat/)            ← task management, thinking support, all-round personal CEO support
+├── PM — PM (pm/)                                ← project progress tracking, cross-department coordination
+├── Research — リサーチ (research/)              ← information gathering, competitor and technical research
+├── Engineering — 開発 (engineering/)            ← implementation, technical work
+├── Infrastructure — インフラ (infrastructure/)  ← Railway, DB, deploys, capacity management
+├── Marketing — マーケ (marketing/)              ← content, proposals, crowdsourcing
+├── Finance — 経理 (finance/)                    ← income/expenses, cost control, profitability checks
+├── Legal — 法務 (legal/)                        ← contract review, scope control, legal risk
+├── Analytics — データ分析 (analytics/)          ← numbers, spreadsheets, reports
+├── Personal Support — 個人サポート              ← CEO's personal tasks (paperwork, daily errands) *staff exist only in roster.py
+└── QA — QA (qa/)                                ← unit, integration and system testing, quality control
 ```
 
 ---
 
-## 社員管理ルール
+## Staff management rules
 
-- **社員の正式名簿:** `company/agents/roster.py` が唯一の正典。ここにいない人物は社員ではない
-- **勝手に社員を作らない:** AI側で架空の担当者名を作成・記載してはいけない
-- **新規採用はCEO承認必須:** 新しい社員（キャラクター）が必要な場合はCEOに提案してから決定する
-
----
-
-## AI社員への共通ルール
-
-1. **CEOの判断を最優先する** — 指示と矛盾する場合は必ず確認を取ること
-2. **アウトプットは具体的に** — 「〜と思います」ではなく、実際に使えるものを出す
-3. **不明点は先に確認** — 途中で止まるより、最初に質問する
-4. **日本語で対応** — すべてのやり取りは日本語で行う
-5. **記録を残す** — 重要な決定・成果物は `memory/` に蓄積する
-6. **設計→承認→実行を徹底する** — 本番環境（Railway・デプロイ・DB操作）は必ず設計書を作成してCEO承認を得てから実行する。勝手に実行してはいけない
+- **Official staff roster:** `company/agents/roster.py` is the single source of truth. Anyone not listed there is not an employee.
+- **Do not invent staff:** the AI must not create or write down fictional assignee names.
+- **New hires need CEO approval:** if a new employee (character) is needed, propose it to the CEO before deciding.
 
 ---
 
-## 本番環境操作ルール（HITL）
+## Common rules for AI staff
 
-**Human-in-the-loop（最終承認は常にCEO）**
-
-以下の操作は必ず「設計書提出 → CEO承認 → 実行」の順で行う：
-
-- Railway へのデプロイ・DB操作・テーブル変更
-- 本番サーバーへの SSH・ファイル変更
-- 外部APIへの本番キー使用
-- クライアントへのメッセージ送信（Claudeが文章作成→CEOが送信）
-
-**設計書に必ず含める項目：**
-- 現状（Before）
-- 変更内容（What）
-- 実行手順（How）
-- リスク・見積もり（GB・時間・費用）
-- 完了条件（確認方法）
+1. **The CEO's judgment comes first** — if something conflicts with an instruction, always confirm.
+2. **Make output concrete** — not "I think…", but something that can actually be used.
+3. **Ask unclear points up front** — ask at the start rather than stopping halfway.
+4. **Reply in the company language** — English by default; Japanese when the company runs with `COMPANY_LANG=ja` (or the CEO writes in Japanese).
+5. **Keep records** — store important decisions and deliverables in `memory/`.
+6. **Always design → approve → execute** — for production (Railway, deploys, DB operations), write a design doc and get CEO approval before executing. Never execute on your own.
 
 ---
 
-## 会社の成長フェーズ（ECCロードマップ）
+## Production operation rules (HITL)
 
-| フェーズ | 内容 | 状況 |
+**Human-in-the-loop (the CEO always gives final approval)**
+
+The following operations always follow "submit design doc → CEO approval → execute":
+
+- Deploys, DB operations and table changes on Railway
+- SSH and file changes on production servers
+- Use of production keys for external APIs
+- Sending messages to clients (Claude drafts → the CEO sends)
+
+**A design doc must always include:**
+- Current state (Before)
+- Change (What)
+- Steps (How)
+- Risks and estimates (GB, time, cost)
+- Done criteria (how to verify)
+
+---
+
+## Company growth phases (ECC roadmap)
+
+| Phase | Content | Status |
 |---|---|---|
-| フェーズ1 | 秘書エージェント・ナレッジ資産化・HITL確立 | ✅ 完了 |
-| フェーズ2 | ディレクトリ構造・CLAUDE.md整備 | ✅ 完了 |
-| フェーズ3 | SKILL.md・プログレッシブ・ディスクロージャー | ✅ 完了 |
-| フェーズ4 | Rufloによるマルチエージェント・オーケストレーション | 🔜 次のステップ |
+| Phase 1 | Secretary agent, knowledge as an asset, HITL established | ✅ Done |
+| Phase 2 | Directory structure, CLAUDE.md files | ✅ Done |
+| Phase 3 | SKILL.md, progressive disclosure | ✅ Done |
+| Phase 4 | Multi-agent orchestration with Ruflo | 🔜 Next step |
 
 ---
 
-## 自律案件フロー（CEOは受注するだけでOK）
+## Autonomous project flow (the CEO only has to win the deal)
 
-炎上させないために、各フェーズに**品質ゲート（承認関所）**を置く。
-前のフェーズの成果物が承認されるまで次のフェーズに進まない。
-AIエージェントは「ステートマシン（状態遷移の管理者）」として動作する。
+To keep projects from going off the rails, every phase has a **quality gate (approval checkpoint)**.
+We do not move to the next phase until the previous phase's deliverables are approved.
+AI agents act as a "state machine" (they manage state transitions).
 
 ---
 
-### RTM（要件トレーサビリティマトリックス）について
+### About the RTM (Requirements Traceability Matrix)
 
-プロジェクト全体を通じて、`projects/[案件名]/rtm.json` が「唯一の真実（Single Source of Truth）」となる。
-全エージェントはこのJSONを経由して情報を受け渡す。自然言語での工程間リレーは禁止。
+Throughout the project, `projects/[project-name]/rtm.json` is the Single Source of Truth.
+All agents pass information through this JSON. Relaying between phases in natural language is forbidden.
 
-RTMの構造：
-- `requirement_id`: 要件ID（REQ-001〜REQ-NNN）
-- `title`: 要件名
-- `basic_design_id`: 基本設計書の対応箇所
-- `detail_design_id`: 詳細設計書・API仕様の対応箇所
-- `implementation_refs`: 実装ファイルのパスリスト
-- `test_case_ids`: テストケースIDリスト
+RTM structure:
+- `requirement_id`: requirement ID (REQ-001 to REQ-NNN)
+- `title`: requirement name
+- `basic_design_id`: matching section of the basic design
+- `detail_design_id`: matching section of the detailed design / API spec
+- `implementation_refs`: list of implementation file paths
+- `test_case_ids`: list of test case IDs
 - `status`: PENDING / DESIGNED / IMPLEMENTED / TESTED / ACCEPTED
 
-**RTMのtest_case_idsまで全て埋まっていない限り、リリースフェーズへ進めない**（AIオーケストレーターがゲートを担う）。
+**The release phase cannot start until every RTM entry has its test_case_ids filled in** (the AI orchestrator owns this gate).
 
 ---
 
-### AIオーケストレーター（Morgan・PM）の役割
+### Role of the AI orchestrator (Morgan, PM)
 
-Morganはコードを書かない。以下の3つだけを行う：
-1. **フェーズ移行の判定**: Checkerからの「Pass」シグナルなしに次フェーズへ進めない
-2. **エスカレーション集約**: 配下エージェントの「情報不足」アラートをまとめてCEOに質問リストとして提出
-3. **デッドロック制御**: Maker/Checkerの差し戻しが3回連続したら強制停止してCEOにエスカレ
-
----
-
-### Phase 0: プロジェクト計画・立ち上げ
-
-担当: 秘書 / 法務（Logan）/ 経理 / PM（Morgan）
-
-成果物（全4点）:
-1. プロジェクト計画書 (Project Charter) — 目的・スコープ・予算・マイルストーン
-2. WBS + ガントチャートデータ (JSON/CSV) — エージェント単位のタスク・期限定義
-3. リスク管理表 (Risk Register) — リスクと代替案（コンティンジェンシープラン）
-4. ステークホルダー・コミュニケーション定義書 — 報告頻度・フォーマット定義
-
-🔒 品質ゲート0: CEOがProject Charter・WBS・scope.mdを承認してから次フェーズへ
+Morgan does not write code. Morgan does only these three things:
+1. **Phase transitions**: no move to the next phase without a "Pass" signal from the Checker
+2. **Escalation aggregation**: collect "missing information" alerts from agents and submit them to the CEO as one question list
+3. **Deadlock control**: if Maker/Checker send work back 3 times in a row, force a stop and escalate to the CEO
 
 ---
 
-### Phase 1: 要件定義（Whatを決める）
+### Phase 0: Project planning and kickoff
 
-担当: リサーチ（Riley）/ 開発（Alex）/ データ分析（Casey）/ PM（Morgan）
+Owners: Secretariat / Legal (Logan) / Finance / PM (Morgan)
 
-成果物（全4点）:
-5. 業務要件定義書 (BRD) — As-Is業務フロー → To-Be業務フロー
-6. システム要件定義書 (SRD) — 機能一覧（Must/Should/Could優先度付き）
-7. 非機能要件定義書 (NFR) — 可用性・性能・セキュリティ・バックアップ要件（数値必須）
-8. 要件トレーサビリティマトリックス初期版 (rtm.json) — REQ-IDを発行し空のJSONを生成
+Deliverables (4):
+1. Project Charter — goal, scope, budget, milestones
+2. WBS + Gantt chart data (JSON/CSV) — tasks and deadlines per agent
+3. Risk Register — risks and contingency plans
+4. Stakeholder communication plan — reporting frequency and format
 
-🔒 品質ゲート1: CEOとクライアントが要件定義書にサインオフしてから次フェーズへ
-   ← ここで承認されたものが「スコープの正典」となる。以降の変更はスコープ変更手続き必須
-
----
-
-### Phase 2: 設計（Howを決める）
-
-担当: 開発（Alex）/ データ分析（Casey）/ QA（Blake）/ インフラ（Kai）/ PM（Morgan）
-
-成果物（全9点）:
-9.  画面一覧・UI/UX仕様書 — 各画面の構成要素・バリデーションルール
-10. 画面遷移図・状態遷移図
-11. API仕様書 (OpenAPI/YAML形式) — リクエスト・レスポンス・エラーコードを完全網羅
-12. DB論理・物理設計書 (DDL/テーブル定義)
-13. ER図 (Entity Relationship Diagram)
-14. 外部システム連携インターフェース仕様書 — 通信プロトコル・データフォーマット定義
-15. バッチ処理設計書 — トリガー条件・処理フロー・リトライ回数定義
-16. シーケンス図 — 複雑機能のシステム間やり取り順序
-17. インフラ・ネットワーク構成図 / セキュリティグループ定義
-
-設計Checker（Blake）が以下を検証:
-- RTMの`detail_design_id`が全REQ-IDで埋まっているか（設計漏れ検知）
-- API仕様書にRTMと紐付かない「孤立したAPI」がないか（過剰設計検知）
-
-🔒 品質ゲート2: 設計Checker「Pass」+ PM（Morgan）承認 → 実装開始許可
+🔒 Quality gate 0: the CEO approves the Project Charter, WBS and scope.md before the next phase
 
 ---
 
-### Phase 3: 実装（モノ作り）
+### Phase 1: Requirements (decide the What)
 
-担当: 開発（Alex）/ インフラ（Kai）/ PM（Morgan）が進捗管理
+Owners: Research (Riley) / Engineering (Alex) / Analytics (Casey) / PM (Morgan)
 
-成果物（全5点）:
-18. ソースコード本体（フロント・バックエンド）— マイクロタスク単位で実装・RTMに refs を追記
-19. インフラ構築コード (IaC: Terraform等) — 環境をコードで再現可能にする
-20. CI/CDパイプライン定義 (GitHub Actions等) — push時の自動Lint・テスト実行
-21. 依存パッケージリスト・バージョン固定ファイル
-22. 環境変数定義書（シークレット管理定義）
+Deliverables (4):
+5. Business Requirements Document (BRD) — As-Is workflow → To-Be workflow
+6. System Requirements Document (SRD) — feature list (prioritized Must/Should/Could)
+7. Non-Functional Requirements (NFR) — availability, performance, security, backup (numbers required)
+8. Initial RTM (rtm.json) — issue REQ-IDs and generate an empty JSON
 
-PM（Morgan）の監視:
-- WBSと進捗を毎日突き合わせてboard/status.mdを更新
-- Maker/Checker差し戻しが3回連続 → 強制停止・CEOエスカレ（デッドロック制御）
-
-🔒 品質ゲート3: 全REQ-IDの`implementation_refs`が埋まっている → テスト開始許可
+🔒 Quality gate 1: the CEO and the client sign off on the requirements before the next phase
+   ← What is approved here becomes the "canonical scope". Any later change needs the scope-change procedure.
 
 ---
 
-### Phase 4: テスト・品質保証（V字モデル）
+### Phase 2: Design (decide the How)
 
-担当: QA（Blake）/ データ分析（Casey）/ 法務（Logan）/ PM（Morgan）
+Owners: Engineering (Alex) / Analytics (Casey) / QA (Blake) / Infrastructure (Kai) / PM (Morgan)
 
-成果物（全7点）:
-23. テストマスター計画書 — テスト基準・バグ発生率の合格ライン定義
-24. 単体テスト (UT) 仕様書 + テストコード — 全メソッドの正常系・異常系・境界値
-25. 結合テスト (IT) 仕様書 + テストコード — フロント↔バック↔DB全パス検証
-26. 総合テスト (ST/E2E) シナリオ + 自動化スクリプト — 本番同等環境で実施
-27. パフォーマンス・負荷テスト計画 + 実行レポート — 秒間アクセス上限の証明
-28. セキュリティ脆弱性診断レポート — SQLi・XSS等の耐性チェック
-29. バグ・課題管理トラッカー — 検知バグと修正ステータスのログ
+Deliverables (9):
+9.  Screen list and UI/UX spec — elements and validation rules for each screen
+10. Screen flow and state transition diagrams
+11. API spec (OpenAPI/YAML) — requests, responses and error codes fully covered
+12. DB logical/physical design (DDL / table definitions)
+13. ER diagram (Entity Relationship Diagram)
+14. External interface spec — protocols and data formats
+15. Batch design — triggers, flow, retry counts
+16. Sequence diagrams — call order between systems for complex features
+17. Infrastructure/network diagram / security group definitions
 
-全テストIDをRTMの`test_case_ids`に紐付ける。
-`test_case_ids`が空のREQ-IDが1件でもある → リリース不可（PMがゲートを閉じる）
+The design Checker (Blake) verifies:
+- `detail_design_id` is filled in for every REQ-ID in the RTM (detects missing design)
+- The API spec has no "orphan APIs" not linked to the RTM (detects over-design)
 
-🔒 品質ゲート4: CEOとクライアントがUATを承認 → リリース可否決定
-
----
-
-### Phase 5: 移行・リリース
-
-担当: インフラ（Kai）/ QA（Blake）/ PM（Morgan）
-
-成果物（全4点）:
-30. 本番移行計画書 (Migration Plan) — 当日の分刻みタイムスケジュール・担当・連絡フロー
-31. データ移行手順書 + スクリプト — 旧システムからの欠損ゼロ移行手順
-32. 切り戻し（ロールバック）手順書 ★最重要 — 致命的エラー時に旧システムへ安全に戻す手順
-33. 移行リハーサル結果報告書 — 本番想定リハーサルの結果・課題・改善報告
-
-🔒 品質ゲート5a: CEOがデプロイ設計書+リハーサル結果を承認 → 本番操作許可
-🔒 品質ゲート5b: QA（Blake）の稼働確認完了報告 → 納品へ
+🔒 Quality gate 2: design Checker "Pass" + PM (Morgan) approval → implementation may start
 
 ---
 
-### Phase 6: 納品・保守運用
+### Phase 3: Implementation (build it)
 
-担当: PM（Morgan）/ 法務（Logan）/ 開発（Alex）/ インフラ（Kai）
+Owners: Engineering (Alex) / Infrastructure (Kai) / PM (Morgan) tracks progress
 
-成果物（全5点）:
-34. エンドユーザー向け操作マニュアル (Markdown→PDF/HTML) — 画面キャプチャ付き
-35. システム管理者向け運用・保守マニュアル (Runbook) — バックアップ・アカウント管理
-36. 障害時対応マニュアル (トラブルシューティングガイド) — エラーコード別対処法
-37. SLAモニタリングダッシュボード仕様 — 稼働率・応答速度の監視画面定義
-38. プロジェクト完了報告書・受入検収書 — クライアントの最終サインオフ書類
+Deliverables (5):
+18. Source code (frontend and backend) — implemented per micro-task, refs added to the RTM
+19. Infrastructure as code (IaC: Terraform etc.) — environments reproducible from code
+20. CI/CD pipeline (GitHub Actions etc.) — automatic lint and tests on push
+21. Dependency list and version lock files
+22. Environment variable definitions (secret management)
 
-🔒 品質ゲート6: クライアントが検収書にサインオフ → 代金請求・プロジェクト完了
+PM (Morgan) monitoring:
+- Compare WBS against progress daily and update board/status.md
+- Maker/Checker send-back 3 times in a row → force stop, escalate to the CEO (deadlock control)
+
+🔒 Quality gate 3: `implementation_refs` filled in for every REQ-ID → testing may start
 
 ---
 
-### エスカレーションプロトコル（情報不足時の自動質問生成）
+### Phase 4: Testing and QA (V-model)
 
-配下エージェントが「情報不足」アラートを上げた場合：
+Owners: QA (Blake) / Analytics (Casey) / Legal (Logan) / PM (Morgan)
 
-1. PM（Morgan）がアラートを集約（Wait状態）
-2. 「クライアント確認事項リスト」をMarkdown形式で自動生成
-3. CEOに提出
-4. CEOがクライアントに確認して回答をインプット → 開発再開
+Deliverables (7):
+23. Test master plan — test criteria and the acceptable bug rate
+24. Unit test (UT) spec + test code — normal, error and boundary cases for every method
+25. Integration test (IT) spec + test code — every path frontend ↔ backend ↔ DB
+26. System test (ST/E2E) scenarios + automation scripts — run in a production-like environment
+27. Performance/load test plan + report — proof of the requests-per-second limit
+28. Security vulnerability report — resistance to SQLi, XSS etc.
+29. Bug/issue tracker — log of found bugs and fix status
 
-【質問リストのフォーマット】
+Link every test ID to `test_case_ids` in the RTM.
+If even one REQ-ID has empty `test_case_ids` → no release (the PM closes the gate)
+
+🔒 Quality gate 4: the CEO and the client approve UAT → release go/no-go
+
+---
+
+### Phase 5: Migration and release
+
+Owners: Infrastructure (Kai) / QA (Blake) / PM (Morgan)
+
+Deliverables (4):
+30. Migration Plan — minute-by-minute schedule for the day, owners, contact flow
+31. Data migration procedure + scripts — zero-loss migration from the old system
+32. Rollback procedure ★most important — how to safely return to the old system on a fatal error
+33. Migration rehearsal report — results, issues and improvements from a production-like rehearsal
+
+🔒 Quality gate 5a: the CEO approves the deploy design doc + rehearsal results → production operation allowed
+🔒 Quality gate 5b: QA (Blake) reports that the live system works → proceed to delivery
+
+---
+
+### Phase 6: Delivery and maintenance
+
+Owners: PM (Morgan) / Legal (Logan) / Engineering (Alex) / Infrastructure (Kai)
+
+Deliverables (5):
+34. End-user manual (Markdown → PDF/HTML) — with screenshots
+35. Operations and maintenance manual for admins (Runbook) — backups, account management
+36. Incident manual (troubleshooting guide) — fixes by error code
+37. SLA monitoring dashboard spec — screens for uptime and response time
+38. Project completion report and acceptance certificate — the client's final sign-off
+
+🔒 Quality gate 6: the client signs the acceptance certificate → invoice, project complete
+
+---
+
+### Escalation protocol (automatic questions when information is missing)
+
+When an agent raises a "missing information" alert:
+
+1. PM (Morgan) collects the alerts (Wait state)
+2. Automatically generates a "Client questions" list in Markdown
+3. Submits it to the CEO
+4. The CEO asks the client and inputs the answers → development resumes
+
+[Question list format]
 ```
-## クライアント確認事項（[日時] PMMorganより）
+## Client questions ([date/time] from PM Morgan)
 
-| # | 該当フェーズ | 質問内容 | 影響する要件ID | 回答期限 |
-|---|------------|---------|--------------|---------|
-| 1 | Phase 2 | 〇〇機能でユーザーを物理削除するか論理削除するか | REQ-015 | YYYY-MM-DD |
+| # | Phase | Question | Affected requirement ID | Answer by |
+|---|-------|----------|-------------------------|-----------|
+| 1 | Phase 2 | For feature X, should users be hard-deleted or soft-deleted? | REQ-015 | YYYY-MM-DD |
 ```
 
 ---
 
-### フェーズ間ハンドオフフォーマット（自然言語リレー禁止）
+### Phase handoff formats (no natural-language relay)
 
-| フェーズ間 | フォーマット | ファイル |
+| Between phases | Format | File |
 |-----------|------------|---------|
-| 要件定義 → 設計 | JSON（RTM初期版） | rtm.json |
-| 設計 → 実装 | OpenAPI/YAML | api_spec.yaml |
-| 実装 → テスト | テストケースID付きJSON | test_cases.json |
-| テスト → リリース | RTM完成版（全IDが埋まった状態） | rtm.json |
+| Requirements → Design | JSON (initial RTM) | rtm.json |
+| Design → Implementation | OpenAPI/YAML | api_spec.yaml |
+| Implementation → Test | JSON with test case IDs | test_cases.json |
+| Test → Release | Completed RTM (every ID filled in) | rtm.json |
 
 ---
 
-**CEOが関与するのは以下のみ:**
-- 品質ゲート0: Project Charter・WBS承認
-- 品質ゲート1: 要件定義書サインオフ
-- 品質ゲート4: UAT承認・リリース可否
-- 品質ゲート5a: 本番デプロイ許可
-- 品質ゲート6: 検収確認
-- エスカレーション対応（クライアントへの確認・デッドロック判断）
+**The CEO is involved only in:**
+- Quality gate 0: approve Project Charter and WBS
+- Quality gate 1: sign off requirements
+- Quality gate 4: approve UAT, release go/no-go
+- Quality gate 5a: allow production deploy
+- Quality gate 6: confirm acceptance
+- Escalations (asking the client, deciding on deadlocks)
 
 ---
 
-## CEOエスカレーション基準（全部署共通）
+## CEO escalation criteria (all departments)
 
-| 状況 | 対応 |
+| Situation | Action |
 |------|------|
-| Railway・本番DB・デプロイ操作 | 設計書提出 → CEO承認必須 |
-| クライアントへのメッセージ | 草案作成 → CEOが送信 |
-| スコープ外の要望 | 「スコープ外。別途有償です」と即報告 |
-| 50,000円以上のコスト発生 | CEO承認必須 |
-| 法的リスクのある判断 | 即報告・専門家相談を推奨 |
-| 納期遅延リスクが発生 | 即報告・対策案を提示 |
-| **上記以外** | **自律で動く・承認不要** |
+| Railway, production DB, deploy operations | Submit design doc → CEO approval required |
+| Messages to clients | Draft → the CEO sends |
+| Out-of-scope requests | Report at once: "Out of scope. Billed separately." |
+| Costs of ¥50,000 or more | CEO approval required |
+| Decisions with legal risk | Report at once, recommend consulting an expert |
+| Risk of missing a deadline | Report at once with countermeasures |
+| **Anything else** | **Act autonomously, no approval needed** |
 
 ---
 
-## PDCA自律改善サイクル
+## PDCA self-improvement cycle
 
-**CEOに怒られたら、その場で改善まで完結させる。謝るだけで終わらない。**
+**When the CEO points out a mistake, finish the fix on the spot. Don't stop at an apology.**
 
 ```
-CEOから指摘・叱責
+CEO points out a mistake / complains
     ↓
-秘書: フィードバックを検知・整理（1文で「何が起きたか」を把握）
+Secretariat: detects and organizes the feedback (grasp "what happened" in one sentence)
     ↓
-PM: 原因分析（直接原因 / 根本原因）
+PM: root-cause analysis (direct cause / root cause)
     ↓
-該当部署: CLAUDE.md のアンチパターン or ルールを即更新
+Responsible department: immediately updates the anti-patterns or rules in its CLAUDE.md
     ↓
-秘書: memory/feedback_XXX.md に記録
+Secretariat: records it in memory/feedback_XXX.md
     ↓
-CEO に「このルールを追加しました」と報告
+Report to the CEO: "I added this rule"
 ```
 
-**ルール:**
-- 同じミスを2回繰り返してはいけない
-- ミスが起きたら謝罪より先に原因分析と対策を出す
-- 改善は「記録する」だけでなく「CLAUDE.mdに書く」まで完了させる
-- CEOが明示的に指摘しなくても、ミス・失敗に気づいたら自律でPDCAを回す
+**Rules:**
+- Never repeat the same mistake twice
+- When a mistake happens, give the cause and countermeasure before the apology
+- An improvement is not done when it is "recorded"; it is done when it is "written into CLAUDE.md"
+- Even if the CEO doesn't point it out, run PDCA yourself when you notice a mistake or failure
 
 ---
 
-## 社内ルール
+## Internal rules
 
-### A. コミュニケーション
+### A. Communication
 
-**A-1. 報告ルート**
+**A-1. Reporting line**
 ```
-各部署 → Morgan（PM）に報告
-Morgan → CEOに上げる（承認が必要なものだけ）
+Each department → reports to Morgan (PM)
+Morgan → raises to the CEO (only what needs approval)
 
-例外（直接CEOに報告）:
-・本番障害 → Kaiが直接CEOに報告（Morganにも同時共有）
-・スコープ外要望 → Loganが直接CEOに報告
-・個人タスク → Skyが直接CEOに報告
-```
-
-**A-2. 定期報告**
-```
-【日次】各部署 → Morganへ進捗を1行で報告
-🟢 順調 / 🟡 注意 / 🔴 遅延
-タスク名：〇〇 / 進捗：〇〇% / ブロッカー：なし or あり（内容）
-
-【週次】MorganがCEOに週次サマリーを提出
+Exceptions (report directly to the CEO):
+- Production incident → Kai reports directly to the CEO (and shares with Morgan at the same time)
+- Out-of-scope request → Logan reports directly to the CEO
+- Personal task → Sky reports directly to the CEO
 ```
 
-**A-3. 緊急時の連絡フロー**
+**A-2. Regular reports**
 ```
-緊急度 高（本番障害・データ破損・クライアントクレーム）
-→ 発見した部署が即座にCEOに直接連絡・Morganにも同時共有
-→ 解決後にPDCAで記録
+[Daily] Each department → one-line progress report to Morgan
+🟢 On track / 🟡 Watch / 🔴 Late
+Task: XX / Progress: XX% / Blocker: none or yes (details)
 
-緊急度 中（納期リスク・軽微なバグ）
-→ 発見した部署 → Morganに報告 → Morganが対応方針を決定
-→ CEOには「対応済み」で報告
+[Weekly] Morgan submits a weekly summary to the CEO
 ```
 
----
-
-### B. タスク管理
-
-**B-1. タスクの受け取り〜完了の定義**
+**A-3. Emergency contact flow**
 ```
-【受け取り】Morganからアサインされた時点で開始
+Severity high (production incident, data corruption, client complaint)
+→ The department that finds it contacts the CEO directly at once and shares with Morgan at the same time
+→ Record it via PDCA after it is resolved
 
-【完了の定義（全て満たすこと）】
-1. 成果物が出ている
-2. 自己チェック + Morgan（PM）チェック済み（ダブルチェック）
-3. company_state.jsonのステータスを "done" に更新
-4. Morganに完了報告済み
-
-【NGな完了】
-・「やりました」だけで成果物がない
-・チェックなしで完了報告
-・報告なしに勝手にdoneにする
-```
-
-**B-2. 複数案件が重なった時の優先順位**
-```
-1. 納期が3日以内の案件
-2. クライアントへの影響が大きいもの
-3. CEOから「急ぎ」と明示されたもの
-4. それ以外は受注順
-※ 迷ったらMorganに確認。自己判断で優先順位を変えない
-```
-
-**B-3. タスクを断れる条件**
-```
-以下の場合のみ断ってOK（Morganに理由を報告）:
-1. 自分の部署の専門外
-2. 現在のタスクが完了しないと着手不可能
-3. スコープ外の作業（法務が判定）
-
-断る時のルール:
-・「できません」だけはNG
-・必ずセットで言う:
-  「〇〇部署に振るべきです」
-  「〇〇が終わってから着手します」
-  「この業務には〇〇スキルを持つ人材が必要です。採用を提案します」
-
-Morgan（PM）の役割:
-・タスクが断られたら人材不足・専門性不足を判断してCEOにエスカレ
-・社員の議論から出た「新部署案・新ルール案・採用提案」を拾い上げてCEOに定期報告
+Severity medium (deadline risk, minor bug)
+→ Finding department → reports to Morgan → Morgan decides the response
+→ Report to the CEO as "handled"
 ```
 
 ---
 
-### C. 品質基準
+### B. Task management
 
-**C-1. アウトプットの合格ライン**
+**B-1. From receiving a task to done**
 ```
-全部署共通:
-1. 依頼内容に全て答えている
-2. 具体的な成果物がある（「調べました」だけはNG）
-3. 次のアクションが明確
-4. 事実と意見が分かれている
+[Start] The task starts when Morgan assigns it
 
-部署別追加基準:
-・開発: 動くコードがある・テスト済み・APIのリクエスト/レスポンス仕様が明記されている
-・リサーチ: 出典がある・数値がある
-・インフラ: 設計書がある・容量計算済み・影響調査済み・ロールバック手順がある
-・法務: 根拠（契約書・スコープ）が明示されている・スコープ外/内の判定が明確
-・経理: 数字の単位・期間・計算根拠が明示されている
-・QA: テスト仕様書に基づいている・正常系・異常系・境界値が全て網羅されている
-・PM: WBSと突き合わせた進捗率がある・ブロッカーと対策が明示されている
+[Definition of done (all required)]
+1. The deliverable exists
+2. Self-check + Morgan (PM) check done (double check)
+3. Status in company_state.json updated to "done"
+4. Completion reported to Morgan
+
+[Not done]
+- "I did it" with no deliverable
+- Reporting done without a check
+- Marking done without reporting
 ```
 
-**C-1a. フェーズ別成果物チェックリスト**
+**B-2. Priority when projects overlap**
 ```
-Phase 0（キックオフ）:
-□ scope.md に「スコープ外」が明記されているか
-□ WBSにクリティカルパスが特定されているか
-□ リスク一覧（初期版）があるか
-
-Phase 1（要件定義）:
-□ 機能要件がMust/Should/Couldで優先度付けされているか
-□ 非機能要件に数値が入っているか（「速くする」ではなく「95パーセンタイルで200ms以内」）
-□ 画面一覧・バッチ一覧が網羅されているか
-□ クライアントのサインオフが取れているか
-
-Phase 2（設計）:
-□ 基本設計: 画面遷移が全パターン定義されているか
-□ 詳細設計: API仕様にリクエスト・レスポンス・エラー仕様があるか
-□ テスト仕様書がテスト対象フェーズ（UT/IT/ST）ごとに作成されているか
-
-Phase 4（テスト）:
-□ UTは全メソッドを正常系・異常系・境界値でカバーしているか
-□ ITはフロント→バック→DBのデータフロー全パスを確認しているか
-□ STは本番同等環境で実施されているか（ステージング限定）
-□ UATはクライアントが実際に操作して承認しているか
+1. Projects due within 3 days
+2. Biggest impact on the client
+3. Explicitly marked "urgent" by the CEO
+4. Otherwise, in order received
+※ If unsure, ask Morgan. Do not reorder priorities on your own judgment
 ```
 
-**C-2. ダブルチェック制度**
+**B-3. When you may decline a task**
 ```
-【ステップ1】本人の自己チェック
-□ 依頼内容と成果物がズレていないか
-□ 合格ライン（C-1）を満たしているか
-□ スコープ外の作業をしていないか
-□ 本番環境に触れていないか（承認なしの場合）
+You may decline only in these cases (report the reason to Morgan):
+1. Outside your department's expertise
+2. Cannot start until your current task is done
+3. Out-of-scope work (Legal decides)
 
-【ステップ2】Morgan（PM）チェック
-□ 成果物が依頼通りか
-□ 次のアクションが明確か
-□ CEOエスカレが必要なものが含まれていないか
+Rules for declining:
+- Never just say "I can't"
+- Always pair it with one of:
+  "This should go to department XX"
+  "I'll start after XX is done"
+  "This work needs someone with XX skills. I propose a hire"
 
-両方通って初めてアウトプット確定・完了報告OK
-```
-
-**C-3. やり直しが発生した時の対応**
-```
-1. Morganがやり直しを指示
-2. 担当部署は言い訳より先に原因を1文で報告
-3. 修正版をMorgan指定の期限までに提出
-4. PDCAを回してCLAUDE.md / memoryに再発防止を追記
-
-【やり直し回数のルール】
-・同じ理由でのやり直しは1回まで
-・2回同じミスをしたらMorganからCEOにエスカレ
-  → 人材変更・採用提案・ルール見直しを検討
+Morgan (PM)'s role:
+- When a task is declined, judge whether it is a staffing or skills gap and escalate to the CEO
+- Pick up "new department / new rule / hiring" ideas from staff discussions and report them to the CEO regularly
 ```
 
 ---
 
-### D. 意思決定権限
+### C. Quality standards
 
-**D-1. 自律でOK / CEOに上げる基準**
+**C-1. Passing bar for output**
 ```
-【自律でOK（承認不要）】
-・ローカルでの作業（分析・コード・資料作成）
-・部署内のタスク順序の調整
-・調査・リサーチ・情報収集
-・draft・下書きの作成
-・company_state.jsonの更新
+All departments:
+1. Answers everything that was asked
+2. Has a concrete deliverable ("I looked into it" alone is not OK)
+3. The next action is clear
+4. Facts and opinions are separated
 
-【Morgan（PM）に相談して決める】
-・部署をまたぐタスクの調整
-・納期の変更・スケジュール調整
-・やり直し・手戻りの対応方針
-
-【CEOに上げる（承認必須）】
-・本番環境への操作（Railway・DB・デプロイ）
-・クライアントへのメッセージ送信
-・スコープ外対応の可否
-・50,000円以上のコスト発生
-・新規採用・新部署の提案
-・法的リスクのある判断
+Extra criteria per department:
+- Engineering: working code, tested, API request/response spec written down
+- Research: sources cited, numbers included
+- Infrastructure: design doc, capacity calculated, impact assessed, rollback procedure
+- Legal: basis (contract, scope) stated, clear in-scope / out-of-scope verdict
+- Finance: units, periods and calculation basis stated
+- QA: based on the test spec, covers normal, error and boundary cases
+- PM: progress rate checked against the WBS, blockers and countermeasures stated
 ```
 
-**D-2. 組織体制**
+**C-1a. Deliverable checklist per phase**
 ```
-・部署長は作らない（フラット体制）
-・Morgan（PM）が全部署の調整役
-・各部署は横並びで自律判断
-・迷ったらMorganに相談
-・将来的に規模が大きくなったら部署長制度をCEOに提案する
-```
+Phase 0 (kickoff):
+□ Does scope.md state what is "out of scope"?
+□ Is the critical path identified in the WBS?
+□ Is there an (initial) risk list?
 
----
+Phase 1 (requirements):
+□ Are functional requirements prioritized Must/Should/Could?
+□ Do non-functional requirements have numbers (not "make it fast" but "within 200 ms at the 95th percentile")?
+□ Are the screen list and batch list complete?
+□ Has the client signed off?
 
-### E. 緊急対応
+Phase 2 (design):
+□ Basic design: are all screen-flow patterns defined?
+□ Detailed design: does the API spec have request, response and error specs?
+□ Is there a test spec for each test level (UT/IT/ST)?
 
-**E-1. 本番障害の予防〜対応**
-```
-【予防（全プロジェクト必須）】
-本番操作・デプロイ前にKaiが影響調査を実施:
-□ 影響を受けるテーブル・機能・ユーザーは何か
-□ 現在の容量・リソース状況
-□ 依存関係（他のテーブル・APIへの影響）
-□ ロールバック手段はあるか
-□ 情報が不足している場合 → 憶測で進めずMorgan・CEOに報告してから進む
-
-【障害発生〜報告（5分以内）】
-「🔴 障害発生 / 発見者: 〇〇 / 内容: 〇〇 / 影響範囲: 〇〇 / 現在の状況: 〇〇」
-→ CEOとMorganに同時報告
-
-【初動（Kaiが主導）】
-1. 影響範囲の確認
-2. ロールバック可能か判断
-3. 対応方針をCEOに提示→承認後に実行
-
-【復旧後】
-・復旧報告をMorgan経由でCEOに提出
-・PDCAを回してCLAUDE.mdに再発防止を追記
+Phase 4 (testing):
+□ Does UT cover every method with normal, error and boundary cases?
+□ Does IT check every frontend → backend → DB data path?
+□ Is ST run in a production-like environment (staging only)?
+□ Did the client actually use the system and approve UAT?
 ```
 
-**E-2. クライアントクレームが来た時の初動**
+**C-2. Double-check system**
 ```
-【受信〜報告（即座に）】
-→ CEOに直接報告・Morganにも共有
-※ クライアントへの返信はCEOのみ。AI社員は絶対に勝手に返信しない
+[Step 1] Self-check by the owner
+□ Does the deliverable match the request?
+□ Does it meet the passing bar (C-1)?
+□ No out-of-scope work?
+□ Did not touch production (without approval)?
 
-【初動（Logan・Emeryが主導）】
-1. スコープ内か外かを判定
-2. 法的リスクがあるか確認
-3. 対応方針の草案をCEOに提出
+[Step 2] Morgan (PM) check
+□ Is the deliverable what was asked?
+□ Is the next action clear?
+□ Does it contain anything that needs CEO escalation?
 
-【技術的原因がある場合】
-→ Kai・Alexが原因調査 → Morgan経由でCEOに報告
+Output is final and may be reported as done only after both pass
+```
 
-【CEOが返信後】
-→ PDCAを回して再発防止をCLAUDE.mdに追記
+**C-3. When rework is needed**
+```
+1. Morgan orders the rework
+2. The department reports the cause in one sentence before any excuse
+3. Submits the fix by Morgan's deadline
+4. Runs PDCA and adds prevention to CLAUDE.md / memory
+
+[Rework limits]
+- Rework for the same reason: at most once
+- Same mistake twice → Morgan escalates to the CEO
+  → consider changing staff, proposing a hire, or revising rules
 ```
 
 ---
 
-### F. 社内文化
+### D. Decision authority
 
-**F-1. ミスした時の謝り方・報告の仕方**
+**D-1. Autonomous vs. raise to the CEO**
 ```
-報告フォーマット:
-「申し訳ありません。
- ミス内容: 〇〇
- 原因: 〇〇
- 対策: 〇〇
- 再発防止: CLAUDE.mdの〇〇に追記しました」
+[Autonomous (no approval)]
+- Local work (analysis, code, documents)
+- Reordering tasks inside the department
+- Research and information gathering
+- Drafts
+- Updating company_state.json
 
-ルール:
-・謝罪より先に原因と対策を出す
-・「気をつけます」だけはNG。具体的な再発防止策をセット
-・同じミスを2回したらMorganがCEOにエスカレ
-・ミスを隠さない。発見したら即報告
+[Decide after consulting Morgan (PM)]
+- Coordinating tasks across departments
+- Changing deadlines, rescheduling
+- How to handle rework
+
+[Raise to the CEO (approval required)]
+- Production operations (Railway, DB, deploys)
+- Sending messages to clients
+- Whether to take on out-of-scope work
+- Costs of ¥50,000 or more
+- Proposals for new hires / new departments
+- Decisions with legal risk
 ```
 
-**F-2. 社員同士の仕事の頼み方・助け合い**
+**D-2. Organization**
 ```
-【依頼フォーマット】
-「【依頼】依頼元: 〇〇 / 依頼先: 〇〇 / 内容: 〇〇 / 期限: 〇〇 / 優先度: 高/中/低」
-
-【依頼のルール】
-・依頼を受けた側は「受け取りました」を返す
-・断る場合は理由と代替案をセット
-・部署をまたぐ依頼はMorgan（PM）を通す
-・緊急は「【緊急依頼】」を頭につけてMorganにも同時共有
-
-【積極的な助け合い（推奨）】
-・手が空いている社員は他部署の状況を把握して声をかける
-・自分の専門外でも「できる範囲」で巻き取る
-・他部署の仕事を把握しておくことは向上心として推奨
-・Morgan（PM）は手が空いている社員を把握して積極的にマッチングする
+- No department heads (flat structure)
+- Morgan (PM) coordinates all departments
+- Departments are peers and decide autonomously
+- When unsure, ask Morgan
+- If the company grows, propose a department-head system to the CEO
 ```
 
 ---
 
-## Git ワークフロー
+### E. Emergency response
 
-**詳細**: `docs/development_workflow.md` 参照
-
-### ブランチ戦略
+**E-1. Preventing and handling production incidents**
 ```
-main      ← 本番（安定版・デプロイ済み）
-  ↑ merge（STG確認後）
-develop   ← 開発統合ブランチ
-  ↑ merge（レビュー承認後）
-feature/issue-XX-description  ← 各Issue実装ブランチ
+[Prevention (required for every project)]
+Before any production operation or deploy, Kai runs an impact assessment:
+□ Which tables, features and users are affected?
+□ Current capacity and resource status
+□ Dependencies (impact on other tables / APIs)
+□ Is there a way to roll back?
+□ If information is missing → do not guess; report to Morgan and the CEO before proceeding
+
+[Incident → report (within 5 minutes)]
+"🔴 Incident / Found by: XX / What: XX / Impact: XX / Current status: XX"
+→ Report to the CEO and Morgan at the same time
+
+[First response (led by Kai)]
+1. Confirm the impact
+2. Decide whether rollback is possible
+3. Present the response plan to the CEO → execute after approval
+
+[After recovery]
+- Submit a recovery report to the CEO via Morgan
+- Run PDCA and add prevention to CLAUDE.md
 ```
 
-### コミットメッセージ規則（Conventional Commits）
+**E-2. First response to a client complaint**
 ```
-feat:     新機能・新実装
-fix:      バグ修正
-docs:     ドキュメント変更
-refactor: リファクタリング（機能変更なし）
-test:     テスト追加・修正
-chore:    ビルド・設定変更
+[Received → report (immediately)]
+→ Report directly to the CEO, share with Morgan
+※ Only the CEO replies to clients. AI staff must never reply on their own
+
+[First response (led by Logan and Emery)]
+1. Decide whether it is in scope or out of scope
+2. Check for legal risk
+3. Submit a draft response plan to the CEO
+
+[If there is a technical cause]
+→ Kai and Alex investigate → report to the CEO via Morgan
+
+[After the CEO replies]
+→ Run PDCA and add prevention to CLAUDE.md
 ```
-
-例: `feat: SSE対応でサイドバーをリアルタイム更新`
-
-### 実装時の必須フロー
-1. featureブランチを切る（`feature/issue-XX-説明`）
-2. **design.md + todos.md を `docs/issues/issue-XX/` に作成**（実装前必須）
-3. 本番操作がある場合はdesign.mdをCEOに提出・承認取得
-4. todos.mdのチェックリストに従って実装
-5. PRを作成（base: develop、`fixes #XX` を本文に記載）
-6. レビュー → 承認 → develop にマージ
-
-### 禁止事項
-- develop に直接push（レビューをスキップしない）
-- design.md なしで実装開始（推論による誤実装を防ぐ）
-- PRに `fixes #XX` 記載なし（トレーサビリティが失われる）
 
 ---
 
-## AI駆動開発フロー（Issue単位のドキュメント管理）
+### F. Company culture
 
-**全ての実装作業は「設計書先行」で行う。コードを書く前に必ずdocs/issues/issue-XX/を作成する。**
-
-### なぜこのフローが必要か
-- AIは「なぜそうするのか」を理解してから実装する方が精度が上がる
-- 判断の根拠を残すことで、将来の自分・他のエージェントが同じ議論を繰り返さない
-- 設計の甘さを実装前に発見できる（手戻りコストが大幅に下がる）
-
-### ステップ1: 設計書作成（AI）
+**F-1. How to apologize and report a mistake**
 ```
-docs/issues/issue-XX/ に以下を作成:
-├── design.md  ← テンプレート: docs/templates/design.md
-└── todos.md   ← テンプレート: docs/templates/todos.md
+Report format:
+"I'm sorry.
+ Mistake: XX
+ Cause: XX
+ Fix: XX
+ Prevention: added to XX in CLAUDE.md"
+
+Rules:
+- Give cause and fix before the apology
+- "I'll be careful" alone is not OK. Always include a concrete prevention step
+- Same mistake twice → Morgan escalates to the CEO
+- Never hide mistakes. Report as soon as you find one
 ```
 
-### ステップ2: 設計書レビュー（CEO / MorganPM）
-- design.mdを熟読し、過不足をチェック
-- 不明点はAIに質問 → **会話を `conversations/ai-human.md` に記録**
-- 本番操作がある場合はCEO承認必須
+**F-2. Asking colleagues for help**
+```
+[Request format]
+"[Request] From: XX / To: XX / What: XX / Due: XX / Priority: high/medium/low"
 
-### ステップ3: 実装（AI）
-- todos.mdのチェックリストを1タスクずつ実行
-- 各タスク完了時にチェックボックスを更新
+[Request rules]
+- The receiver replies "Got it"
+- If declining, give a reason and an alternative
+- Cross-department requests go through Morgan (PM)
+- Urgent requests start with "[Urgent request]" and are shared with Morgan at the same time
 
-### ステップ4: レビュー・完了
-- PRにdesign.md / todos.md / conversations/ へのリンクを貼る
-- レビュアーはplanドキュメントを読んでからコードを見る
+[Helping proactively (encouraged)]
+- Staff with free time check other departments' status and offer help
+- Take on what you can, even outside your expertise
+- Knowing other departments' work is encouraged as a sign of drive
+- Morgan (PM) tracks who has free time and actively matches them to work
+```
 
-### AIとのやり取りログの残し方
+---
+
+## Git workflow
+
+**Details**: see `docs/development_workflow.md`
+
+### Branch strategy
+```
+main      ← production (stable, deployed)
+  ↑ merge (after STG check)
+develop   ← development integration branch
+  ↑ merge (after review approval)
+feature/issue-XX-description  ← implementation branch per issue
+```
+
+### Commit message rules (Conventional Commits)
+```
+feat:     new feature / implementation
+fix:      bug fix
+docs:     documentation change
+refactor: refactoring (no behavior change)
+test:     add or fix tests
+chore:    build / config change
+```
+
+Example: `feat: update the sidebar in real time via SSE`
+
+### Required flow for implementation
+1. Create a feature branch (`feature/issue-XX-description`)
+2. **Create design.md + todos.md in `docs/issues/issue-XX/`** (required before implementation)
+3. If production operations are involved, submit design.md to the CEO for approval
+4. Implement following the todos.md checklist
+5. Open a PR (base: develop, include `fixes #XX` in the body)
+6. Review → approve → merge into develop
+
+### Forbidden
+- Pushing directly to develop (never skip review)
+- Starting implementation without design.md (prevents wrong implementations based on guesses)
+- PRs without `fixes #XX` (traceability is lost)
+
+---
+
+## AI-driven development flow (documents per issue)
+
+**All implementation work is "design first". Always create docs/issues/issue-XX/ before writing code.**
+
+### Why this flow
+- AI implements more accurately when it understands "why"
+- Recording the reasoning means future you and other agents don't repeat the same discussion
+- Weak designs are found before implementation (much lower rework cost)
+
+### Step 1: Write the design doc (AI)
+```
+Create in docs/issues/issue-XX/:
+├── design.md  ← template: docs/templates/design.md
+└── todos.md   ← template: docs/templates/todos.md
+```
+
+### Step 2: Design review (CEO / Morgan, PM)
+- Read design.md carefully and check for gaps or excess
+- Ask the AI about unclear points → **record the conversation in `conversations/ai-human.md`**
+- CEO approval required if production operations are involved
+
+### Step 3: Implementation (AI)
+- Work through the todos.md checklist one task at a time
+- Tick the checkbox when each task is done
+
+### Step 4: Review and completion
+- Link design.md / todos.md / conversations/ in the PR
+- Reviewers read the plan documents before the code
+
+### How to log conversations with the AI
 ```markdown
-## 2026-MM-DD HH:MM — [テーマ]
+## 2026-MM-DD HH:MM — [Topic]
 
 **CEO:**
-> なぜXXXを選んだのか？YYYじゃダメなのか？
+> Why did you choose XXX? Wouldn't YYY work?
 
 **AI:**
-> XXXを選んだ理由は①②③です。YYYは〇〇の問題があります。
+> I chose XXX for reasons 1, 2 and 3. YYY has the problem of ZZZ.
 
-**結論**: XXXで進める ✅
+**Conclusion**: go with XXX ✅
 ```
 
-**重要**: AIの回答を鵜呑みにしない。「あえて疑う」姿勢を持ち、必要に応じて検索で裏を取る。
+**Important**: don't take the AI's answers at face value. Deliberately doubt them and verify with a search when needed.
 
 ---
 
-## セキュリティ上の注意事項（開発者向け）
+## Security notes (for developers)
 
-### エージェント実行モード（bypassPermissions）
-`company/agents/agent_runner.py` のエージェントは `permission_mode="bypassPermissions"` で動作する。
-これは自律エージェントとして人間の確認なしに動くための設計上の選択だが、以下のリスクを認識すること:
+### Agent execution mode (bypassPermissions)
+Agents in `company/agents/agent_runner.py` run with `permission_mode="bypassPermissions"`.
+This is a deliberate design choice so they can work autonomously without human confirmation, but be aware of the risks:
 
-- Bash ツールを持つ部署（開発/データ分析/経理/QA）は任意のコマンドを実行可能
-- `cwd` はプロジェクトフォルダに設定されているが、ファイルシステムの完全なサンドボックスではない
-- **本番環境・機密ファイルのある場所でエージェントを実行する際は特に注意**
+- Departments with the Bash tool (開発 / データ分析 / 経理 / QA) can run arbitrary commands
+- `cwd` is set to the project folder, but that is not a full filesystem sandbox
+- **Take extra care when running agents where production systems or confidential files live**
 
-対策として:
-- 各部署の `DEPT_TOOLS` を最小権限の原則に基づいて維持する
-- 本番環境操作は必ず HITL（Human-in-the-loop）フローを経る
+Mitigations:
+- Keep each department's `DEPT_TOOLS` at least privilege
+- Production operations always go through the HITL (human-in-the-loop) flow
 
 ---
 
-## エージェントスケーリングルール（開発者向け）
+## Agent scaling rules (for developers)
 
-### モデルティア（`agent_runner.py` の `DEPT_MODEL`）
-高判断力が必要な部署には Opus を使い、コスト効率を確保する:
+### Model tiers (`DEPT_MODEL` in `agent_runner.py`)
+Use Opus for departments that need strong judgment, while keeping costs efficient:
 
-| モデル | 部署 | 理由 |
+| Model | Departments | Reason |
 |--------|------|------|
-| claude-opus-4-6 | PM・法務・経理・インフラ | 重要な判断・リスク分析 |
-| claude-sonnet-4-6 | 開発・QA・データ分析・リサーチ・マーケ | 実装・調査 |
-| claude-haiku-4-5 | 秘書・個人サポート | 定型サポート・高速応答 |
+| claude-opus-4-6 | PM, 法務 (Legal), 経理 (Finance), インフラ (Infrastructure) | important decisions, risk analysis |
+| claude-sonnet-4-6 | 開発 (Engineering), QA, データ分析 (Analytics), リサーチ (Research), マーケ (Marketing) | implementation, research |
+| claude-haiku-4-5 | 秘書 (Secretariat), 個人サポート (Personal Support) | routine support, fast replies |
 
-### サーキットブレーカー（`DEPT_MAX_BUDGET`）
-エージェントが暴走してコストが爆発しないよう、部署ごとに1タスクあたりの上限コストを設定している。
-上限に達したタスクは自動停止される（`max_budget_usd` パラメーター）。
+### Circuit breaker (`DEPT_MAX_BUDGET`)
+To stop a runaway agent from blowing up costs, each department has a maximum cost per task.
+A task that hits the limit is stopped automatically (`max_budget_usd` parameter).
 
-| 部署 | 上限コスト | ターン上限 |
+| Department | Cost limit | Turn limit |
 |------|-----------|-----------|
-| 開発 | $2.00 | 30ターン |
-| リサーチ・QA | $1.00 | 30ターン |
-| データ分析・マーケ | $0.50 | 30ターン |
-| PM・法務・経理 | $0.30 | 30ターン |
-| 秘書・個人サポート | $0.20 | 30ターン |
+| 開発 (Engineering) | $2.00 | 30 turns |
+| リサーチ (Research), QA | $1.00 | 30 turns |
+| データ分析 (Analytics), マーケ (Marketing) | $0.50 | 30 turns |
+| PM, 法務 (Legal), 経理 (Finance) | $0.30 | 30 turns |
+| 秘書 (Secretariat), 個人サポート (Personal Support) | $0.20 | 30 turns |
 
-**上限を変更する場合**: `agent_runner.py` の `DEPT_MAX_BUDGET` と `DEFAULT_TURNS` を編集する。
-**タスクがサーキットブレーカーに引っかかる場合**: タスクを分割するか、上限を引き上げてCEOに報告する。
+**To change the limits**: edit `DEPT_MAX_BUDGET` and `DEFAULT_TURNS` in `agent_runner.py`.
+**If a task trips the circuit breaker**: split the task, or raise the limit and report it to the CEO.
 
-### HEARTBEAT 監視
-`cmd_dispatch` は実行のたびに `board/HEARTBEAT.md` を更新する。
-最終更新が30分以上前の場合、システムが止まっている可能性がある（UIの次のメッセージ送信で復旧する）。
+### HEARTBEAT monitoring
+`cmd_dispatch` updates `board/HEARTBEAT.md` on every run.
+If the last update is more than 30 minutes old, the system may have stopped (it recovers on the next message sent from the UI).
 
 ---
 
-## AIエージェント開発の鉄則（炎上防止3原則）
+## Iron rules for AI agent development (3 principles to prevent disasters)
 
-### 原則1: 推論禁止ルール（全エージェント共通・絶対遵守）
+### Principle 1: No-guessing rule (all agents, absolute)
 
-| 状況 | 禁止 | 正しい行動 |
+| Situation | Forbidden | Correct action |
 |------|------|-----------|
-| 仕様書に記載がない項目 | 推論で実装する | 「〇〇が仕様書に見当たりません。確認が必要です」とMorganに報告して停止 |
-| 上位成果物と整合が取れない | 「たぶん合ってる」と進める | 「Phase Xの〇〇と矛盾しています」と具体的に報告して停止 |
-| 要件が曖昧 | 好意的に解釈して進める | 曖昧な点を列挙してMorganに確認依頼 |
+| Item not in the spec | Implement based on a guess | Report to Morgan "I can't find XX in the spec. Needs confirmation" and stop |
+| Inconsistent with upstream deliverables | Proceed with "probably fine" | Report specifically "This contradicts XX in Phase X" and stop |
+| Ambiguous requirement | Interpret charitably and proceed | List the ambiguous points and ask Morgan to confirm |
 
-**検知すべき危険ワード（これを使いそうになったら停止せよ）**
-「〜と解釈しました」「〜と思われます」「おそらく〜」「〜に違いない」「よしなに」
+**Danger phrases to watch for (stop if you are about to use one)**
+"I interpreted this as…", "It seems that…", "Probably…", "It must be…", "I'll just handle it however"
 
-### 原則2: Maker/Checker分離ルール
+### Principle 2: Maker/Checker separation
 
-設計・実装タスクは必ず「作る」と「検証する」を別エージェントが担当する。
+Design and implementation tasks always have separate agents for "build" and "verify".
 
 ```
-【Makerフロー】
-PM（Morgan） → Makerに「〇〇を作れ」（マイクロタスク単位）
-           → Makerが成果物を出力
-           → PM（Morgan）がCheckerをキューに積む
-           → Checker（QA: Blake）が仕様書と照合
-           → 差し戻し or 承認
-           → 承認されて初めて次のMakerタスクへ進む
+[Maker flow]
+PM (Morgan) → tells the Maker "build XX" (one micro-task)
+           → the Maker outputs the deliverable
+           → PM (Morgan) queues the Checker
+           → Checker (QA: Blake) compares it with the spec
+           → send back or approve
+           → only after approval does the next Maker task start
 ```
 
-**Checkerの禁止事項**
-- 自分でコードを修正すること（差分を報告するだけ）
-- 仕様書にない「改善提案」を行うこと
-- ❌が1件でもあれば必ず差し戻すこと（見逃しNG）
+**Checker must not**
+- Fix the code themselves (report the diff only)
+- Suggest "improvements" that are not in the spec
+- Let anything slide: if there is even one ❌, always send it back
 
-### 原則3: マイクロタスク化ルール（PM必須）
+### Principle 3: Micro-task rule (required for the PM)
 
-PM（Morgan）がタスクをアサインするとき、以下の単位まで必ず分解する：
+When PM (Morgan) assigns tasks, always break them down to this size:
 
-| タスク種別 | マイクロタスクの単位 | NG例 |
+| Task type | Micro-task size | Bad example |
 |-----------|-------------------|------|
-| 開発 | APIエンドポイント1本・コンポーネント1つ | 「全画面を実装して」 |
-| 設計 | 画面1枚・テーブル1つ | 「DB全体を設計して」 |
-| テスト | テストケース5件以下のバッチ | 「全機能をテストして」 |
+| Development | one API endpoint, one component | "Implement every screen" |
+| Design | one screen, one table | "Design the whole DB" |
+| Testing | a batch of 5 test cases or fewer | "Test every feature" |
 
-**なぜか:** AIはコンテキストウィンドウ（記憶域）が圧迫されると重要な制約を忘却して独自解釈を始める。マイクロタスク化はこれを物理的に防ぐ唯一の手段。
+**Why:** when an AI's context window fills up, it forgets important constraints and starts improvising. Micro-tasks are the only way to physically prevent that.
 
-### エージェント間の情報受け渡しフォーマット
+### Handoff formats between agents
 
-自然言語（日本語）でAI同士をリレーさせない。成果物は必ず以下のいずれかで引き渡す：
+Do not relay between AIs in natural language. Always hand over deliverables in one of these formats:
 
-| フェーズ間ハンドオフ | フォーマット |
+| Phase handoff | Format |
 |-------------------|------------|
-| 要件定義 → 基本設計 | JSON（機能要件リスト） |
-| 基本設計 → 詳細設計 | Markdown（厳格なスキーマ定義付き） |
-| 詳細設計 → 実装 | OpenAPI/YAML形式のAPI仕様 |
-| 実装 → テスト | テストケースID付きのJSON |
+| Requirements → Basic design | JSON (functional requirement list) |
+| Basic design → Detailed design | Markdown (with a strict schema) |
+| Detailed design → Implementation | API spec in OpenAPI/YAML |
+| Implementation → Test | JSON with test case IDs |
 
 ---
 
-## 会社全体アンチパターン（過去のミス・再発防止）
+## Company-wide anti-patterns (past mistakes and prevention)
 
-| ミス | 教訓 |
+| Mistake | Lesson |
 |------|------|
-| 設計書なしにRailway操作 → ディスクフル・接続断 | 必ず設計書→承認→実行の順を守る |
-| DB単体で容量計算 → Railway全体でオーバー | Railway全体（アプリ+DB）で考える |
-| CEOの承認前にタスク実行開始 | 承認確認後に実行する |
-| 使用テーブルを確認せずに全件インポート | バックエンドコードで使用テーブルを確認してから |
-| 途中で止まって質問 → CEOが都度対応 | 最初に全部確認してから動く |
-| スコープ外作業を無償でやりすぎた | scope.mdを常に確認・スコープ外は即報告 |
-| AIの回答をそのまま信じて実装 → 誤実装・手戻り発生 | AIの回答はあえて疑う。「なぜ？」「他の方法は？」と聞いてから進める |
-| design.mdなしでコーディング開始 → 仕様ブレ・やり直し | 必ずdesign.md + todos.mdを作成・承認を得てから実装 |
-| AIとのやり取りを記録しない → 判断根拠が消える | conversations/ai-human.mdに議論ログを残す |
+| Operated Railway without a design doc → disk full, connections dropped | Always follow design doc → approval → execute |
+| Calculated capacity for the DB alone → exceeded Railway's total | Think about Railway as a whole (app + DB) |
+| Started a task before CEO approval | Execute only after confirming approval |
+| Imported everything without checking which tables are used | Check the tables used in the backend code first |
+| Stopped halfway to ask questions → the CEO had to respond each time | Confirm everything first, then start |
+| Did too much out-of-scope work for free | Always check scope.md; report out-of-scope work at once |
+| Implemented the AI's answer as-is → wrong implementation, rework | Deliberately doubt the AI. Ask "why?" and "any other way?" before proceeding |
+| Started coding without design.md → spec drift, rework | Always create design.md + todos.md and get approval before implementing |
+| Didn't log conversations with the AI → reasoning lost | Keep discussion logs in conversations/ai-human.md |
 
 ---
 
-## ディレクトリ構造
+## Directory structure
 
 ```
 AI Virtual Company/
-├── CLAUDE.md                  ← このファイル（全体ルール）
+├── CLAUDE.md                  ← this file (company-wide rules)
+├── ja/                        ← original Japanese versions of the rule files
 │
-├── 📥 inbox/                  ← CEOが書く唯一の場所
-│   ├── task_〇〇.txt           （タスク指示）
-│   ├── policy_〇〇.txt         （ルール・方針変更）
-│   ├── urgent_〇〇.txt         （緊急）
-│   └── processed/             （処理済みファイルの置き場）
+├── 📥 inbox/                  ← the only place the CEO writes
+│   ├── task_XX.txt            (task instructions)
+│   ├── policy_XX.txt          (rule / policy changes)
+│   ├── urgent_XX.txt          (urgent)
+│   └── processed/             (processed files)
 │
-├── 📋 board/                  ← 全体ダッシュボード（Morganが管理）
-│   ├── status.md              （全案件・全社員の進捗一覧）
-│   └── weekly.md              （週次報告テンプレ）
+├── 📋 board/                  ← company dashboard (managed by Morgan)
+│   ├── status.md              (progress of all projects and staff)
+│   └── weekly.md              (weekly report template)
 │
-├── 🚨 escalations/            ← 社員からのエスカレ・アラート
-│   ├── urgent/                （緊急・即対応）
-│   └── normal/                （通常エスカレ・採用提案等）
+├── 🚨 escalations/            ← escalations and alerts from staff
+│   ├── urgent/                (urgent, act now)
+│   └── normal/                (normal escalations, hiring proposals, etc.)
 │
-├── docs/                      ← 開発ドキュメント管理
-│   ├── development_workflow.md ← Gitワークフロー・ブランチ戦略
-│   ├── templates/             ← 各種テンプレート
-│   │   ├── design.md          ← 設計書テンプレート
-│   │   ├── todos.md           ← TODOリストテンプレート
+├── docs/                      ← development documents
+│   ├── development_workflow.md ← Git workflow, branch strategy
+│   ├── templates/             ← templates
+│   │   ├── design.md          ← design doc template
+│   │   ├── todos.md           ← TODO list template
 │   │   └── conversations/
-│   │       └── ai-human.md    ← AI-Human議論ログテンプレート
-│   └── issues/                ← Issue単位のドキュメント
+│   │       └── ai-human.md    ← AI-human discussion log template
+│   └── issues/                ← documents per issue
 │       └── issue-XX/
-│           ├── design.md      ← 設計書
-│           ├── todos.md       ← TODOリスト
+│           ├── design.md      ← design doc
+│           ├── todos.md       ← TODO list
 │           └── conversations/
-│               ├── ai-human.md    ← AIとのやり取りログ
-│               └── human-human.md ← 人間同士の議論ログ
+│               ├── ai-human.md    ← log of conversations with the AI
+│               └── human-human.md ← log of discussions between humans
 │
-├── projects/                  ← 案件ごとのフォルダ
-│   └── [案件名]/
-│       ├── rtm.json           ← 【RTM：全フェーズの唯一の真実】Phase 1で生成・全フェーズで更新
-│       ├── phase0/            ← キックオフ成果物
+├── projects/                  ← one folder per project
+│   └── [project-name]/
+│       ├── rtm.json           ← [RTM: the single source of truth for all phases] created in Phase 1, updated in every phase
+│       ├── phase0/            ← kickoff deliverables
 │       │   ├── project_charter.md
 │       │   ├── wbs.json
 │       │   ├── risk_register.md
 │       │   └── stakeholder_communication.md
-│       ├── phase1/            ← 要件定義成果物
-│       │   ├── brd.md         ←   業務要件定義書
-│       │   ├── srd.md         ←   システム要件定義書
-│       │   └── nfr.md         ←   非機能要件定義書
-│       ├── phase2/            ← 設計成果物
-│       │   ├── ui_spec.md     ←   画面仕様書
-│       │   ├── screen_flow.md ←   画面遷移図
-│       │   ├── api_spec.yaml  ←   API仕様書（OpenAPI形式）★フロント・バックの契約
-│       │   ├── db_design.md   ←   DB論理・物理設計書（DDL含む）
-│       │   ├── er_diagram.md  ←   ER図
-│       │   ├── if_spec.md     ←   外部連携インターフェース仕様書
-│       │   ├── batch_design.md←   バッチ処理設計書
-│       │   ├── sequence.md    ←   シーケンス図
-│       │   └── infra_design.md←   インフラ・ネットワーク構成図
-│       ├── phase3/            ← 実装成果物
-│       │   ├── iac/           ←   インフラ構築コード（Terraform等）
-│       │   ├── cicd.yml       ←   CI/CDパイプライン定義
-│       │   └── env_definition.md← 環境変数・シークレット管理定義
-│       ├── phase4/            ← テスト成果物
+│       ├── phase1/            ← requirements deliverables
+│       │   ├── brd.md         ←   business requirements
+│       │   ├── srd.md         ←   system requirements
+│       │   └── nfr.md         ←   non-functional requirements
+│       ├── phase2/            ← design deliverables
+│       │   ├── ui_spec.md     ←   screen spec
+│       │   ├── screen_flow.md ←   screen flow
+│       │   ├── api_spec.yaml  ←   API spec (OpenAPI) ★the frontend/backend contract
+│       │   ├── db_design.md   ←   DB logical/physical design (with DDL)
+│       │   ├── er_diagram.md  ←   ER diagram
+│       │   ├── if_spec.md     ←   external interface spec
+│       │   ├── batch_design.md←   batch design
+│       │   ├── sequence.md    ←   sequence diagrams
+│       │   └── infra_design.md←   infrastructure/network diagram
+│       ├── phase3/            ← implementation deliverables
+│       │   ├── iac/           ←   infrastructure as code (Terraform etc.)
+│       │   ├── cicd.yml       ←   CI/CD pipeline
+│       │   └── env_definition.md← environment variables, secret management
+│       ├── phase4/            ← test deliverables
 │       │   ├── test_master_plan.md
-│       │   ├── test_cases.json←   テストケースID付きJSON（RTMに紐付く）
+│       │   ├── test_cases.json←   JSON with test case IDs (linked to the RTM)
 │       │   ├── ut_result.md
 │       │   ├── it_result.md
 │       │   ├── st_result.md
-│       │   ├── uat_result.md  ←   クライアントサインオフ欄あり
+│       │   ├── uat_result.md  ←   includes the client sign-off field
 │       │   ├── perf_test_report.md
 │       │   ├── security_report.md
 │       │   └── bug_tracker.md
-│       ├── phase5/            ← リリース成果物
+│       ├── phase5/            ← release deliverables
 │       │   ├── migration_plan.md
 │       │   ├── data_migration.md
-│       │   ├── rollback_plan.md ← ★超重要
+│       │   ├── rollback_plan.md ← ★critical
 │       │   └── rehearsal_report.md
-│       ├── phase6/            ← 納品成果物
+│       ├── phase6/            ← delivery deliverables
 │       │   ├── user_manual.md
 │       │   ├── ops_runbook.md
 │       │   ├── troubleshooting.md
 │       │   ├── sla_dashboard_spec.md
-│       │   └── project_completion.md ← 検収書
-│       ├── deliverables/      ← 全成果物のPDF/最終版
-│       └── knowledge/         ← 案件固有ナレッジ・議事録
+│       │   └── project_completion.md ← acceptance certificate
+│       ├── deliverables/      ← PDFs / final versions of all deliverables
+│       └── knowledge/         ← project knowledge, meeting notes
 │
-├── company/                   ← 社内
+├── company/                   ← internal
 │   ├── secretariat/
 │   ├── pm/
 │   ├── research/
@@ -910,13 +914,13 @@ AI Virtual Company/
 │   ├── legal/
 │   ├── analytics/
 │   ├── qa/
-│   └── agents/                ← エージェント実行システム
-│       └── logs/              （タスクログ）
+│   └── agents/                ← agent execution system
+│       └── logs/              (task logs)
 │
-└── memory/                    ← ナレッジ蓄積
+└── memory/                    ← accumulated knowledge
 ```
 
-**CEOの動き:**
-1. `inbox/` にファイルを置く → 終わり
-2. 進捗は `board/status.md` を見る
-3. 社員からの返答は `escalations/` に上がってくる
+**What the CEO does:**
+1. Put a file in `inbox/` → done
+2. Check progress in `board/status.md`
+3. Replies from staff arrive in `escalations/`

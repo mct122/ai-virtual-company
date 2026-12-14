@@ -1,11 +1,11 @@
 """
-AI Virtual Company — 定例会議スケジューラー
-毎日指定時刻に standup.py を自動実行するデーモン
+AI Virtual Company — stand-up scheduler.
+A daemon that runs standup.py every day at a set time and dispatches the inbox.
 
-使い方:
-    python -X utf8 scheduler.py              # デフォルト 09:00
-    python -X utf8 scheduler.py --time 08:30 # 時刻を指定
-    python -X utf8 scheduler.py --now        # 今すぐ実行（テスト用）
+Usage:
+    python -X utf8 scheduler.py              # default 09:00
+    python -X utf8 scheduler.py --time 08:30 # pick a time
+    python -X utf8 scheduler.py --now        # run now (for testing)
 """
 import sys, os, io, subprocess, argparse, time
 from datetime import datetime, timedelta
@@ -19,20 +19,20 @@ if sys.stdin.encoding != "utf-8":
 try:
     import schedule
 except ImportError:
-    print("schedule ライブラリが必要です。インストールしています...")
+    print("The schedule library is required. Installing it...")
     subprocess.run([sys.executable, "-m", "pip", "install", "schedule"], check=True)
     import schedule
 
 STANDUP_SCRIPT = Path(__file__).parent / "standup.py"
 COMPANY_PY     = Path(__file__).parent / "company.py"
 DEFAULT_TIME   = "09:00"
-DEFAULT_DISPATCH_INTERVAL = 15   # 分
+DEFAULT_DISPATCH_INTERVAL = 15   # minutes
 
 # ────────────────────────────
 def run_standup():
-    """standup.py をサブプロセスとして実行する"""
+    """Run standup.py as a subprocess."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"\n[{now}] 定例会議を開始します...", flush=True)
+    print(f"\n[{now}] Starting the stand-up...", flush=True)
 
     result = subprocess.run(
         [sys.executable, "-X", "utf8", str(STANDUP_SCRIPT)],
@@ -42,13 +42,13 @@ def run_standup():
     )
 
     if result.returncode != 0:
-        print(f"[警告] standup.py が終了コード {result.returncode} で終了しました", flush=True)
+        print(f"[Warning] standup.py exited with code {result.returncode}", flush=True)
 
 def run_dispatch():
-    """company.py dispatch をサブプロセスとして実行する"""
+    """Run `company.py dispatch` as a subprocess."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    # inbox に何もなければスキップ（ログを汚さない）
+    # Nothing in the inbox: skip (keeps the log clean)
     agents_dir = COMPANY_PY.parent
     projects_inbox = agents_dir.parent.parent / "projects" / "_inbox"
     inbox = agents_dir / "inbox"
@@ -60,7 +60,7 @@ def run_dispatch():
     if not has_tasks:
         return
 
-    print(f"\n[{now}] インボックスにタスクあり → dispatch を実行します...", flush=True)
+    print(f"\n[{now}] Tasks in the inbox -> running dispatch...", flush=True)
     result = subprocess.run(
         [sys.executable, "-X", "utf8", str(COMPANY_PY), "dispatch"],
         cwd=str(COMPANY_PY.parent),
@@ -68,11 +68,11 @@ def run_dispatch():
         text=True,
     )
     if result.returncode != 0:
-        print(f"[警告] dispatch が終了コード {result.returncode} で終了しました", flush=True)
+        print(f"[Warning] dispatch exited with code {result.returncode}", flush=True)
 
 # ────────────────────────────
 def print_status(run_time: str, dispatch_interval: int):
-    """次回実行時刻を表示する"""
+    """Show when the next run happens."""
     now  = datetime.now()
     h, m = map(int, run_time.split(":"))
     next_run = now.replace(hour=h, minute=m, second=0, microsecond=0)
@@ -83,26 +83,26 @@ def print_status(run_time: str, dispatch_interval: int):
     mins  = rem // 60
 
     print("=" * 60)
-    print("  📅 AI Virtual Company — 自律スケジューラー")
-    print(f"  定例会議: 毎日 {run_time}")
-    print(f"  次回定例: {next_run.strftime('%Y-%m-%d %H:%M')} （あと {hours}時間{mins}分）")
-    print(f"  インボックス: {dispatch_interval}分ごとにチェック・dispatch")
-    print("  終了: Ctrl+C")
+    print("  📅 AI Virtual Company — autonomous scheduler")
+    print(f"  Stand-up: every day at {run_time}")
+    print(f"  Next stand-up: {next_run.strftime('%Y-%m-%d %H:%M')} (in {hours}h {mins}m)")
+    print(f"  Inbox: checked and dispatched every {dispatch_interval} min")
+    print("  Stop: Ctrl+C")
     print("=" * 60, flush=True)
 
 # ────────────────────────────
 def main():
-    parser = argparse.ArgumentParser(description="AI Virtual Company 自律スケジューラー")
+    parser = argparse.ArgumentParser(description="AI Virtual Company — autonomous scheduler")
     parser.add_argument("--time", default=DEFAULT_TIME,
-                        help=f"定例会議の実行時刻 HH:MM 形式（デフォルト: {DEFAULT_TIME}）")
+                        help=f"stand-up time as HH:MM (default: {DEFAULT_TIME})")
     parser.add_argument("--dispatch-interval", type=int, default=DEFAULT_DISPATCH_INTERVAL,
                         dest="dispatch_interval",
-                        help=f"インボックスのチェック間隔（分、デフォルト: {DEFAULT_DISPATCH_INTERVAL}）")
+                        help=f"inbox check interval in minutes (default: {DEFAULT_DISPATCH_INTERVAL})")
     parser.add_argument("--now", action="store_true",
-                        help="今すぐ定例会議を実行する（テスト用）")
+                        help="run the stand-up now (for testing)")
     parser.add_argument("--dispatch-now", action="store_true",
                         dest="dispatch_now",
-                        help="今すぐ dispatch を実行する（テスト用）")
+                        help="run dispatch now (for testing)")
     args = parser.parse_args()
 
     if args.now:
@@ -116,24 +116,24 @@ def main():
     try:
         datetime.strptime(run_time, "%H:%M")
     except ValueError:
-        print(f"エラー: 時刻の形式が正しくありません。HH:MM で指定してください（例: 09:00）")
+        print(f"Error: invalid time format. Use HH:MM (e.g. 09:00).")
         sys.exit(1)
 
-    # スケジュール設定
+    # Set up the schedule
     schedule.every().day.at(run_time).do(run_standup)
     schedule.every(args.dispatch_interval).minutes.do(run_dispatch)
     print_status(run_time, args.dispatch_interval)
 
-    # 起動直後に dispatch を1回実行（溜まったタスクを即処理）
+    # Dispatch once at start-up (handle any queued tasks right away)
     run_dispatch()
 
-    # メインループ
+    # Main loop
     try:
         while True:
             schedule.run_pending()
             time.sleep(30)
     except KeyboardInterrupt:
-        print("\n\nスケジューラーを停止しました。")
+        print("\n\nScheduler stopped.")
 
 # ────────────────────────────
 if __name__ == "__main__":

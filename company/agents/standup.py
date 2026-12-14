@@ -1,6 +1,6 @@
 """
-AI Virtual Company — 朝の定例会議
-単体実行: python -X utf8 standup.py
+AI Virtual Company — morning stand-up meeting.
+Run on its own: python -X utf8 standup.py
 """
 import sys, os, io, json, random, time
 from datetime import datetime, date
@@ -22,24 +22,28 @@ MODEL     = "claude-haiku-4-5"
 STATE_FILE = Path(__file__).parent / "state" / "company_state.json"
 LOG_DIR    = Path(__file__).parent / "logs"
 
+# Placeholder for an agent whose batch request failed
+NO_REMARK = "(no remark)"
+
+# Department key (roster data identifier) -> emoji
 DEPT_EMOJI = {
     "マーケ": "📣", "リサーチ": "🔍", "PM": "📋",
     "データ分析": "📊", "開発": "💻", "秘書": "📅",
     "経理": "💰", "法務": "⚖️", "個人サポート": "🤝", "QA": "🔎",
 }
 
-# 雑談に参加するエージェント候補
+# Agents who may join the casual chat
 CHAT_AGENTS = ["Sam", "Morgan", "Alex", "Riley", "Casey", "Sky", "Robin", "Jamie", "Drew"]
 
 CHAT_TOPICS = [
-    "最近ハマってること",
-    "今日の気分",
-    "社内で気になってること",
-    "最近見た映画やドラマ",
-    "仕事で困ってること・愚痴",
-    "これからの会社の方向性",
-    "今週末の予定",
-    "最近食べたうまいもの",
+    "something you're into lately",
+    "how you're feeling today",
+    "something on your mind at work",
+    "a film or series you watched recently",
+    "a work problem or gripe",
+    "where the company should head next",
+    "plans for this weekend",
+    "something tasty you ate recently",
 ]
 
 # ────────────────────────────
@@ -51,7 +55,7 @@ def load_api_key() -> str:
         key = key_file.read_text(encoding="utf-8").strip()
         if key:
             return key
-    print("エラー: APIキーが見つかりません")
+    print("Error: no API key found")
     sys.exit(1)
 
 def load_state() -> dict:
@@ -63,13 +67,13 @@ def load_state() -> dict:
     return {"projects": [], "escalations": []}
 
 def play_alert():
-    """アラート音を鳴らす（Windows限定）"""
+    """Play an alert sound (Windows only)."""
     try:
         import winsound
         for freq, dur in [(1200, 200), (800, 200), (1200, 400)]:
             winsound.Beep(freq, dur)
     except Exception:
-        # フォールバック: ターミナルベル
+        # Fallback: terminal bell
         print("\a\a\a", end="", flush=True)
 
 def call_agent(client, agent_key: str, user_prompt: str,
@@ -81,8 +85,8 @@ def call_agent(client, agent_key: str, user_prompt: str,
         print(f"\n{emoji} {agent_key}: ", end="", flush=True)
     text = ""
     try:
-        # Prompt Caching: system prompt をコンテンツブロック形式で渡してキャッシュ対象にする
-        # キャラクター設定は毎会議で変わらないため ephemeral キャッシュが有効
+        # Prompt caching: pass the system prompt as a content block so it can be cached.
+        # The character does not change between meetings, so an ephemeral cache pays off.
         system_blocks = [
             {
                 "type": "text",
@@ -100,22 +104,22 @@ def call_agent(client, agent_key: str, user_prompt: str,
                 text += chunk
         print()
     except Exception as e:
-        print(f"[エラー: {e}]")
+        print(f"[Error: {e}]")
     return text
 
 # ────────────────────────────
 def run_standup_batch(client: anthropic.Anthropic, participants: list[dict]) -> list[str]:
     """
-    Batch API を使って複数エージェントの発言を並列取得する。
+    Get several agents' remarks in parallel with the Batch API.
 
     participants: [
-        {"key": "Sam", "system": "...", "message": "朝の発言をください"},
+        {"key": "Sam", "system": "...", "message": "Your morning update, please"},
         ...
     ]
 
-    Returns: 各参加者の発言テキストリスト（元の順序を保持）
+    Returns: one remark per participant, in the original order
     """
-    # バッチリクエストを組み立てる
+    # Build the batch requests
     requests = [
         Request(
             custom_id=p["key"],
@@ -126,7 +130,7 @@ def run_standup_batch(client: anthropic.Anthropic, participants: list[dict]) -> 
                     {
                         "type": "text",
                         "text": p["system"],
-                        "cache_control": {"type": "ephemeral"}  # キャラ設定をキャッシュ
+                        "cache_control": {"type": "ephemeral"}  # cache the character
                     }
                 ],
                 messages=[{"role": "user", "content": p["message"]}]
@@ -135,19 +139,19 @@ def run_standup_batch(client: anthropic.Anthropic, participants: list[dict]) -> 
         for p in participants
     ]
 
-    # バッチを送信する
+    # Send the batch
     batch = client.messages.batches.create(requests=requests)
-    print(f"  📦 バッチ送信完了 (ID: {batch.id}), {len(requests)}件")
+    print(f"  📦 Batch sent (ID: {batch.id}), {len(requests)} request(s)")
 
-    # 完了するまでポーリングで待機する
+    # Poll until it is done
     while True:
         batch = client.messages.batches.retrieve(batch.id)
         if batch.processing_status == "ended":
             break
-        print(f"  ⏳ バッチ処理中... ({batch.request_counts.processing}件残り)")
+        print(f"  ⏳ Batch processing... ({batch.request_counts.processing} left)")
         time.sleep(5)
 
-    # 結果を custom_id をキーにして収集する
+    # Collect results keyed by custom_id
     results: dict[str, str] = {}
     for result in client.messages.batches.results(batch.id):
         if result.result.type == "succeeded":
@@ -155,20 +159,20 @@ def run_standup_batch(client: anthropic.Anthropic, participants: list[dict]) -> 
             text = next((b.text for b in msg.content if b.type == "text"), "")
             results[result.custom_id] = text
         else:
-            # エラーが発生したリクエストはプレースホルダーで埋める
-            results[result.custom_id] = "（発言なし）"
+            # Failed requests get a placeholder
+            results[result.custom_id] = NO_REMARK
 
-    # 元の参加者リストの順序を維持して返す
-    return [results.get(p["key"], "（発言なし）") for p in participants]
+    # Return in the original participant order
+    return [results.get(p["key"], NO_REMARK) for p in participants]
 
 
 # ────────────────────────────
 def check_alerts(state: dict) -> list:
-    """問題を検出してアラートリストを返す"""
+    """Detect problems and return a list of alerts."""
     alerts = []
     open_esc = [e for e in state.get("escalations", []) if e.get("status") == "open"]
     if open_esc:
-        alerts.append(f"未解決エスカレーション {len(open_esc)}件")
+        alerts.append(f"Open escalations: {len(open_esc)}")
 
     high_pending = []
     for proj in state.get("projects", []):
@@ -176,10 +180,10 @@ def check_alerts(state: dict) -> list:
             continue
         for task in proj.get("tasks", []):
             if task.get("priority") == "high" and task.get("status") == "pending":
-                high_pending.append(f"{task['description'][:30]}…（担当: {task.get('owner','?')}）")
+                high_pending.append(f"{task['description'][:30]}… (owner: {task.get('owner','?')})")
 
     if high_pending:
-        alerts.append(f"高優先度タスクが未着手: {len(high_pending)}件")
+        alerts.append(f"High-priority tasks not started: {len(high_pending)}")
         for t in high_pending[:3]:
             alerts.append(f"  └ {t}")
 
@@ -187,47 +191,47 @@ def check_alerts(state: dict) -> list:
 
 # ────────────────────────────
 def run_task_review(client, active_tasks: list, alerts: list):
-    """タスクレビュー会議"""
-    # 担当者ごとにまとめる
+    """Task review meeting."""
+    # Group by owner
     by_owner: dict = {}
     for item in active_tasks:
-        owner = item["task"].get("owner", "未割当")
+        owner = item["task"].get("owner", "unassigned")
         by_owner.setdefault(owner, []).append(item)
 
-    # PM開会
+    # PM opens
     task_summary = "\n".join(
         f"- [{t['task'].get('priority','medium')}] {t['task']['description']} "
-        f"（{t['project']}）"
+        f"({t['project']})"
         for t in active_tasks
     )
     pm_prompt = (
-        f"今日の定例会議を開会してください。\n"
-        f"現在のアクティブタスク一覧:\n{task_summary}\n\n"
-        f"{'⚠️ アラート: ' + ' / '.join(alerts) if alerts else ''}\n"
-        "簡潔に開会して、各担当者への確認ポイントを伝えてください（150字以内）。"
+        f"Please open today's stand-up.\n"
+        f"Current active tasks:\n{task_summary}\n\n"
+        f"{'⚠️ Alerts: ' + ' / '.join(alerts) if alerts else ''}\n"
+        "Open briefly and tell each owner what you want them to cover (under 60 words)."
     )
     call_agent(client, "Morgan", pm_prompt, max_tokens=300)
 
-    # 各担当者が報告（Batch API で並列送信）
+    # Each owner reports (sent in parallel through the Batch API)
     valid_owners = [(owner, items) for owner, items in by_owner.items() if owner in AGENTS]
 
     participants = []
     for owner, items in valid_owners:
-        tasks_text = "\n".join(f"- {i['task']['description']}（{i['project']}）" for i in items)
+        tasks_text = "\n".join(f"- {i['task']['description']} ({i['project']})" for i in items)
         participants.append({
             "key": owner,
             "system": AGENTS[owner]["system_prompt"],
             "message": (
-                f"今日の定例会議。あなたの担当タスク:\n{tasks_text}\n\n"
-                "今日の作業予定と現状を、キャラクターらしく簡潔に報告してください（120字以内）。"
+                f"Today's stand-up. Your tasks:\n{tasks_text}\n\n"
+                "In character, briefly report your plan for today and where things stand (under 50 words)."
             ),
         })
 
-    # バッチで全員の発言を一括取得する
-    print("\n  📦 担当者報告をバッチ送信します...")
+    # Get everyone's report in one batch
+    print("\n  📦 Sending the owners' reports as a batch...")
     responses = run_standup_batch(client, participants)
 
-    # 結果を表示してトランスクリプトに蓄積する
+    # Print the results and build the transcript
     transcript = ""
     for (owner, _items), resp in zip(valid_owners, responses):
         dept  = AGENTS[owner]["department"]
@@ -235,24 +239,24 @@ def run_task_review(client, active_tasks: list, alerts: list):
         print(f"\n{emoji} {owner}: {resp}")
         transcript += f"{owner}: {resp}\n"
 
-    # PM閉会
+    # PM closes
     close_prompt = (
-        f"全員の報告を受けました。\n{transcript}\n"
-        + (f"⚠️ アラート: {' / '.join(alerts)}\n" if alerts else "")
-        + "会議をまとめて、今日の優先事項を一言で締めてください（100字以内）。"
+        f"Everyone has reported.\n{transcript}\n"
+        + (f"⚠️ Alerts: {' / '.join(alerts)}\n" if alerts else "")
+        + "Wrap up the meeting and close with today's priority in one line (under 40 words)."
     )
     call_agent(client, "Morgan", close_prompt, max_tokens=250)
 
 # ────────────────────────────
 def run_casual_chat(client):
-    """タスクなし → 雑談タイム（Batch API で並列送信）"""
+    """No tasks: casual chat time (sent in parallel through the Batch API)."""
     agents = random.sample(CHAT_AGENTS, min(3, len(CHAT_AGENTS)))
     topic  = random.choice(CHAT_TOPICS)
-    print(f"\n💬 今日は特にタスクがありません。テーマ:「{topic}」")
+    print(f"\n💬 No tasks today. Topic: \"{topic}\"")
 
-    # 雑談は全員同時に発言させる（バッチ並列）
-    # 注: 逐次実装では前の発言を history として渡していたが、
-    #     バッチ API は並列処理のため、全員が最初の状態で発言を生成する
+    # Everyone speaks at once (parallel batch).
+    # Note: the old sequential version passed earlier remarks as history; with the
+    #       Batch API every agent answers from the same starting point.
     participants = []
     for agent_key in agents:
         if agent_key not in AGENTS:
@@ -261,17 +265,17 @@ def run_casual_chat(client):
             "key": agent_key,
             "system": AGENTS[agent_key]["system_prompt"],
             "message": (
-                f"社内の自由時間。みんなで「{topic}」について雑談しています。\n"
-                "（まだ誰も話していない）\n\n"
-                "キャラクターらしく、自然に一言（100字以内）。"
+                f"Free time at the office. Everyone is chatting about \"{topic}\".\n"
+                "(Nobody has spoken yet.)\n\n"
+                "Say one natural line, in character (under 40 words)."
             ),
         })
 
-    # バッチで全員の発言を一括取得する
-    print("  📦 雑談をバッチ送信します...")
+    # Get everyone's line in one batch
+    print("  📦 Sending the casual chat as a batch...")
     responses = run_standup_batch(client, participants)
 
-    # 結果を順番に表示する
+    # Print the results in order
     for p, resp in zip(participants, responses):
         agent_key = p["key"]
         dept  = AGENTS[agent_key]["department"]
@@ -281,10 +285,10 @@ def run_casual_chat(client):
 # ────────────────────────────
 # ────────────────────────────
 def save_daily_report(now: datetime, content: str, alerts: list):
-    """本日のサマリーをログファイルに保存してCEOにエスカレーション"""
+    """Save today's summary to a log file and show the CEO report."""
     LOG_DIR.mkdir(exist_ok=True)
 
-    # 古いログを削除（30日以上前）
+    # Delete logs older than 30 days
     for f in LOG_DIR.glob("standup_*.txt"):
         try:
             file_date_str = f.stem.replace("standup_", "")
@@ -297,28 +301,28 @@ def save_daily_report(now: datetime, content: str, alerts: list):
     log_file = LOG_DIR / f"standup_{now.strftime('%Y%m%d')}.txt"
     log_file.write_text(content, encoding="utf-8")
 
-    # CEOエスカレーション表示
+    # CEO report
     print("\n" + "─"*60)
-    print("  📬 CEO日報")
+    print("  📬 Daily report for the CEO")
     print("─"*60)
-    print(f"  📅 {now.strftime('%Y-%m-%d')} の定例会議サマリー")
-    print(f"  ログ保存先: {log_file.name}")
+    print(f"  📅 Stand-up summary for {now.strftime('%Y-%m-%d')}")
+    print(f"  Log saved to: {log_file.name}")
     if alerts:
-        print(f"\n  🚨 要対応アラート ({len(alerts)}件):")
+        print(f"\n  🚨 Alerts needing action ({len(alerts)}):")
         for a in alerts:
             print(f"     {a}")
     else:
-        print("  ✅ 本日のアラートなし")
+        print("  ✅ No alerts today")
     print("─"*60)
 
 
 def run_standup():
-    """定例会議メイン"""
+    """Run the stand-up."""
     client = anthropic.Anthropic(api_key=load_api_key())
     state  = load_state()
     now    = datetime.now()
 
-    # アクティブタスクを収集
+    # Collect active tasks
     active_tasks = []
     for proj in state.get("projects", []):
         if proj.get("status") != "active":
@@ -329,7 +333,7 @@ def run_standup():
 
     alerts = check_alerts(state)
 
-    # 出力をターミナルとバッファに同時に流す
+    # Send output to the terminal and a buffer at the same time
     import io as _io
     log_buf = _io.StringIO()
     _orig_stdout = sys.stdout
@@ -341,38 +345,38 @@ def run_standup():
         def flush(self):
             _orig_stdout.flush()
     sys.stdout = Tee()
-    # 例外時も stdout を必ず戻す（戻さないと以降の出力が Tee に乗っ取られたままになる）
+    # Always restore stdout, even on errors (otherwise all later output stays captured by Tee)
     try:
-        # ヘッダー
+        # Header
         print("\n" + "="*60)
-        print("  🌅 AI Virtual Company — 朝の定例会議")
-        print(f"  {now.strftime('%Y-%m-%d %H:%M')} ({['月','火','水','木','金','土','日'][now.weekday()]}曜日)")
+        print("  🌅 AI Virtual Company — morning stand-up")
+        print(f"  {now.strftime('%Y-%m-%d %H:%M')} ({now.strftime('%A')})")
         print("="*60)
 
-        # アラートがあれば先に鳴らす
+        # Sound the alert first if there is one
         if alerts:
             play_alert()
             print("\n" + "🚨"*20)
-            print("  ⚠️  アラートがあります")
+            print("  ⚠️  There are alerts")
             print("🚨"*20)
             for a in alerts:
                 print(f"  {a}")
             print()
 
         if active_tasks:
-            print(f"\n📋 本日のアクティブタスク: {len(active_tasks)}件")
+            print(f"\n📋 Active tasks today: {len(active_tasks)}")
             print("─"*60)
             run_task_review(client, active_tasks, alerts)
         else:
-            print("\n✅ 本日のタスクはありません。")
+            print("\n✅ No tasks today.")
             print("─"*60)
             run_casual_chat(client)
 
         print("\n" + "="*60)
-        print("  定例会議終了")
+        print("  Stand-up finished")
         print("="*60 + "\n")
     finally:
-        # stdout を戻してログ保存
+        # Restore stdout and save the log
         sys.stdout = _orig_stdout
     save_daily_report(now, log_buf.getvalue(), alerts)
 

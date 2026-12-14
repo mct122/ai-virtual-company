@@ -7,16 +7,16 @@
 | Date | 2026-12-14 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 834 automated tests, 0 failures. |
+| Verdict | **All exit criteria met.** 878 automated tests, 0 failures. |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 113 | 149 | 149 | 0 |
+| Unit | Python `UT-PY` | 119 | 159 | 159 | 0 |
 | Integration | Python `IT-PY` (fake model) | 44 | 52 | 52 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 128 | 168 | 168 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 162 | 202 | 202 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 67 | 129 | 129 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 8 | 8 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play) | 31 | 31 | 31 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **834** | **834** | **0** |
+| **Total** | | | **878** | **878** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -32,14 +32,14 @@ Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The brows
 
 | Area | Before | After | CI gate |
 |---|---|---|---|
-| Python, total lines | 21 % | **98 %** (2757 statements, 47 missed) | ≥ 95 % |
-| `company/agents/company.py` (dispatch) | 10 % | 98 % | |
-| `agents/company.py` (board meeting) | 50 % | 100 % | |
+| Python, total lines | 21 % | **98.8 %** | ≥ 95 % |
+| `company/agents/` dispatch modules (split from `company.py` in round 1) | 10 % | 97–100 % | |
+| `agents/board_meeting.py` (board meeting) | 50 % | 100 % | |
 | `agent_runner.py`, `chat.py`, `scheduler.py`, `standup.py`, `watchdog.py` | 0 % | 92–99 % | |
-| UI (Vitest), lines | — (no unit tests) | **91 %** | ≥ 85 % |
+| UI (Vitest), lines | — (no unit tests) | **98.9 %** | ≥ 85 % |
 | `ui/lib/` | — | 100 % lines | ≥ 96 % |
 | `ui/app/api/` | — | 98 % lines | ≥ 94 % |
-| `ui/components/` | — | 78 % lines (the large sidebar is covered by the browser tests) | ≥ 67 % |
+| `ui/components/` | — | 98 %+ lines (split into parts with unit tests in round 1) | ≥ 67 % |
 
 Lines still missed in Python depend on the environment only (non-UTF-8 console re-wrap, `.env` loading at import, the Windows-only `Popen` patch). `.coveragerc` excludes nothing but `if __name__ == "__main__":` blocks.
 
@@ -65,7 +65,7 @@ Details: [lighthouse.md](lighthouse.md).
 - `pip-audit -r requirements.txt`: no known vulnerabilities.
 - Path traversal in API routes found and fixed (see D-API-1, D-API-2).
 
-## 4. Defects found and fixed (41)
+## 4. Defects found and fixed (43)
 
 ### Backend (Python)
 | ID | Severity | Defect | Fix |
@@ -122,3 +122,12 @@ New features tested by UT-UI-120…169, IT-API-100…114, ST-060…079, NF-010�
 - `/board-meeting` on mobile: LCP about 3 s because the transcript renders on the client; server rendering would fix it.
 - CSP keeps `'unsafe-inline'` for scripts and styles (Next.js without nonces).
 - Outside the demo, the notification manager asks for permission on page load; asking from the bell button would be better.
+
+### Review round 1 (English-first code, large files split)
+`company/agents/company.py` (2,649 lines) became 13 modules, and four UI files (up to 1,099 lines) were split into components and hooks. New tests: UT-PY-114…119, UT-UI-170…203. Found and fixed during the split:
+
+| ID | Severity | Defect | Fix |
+|---|---|---|---|
+| D-R1-1 | Low | The meeting fallback message pointed to a `task-add` command that does not exist | It now points to `scan` |
+| D-R1-2 | Low | A backslash in a title broke the status.md board replacement | The replacement uses a function, so the title is not read as a regex template |
+

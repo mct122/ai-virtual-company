@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-AI Virtual Company — company.py 自動テスト
+AI Virtual Company — company backend regression tests
 バグ再発防止・回帰テスト集
 
 実行方法:
@@ -17,20 +17,11 @@ ROOT = Path(__file__).parent.parent
 AGENTS_DIR = ROOT / "company" / "agents"
 sys.path.insert(0, str(AGENTS_DIR))
 
-# roster は Anthropic API 不要なのでそのままインポート
-from roster import AGENTS
-
-# company.py の関数を直接テストするため、モジュールレベルのグローバルをモック後にインポート
-# (Anthropic API キーがなくてもインポートできるよう anthropic をモック)
-import unittest.mock
-with unittest.mock.patch("anthropic.Anthropic"):
-    import importlib, types
-    # 既にインポート済みなら再利用
-    import sys as _sys
-    if "company" in _sys.modules:
-        company = _sys.modules["company"]
-    else:
-        import company
+# The company modules need no API key to import (the client is only built inside commands).
+from roster import AGENTS  # noqa: E402
+import config  # noqa: E402
+import messaging  # noqa: E402
+import routing  # noqa: E402
 
 # ── フィクスチャ ──────────────────────────────────────────────────────────
 @pytest.fixture
@@ -63,8 +54,8 @@ class TestGetChannelEligibleMembers:
 
     def _call(self, channels_dir, channels_data, channel_id):
         make_channels_json(channels_dir, channels_data)
-        with patch.object(company, "CHANNELS_DIR", channels_dir):
-            return company._get_channel_eligible_members(channel_id)
+        with patch.object(config, "CHANNELS_DIR", channels_dir):
+            return routing.channel_members(channel_id)
 
     def test_all_members_returns_all_agents(self, tmp_channels):
         """members=["all"] → 全エージェントを返す"""
@@ -102,8 +93,8 @@ class TestGetChannelEligibleMembers:
     def test_channels_json_missing_returns_all_agents(self, tmp_channels):
         """channels.json が存在しない → 全エージェントを返す（例外安全）"""
         # channels.json を作らない
-        with patch.object(company, "CHANNELS_DIR", tmp_channels):
-            result = company._get_channel_eligible_members("general")
+        with patch.object(config, "CHANNELS_DIR", tmp_channels):
+            result = routing.channel_members("general")
         assert set(result) == set(AGENTS.keys())
 
     def test_escalation_channel_all_members(self, tmp_channels):
@@ -132,9 +123,9 @@ class TestHandleAgentMentions:
 
     def _call_with_eligible(self, eligible, reply_text, replying_agent, inbox_dir):
         """_get_channel_eligible_members をモックして _handle_agent_mentions を呼ぶ"""
-        with patch.object(company, "_get_channel_eligible_members", return_value=eligible), \
-             patch.object(company, "ROOT_INBOX", inbox_dir):
-            company._handle_agent_mentions("testchannel", reply_text, replying_agent)
+        with patch.object(messaging, "channel_members", return_value=eligible), \
+             patch.object(config, "ROOT_INBOX", inbox_dir):
+            messaging.handle_agent_mentions("testchannel", reply_text, replying_agent)
 
     def test_empty_eligible_creates_no_tasks(self, tmp_path):
         """eligible=[] → タスクを一切作らない（回帰テスト: eligible が空なら全スキップ）"""
@@ -250,8 +241,8 @@ class TestDispatchMemberCheck:
         """eligible=[] → 直接指定も弾かれる（キックオフ前は誰も応答不可）"""
         channels = [{"id": "newproj", "members": []}]
         make_channels_json(tmp_channels, channels)
-        with patch.object(company, "CHANNELS_DIR", tmp_channels):
-            eligible = company._get_channel_eligible_members("newproj")
+        with patch.object(config, "CHANNELS_DIR", tmp_channels):
+            eligible = routing.channel_members("newproj")
         assert eligible == [], "キックオフ前は eligible が空のはず"
         # dispatch ロジック: not eligible → skip
         assert not eligible, "空 eligible を truthy として扱ってはならない"
@@ -260,8 +251,8 @@ class TestDispatchMemberCheck:
         """eligible=[A] のチャンネルに B を直接指定 → B は弾かれる"""
         channels = [{"id": "proj", "members": [self.AGENT_A]}]
         make_channels_json(tmp_channels, channels)
-        with patch.object(company, "CHANNELS_DIR", tmp_channels):
-            eligible = company._get_channel_eligible_members("proj")
+        with patch.object(config, "CHANNELS_DIR", tmp_channels):
+            eligible = routing.channel_members("proj")
         # dispatch: if assigned_agent not in eligible → skip
         assert self.AGENT_B not in eligible, f"{self.AGENT_B} は eligible にいてはいけない"
 
@@ -269,8 +260,8 @@ class TestDispatchMemberCheck:
         """eligible=[A, B] のチャンネルに A を直接指定 → 許可"""
         channels = [{"id": "proj", "members": [self.AGENT_A, self.AGENT_B]}]
         make_channels_json(tmp_channels, channels)
-        with patch.object(company, "CHANNELS_DIR", tmp_channels):
-            eligible = company._get_channel_eligible_members("proj")
+        with patch.object(config, "CHANNELS_DIR", tmp_channels):
+            eligible = routing.channel_members("proj")
         assert self.AGENT_A in eligible
 
 

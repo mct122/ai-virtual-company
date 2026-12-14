@@ -68,7 +68,7 @@ def test_run_agent_task_collects_text_tools_cost_and_files(sdk, tmp_path):
     assert opts.tools == ar.DEPT_TOOLS["リサーチ"] and opts.max_budget_usd == 1.00
     assert opts.thinking is None and opts.permission_mode == "bypassPermissions"
     log = r.log_path.read_text(encoding="utf-8")
-    assert "| タスクID | P001-T01 |" in log and "$0.0123" in log and "- `out.md`" in log and "`Write`" in log
+    assert "| Task ID | P001-T01 |" in log and "$0.0123" in log and "- `out.md`" in log and "`Write`" in log
 
 
 def test_pm_gets_opus_and_adaptive_thinking_and_github_mcp(sdk, monkeypatch):
@@ -87,7 +87,7 @@ def test_error_result_and_project_deliverables(sdk, tmp_path):
     sdk["script"] = [result_msg(is_error=True, cost=None, result="limit")]
     r = ar.run_agent_task("Alex", "実装", project_name="bakery")
     assert r.is_error and r.full_text == "" and r.total_cost_usd is None
-    assert "❌ エラー" in r.log_path.read_text(encoding="utf-8")
+    assert "❌ Error" in r.log_path.read_text(encoding="utf-8")
     assert not (tmp_path / "projects" / "bakery").exists()
     sdk["script"] = None
     ok = ar.run_agent_task("Alex", "実装", project_name="bakery")
@@ -99,15 +99,15 @@ def test_sdk_exception_is_captured_and_claudecode_env_restored(sdk, monkeypatch)
     monkeypatch.setenv("CLAUDECODE", "1")
     sdk["raise"] = ConnectionError("cli not found")
     r = ar.run_agent_task("Blake", "テスト")
-    assert r.is_error and "[実行エラー: ConnectionError: cli not found]" in r.full_text
+    assert r.is_error and "[Run error: ConnectionError: cli not found]" in r.full_text
     assert sdk["claudecode_during"] is None and os.environ["CLAUDECODE"] == "1"
 
 
 def test_run_agent_task_rejects_unknown_and_ambiguous():
     """UT-PY-066: unknown names and ambiguous partial names raise ValueError with a helpful message."""
-    with pytest.raises(ValueError, match="見つかりません"):
+    with pytest.raises(ValueError, match="not found"):
         ar.run_agent_task("Nobody", "x")
-    with pytest.raises(ValueError, match="複数の社員に一致"):
+    with pytest.raises(ValueError, match="matches several employees"):
         ar.run_agent_task("R", "x")
 
 
@@ -115,7 +115,7 @@ def test_run_checker_task_uses_qa_and_checker_prompt(sdk):
     """UT-PY-067: checker mode runs the first QA agent with the [CHECKER] prompt and 10 turns."""
     r = ar.run_checker_task("Alex", "spec.md", "src/app.py", task_id="T1")
     assert r.agent_key == "Blake"
-    assert sdk["prompts"][0].strip().startswith(ar.CHECKER_PREFIX) and "Makerは Alex です" in sdk["prompts"][0]
+    assert sdk["prompts"][0].strip().startswith(ar.CHECKER_PREFIX) and "The Maker is Alex" in sdk["prompts"][0]
     assert sdk["options"][0].max_turns == 10
 
 
@@ -131,8 +131,8 @@ def test_save_log_without_tools_or_cost(tmp_path, monkeypatch):
     monkeypatch.setattr(ar, "LOG_BASE", tmp_path)
     p = ar._save_log("Sam", "マーケ", "task", "text", [], False, None, None)
     body = p.read_text(encoding="utf-8")
-    assert "| コスト | N/A |" in body and "| タスクID | N/A |" in body
-    assert "## 使用ツール" not in body and "## 変更ファイル" not in body
+    assert "| Cost | N/A |" in body and "| Task ID | N/A |" in body
+    assert "## Tools used" not in body and "## Changed files" not in body
 
 
 def test_dept_tables_cover_every_roster_department():

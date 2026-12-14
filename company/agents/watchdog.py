@@ -1,11 +1,11 @@
 """
-AI Virtual Company — インボックス監視デーモン
-新しい .txt ファイルが inbox フォルダに追加されたら自動でdispatchを実行する
+AI Virtual Company — inbox watcher daemon.
+Runs dispatch automatically when a new .txt file appears in an inbox folder.
 
-使い方:
-    python -X utf8 watchdog.py          # 監視開始
-    python -X utf8 watchdog.py --once   # 1回だけチェックして終了（テスト用）
-    python -X utf8 watchdog.py --interval 30  # 30秒ごとにチェック（デフォルト: 10秒）
+Usage:
+    python -X utf8 watchdog.py          # start watching
+    python -X utf8 watchdog.py --once   # check once and exit (for testing)
+    python -X utf8 watchdog.py --interval 30  # check every 30 s (default: 10 s)
 """
 import sys, os, io, time, subprocess, argparse
 from datetime import datetime
@@ -18,15 +18,15 @@ AGENTS_DIR    = Path(__file__).parent
 COMPANY_PY    = AGENTS_DIR / "company.py"
 ROOT_DIR      = AGENTS_DIR.parent.parent
 INBOX_DIRS    = [
-    ROOT_DIR / "inbox",                              # CEO指示インボックス（メイン）
-    AGENTS_DIR / "inbox",                            # 社内インボックス
+    ROOT_DIR / "inbox",                              # CEO instruction inbox (main)
+    AGENTS_DIR / "inbox",                            # internal inbox
     AGENTS_DIR.parent.parent / "projects" / "_inbox",
 ]
-DEFAULT_INTERVAL = 10   # 秒
+DEFAULT_INTERVAL = 10   # seconds
 
 # ────────────────────────────
 def get_txt_files(inbox_dir: Path) -> set[Path]:
-    """inboxフォルダの .txt ファイル一覧を返す（README.md等は除外）"""
+    """The .txt files in an inbox folder (README.md and the like are ignored)."""
     if not inbox_dir.exists():
         return set()
     return {
@@ -35,22 +35,22 @@ def get_txt_files(inbox_dir: Path) -> set[Path]:
     }
 
 def run_dispatch():
-    """company.py dispatch をサブプロセスとして実行する"""
+    """Run `company.py dispatch` as a subprocess."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"\n[{now}] 新規タスクを検出 → dispatch を実行します...", flush=True)
+    print(f"\n[{now}] New task detected -> running dispatch...", flush=True)
     result = subprocess.run(
         [sys.executable, "-X", "utf8", str(COMPANY_PY), "dispatch"],
         cwd=str(AGENTS_DIR),
         text=True,
     )
     if result.returncode != 0:
-        print(f"[警告] dispatch が終了コード {result.returncode} で終了しました", flush=True)
+        print(f"[Warning] dispatch exited with code {result.returncode}", flush=True)
 
 # ────────────────────────────
 def check_once(known_files: dict[Path, set[Path]]) -> tuple[bool, dict[Path, set[Path]]]:
     """
-    各inboxをチェックして新規ファイルがあれば dispatch を呼ぶ。
-    Returns: (新規ファイルがあったか, 更新後のknown_files)
+    Check every inbox for new files.
+    Returns: (whether a new file was found, updated known_files)
     """
     new_found = False
     for inbox_dir in INBOX_DIRS:
@@ -58,16 +58,16 @@ def check_once(known_files: dict[Path, set[Path]]) -> tuple[bool, dict[Path, set
         prev    = known_files.get(inbox_dir, None)
 
         if prev is None:
-            # 初回スキャン: 既存ファイルを記録するだけ（実行しない）
+            # First scan: only record existing files (do not run anything)
             known_files[inbox_dir] = current
             if current:
-                print(f"  📂 {inbox_dir.name}/ — 既存ファイル {len(current)}件 を記録", flush=True)
+                print(f"  📂 {inbox_dir.name}/ — recorded {len(current)} existing file(s)", flush=True)
             continue
 
         new_files = current - prev
         if new_files:
             for f in sorted(new_files):
-                print(f"  📄 新規ファイル検出: {inbox_dir.name}/{f.name}", flush=True)
+                print(f"  📄 New file: {inbox_dir.name}/{f.name}", flush=True)
             new_found = True
             known_files[inbox_dir] = current
 
@@ -75,51 +75,51 @@ def check_once(known_files: dict[Path, set[Path]]) -> tuple[bool, dict[Path, set
 
 # ────────────────────────────
 def main():
-    parser = argparse.ArgumentParser(description="インボックス監視デーモン")
+    parser = argparse.ArgumentParser(description="Inbox watcher daemon")
     parser.add_argument("--interval", type=int, default=DEFAULT_INTERVAL,
-                        help=f"チェック間隔（秒、デフォルト: {DEFAULT_INTERVAL}）")
+                        help=f"check interval in seconds (default: {DEFAULT_INTERVAL})")
     parser.add_argument("--once", action="store_true",
-                        help="1回だけチェックして終了（テスト用）")
+                        help="check once and exit (for testing)")
     args = parser.parse_args()
 
-    # 監視対象フォルダを作成
+    # Create the watched folders
     for d in INBOX_DIRS:
         d.mkdir(parents=True, exist_ok=True)
 
     print("=" * 60)
-    print("  👁  AI Virtual Company — インボックス監視デーモン")
-    print(f"  チェック間隔: {args.interval}秒")
-    print("  監視対象:")
+    print("  👁  AI Virtual Company — inbox watcher daemon")
+    print(f"  Check interval: {args.interval} s")
+    print("  Watching:")
     for d in INBOX_DIRS:
         print(f"    - {d}")
-    print("  終了: Ctrl+C")
+    print("  Stop: Ctrl+C")
     print("=" * 60, flush=True)
 
-    # --once モード
+    # --once mode
     if args.once:
         known: dict[Path, set[Path]] = {}
-        # 初回スキャン（記録のみ）
+        # First scan (record only)
         check_once(known)
-        # 実際にdispatchを呼ぶ（テスト用なので無条件実行）
-        print("\n[テストモード] dispatch を強制実行します...")
+        # Run dispatch unconditionally (this is a test mode)
+        print("\n[Test mode] Forcing a dispatch run...")
         run_dispatch()
         return
 
-    # 連続監視モード
+    # Continuous watching
     known: dict[Path, set[Path]] = {}
     try:
         while True:
             new_found, known = check_once(known)
             if new_found:
                 run_dispatch()
-                # dispatch後に現在のファイル一覧を再取得
+                # Re-read the file lists after dispatch
                 for inbox_dir in INBOX_DIRS:
                     known[inbox_dir] = get_txt_files(inbox_dir)
 
             time.sleep(args.interval)
 
     except KeyboardInterrupt:
-        print("\n\n監視デーモンを停止しました。")
+        print("\n\nWatcher stopped.")
 
 # ────────────────────────────
 if __name__ == "__main__":

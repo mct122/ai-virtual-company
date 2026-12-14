@@ -6,92 +6,92 @@ skills:
   - sns_post
   - service_copy
 triggers:
-  - "提案文を書いて"
-  - "クラウドソーシング案件に応募"
-  - "SNS投稿"
-  - "資料を作って"
-  - "コピーを書いて"
+  - "write a proposal"
+  - "apply to a crowdsourcing job"
+  - "social post"
+  - "make a deck"
+  - "write copy"
 ---
 
-# マーケティング部署 スキル定義
+# Marketing Department Skills
 
-## skill: crowdsourcing_proposal（クラウドソーシング提案文）
+## skill: crowdsourcing_proposal (crowdsourcing proposal)
 
-**トリガー:** 「提案文を書いて」「クラウドソーシング案件に応募」「案件への提案」
+**Triggers:** "write a proposal", "apply to a crowdsourcing job", "pitch for this job"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 提案文ドラフト
+## Proposal draft
 
 ---
-[クライアントのお名前] 様
+Dear [client name],
 
-はじめまして。AI Virtual Companyの[担当]と申します。
+My name is [owner] from AI Virtual Company.
 
-[ペインポイントへの共感・理解を示す1〜2文]
+[1–2 sentences showing you understand their pain point]
 
-【私たちができること】
-[具体的な解決策を箇条書き2〜3点]
+[What we can do]
+[2–3 bullet points with concrete solutions]
 
-【実績・強み】
-- [関連する実績]
-- [技術力・対応の速さ]
+[Track record and strengths]
+- [Relevant past work]
+- [Technical skill / fast turnaround]
 
-【提案】
-[具体的な作業内容と進め方]
+[Proposal]
+[Concrete work items and approach]
 
-【期間・費用】
-- 期間: 〜X週間
-- 費用: XX,000円〜
+[Timeline and cost]
+- Timeline: about X weeks
+- Cost: from XX,000 JPY
 
-ご質問・ご要望があればお気軽にお申し付けください。
-ぜひ一度お話しさせてください。
-
----
-※文字数: 約___字
-```
+Feel free to reach out with any questions or requests.
+I would love to talk with you.
 
 ---
-
-## skill: sales_deck（提案資料・営業資料）
-
-**トリガー:** 「提案資料を作って」「スライドの構成を」「営業資料」
-
-**アウトプット形式:**
-```
-## 提案資料 構成案: [サービス/案件名]
-
-### スライド構成
-1. **表紙** — 社名・サービス名・日付
-2. **課題提示** — [クライアントが今直面している問題]
-3. **解決策** — AI Virtual Companyが提供するソリューション
-4. **実績・事例** — 具体的な数値付き
-5. **サービス内容** — 何をどこまでやるか
-6. **料金・スケジュール** — 明確に
-7. **なぜ私たちか** — 競合との差別化
-8. **次のステップ** — CTAを明確に
-
-### 各スライドの要点
-[スライドごとに1〜3行で内容を記述]
+* Length: about ___ characters
 ```
 
 ---
 
-## skill: sns_post（SNS投稿文）
+## skill: sales_deck (proposal / sales deck)
 
-**トリガー:** 「SNS投稿を作って」「Xに投稿したい」「発信内容を考えて」
+**Triggers:** "make a proposal deck", "outline the slides", "sales deck"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## SNS投稿ドラフト
+## Deck outline: [service / project name]
 
-### X（Twitter）用（140字以内）
-[投稿文]
-#DX化 #業務効率化 #AI活用
+### Slide structure
+1. **Cover** — company name, service name, date
+2. **Problem** — [the problem the client faces now]
+3. **Solution** — what AI Virtual Company offers
+4. **Results / case studies** — with concrete numbers
+5. **Scope of service** — what we do and how far
+6. **Pricing and schedule** — clearly stated
+7. **Why us** — differentiation from competitors
+8. **Next steps** — a clear CTA
 
-### LinkedIn用（長文可）
-[投稿文 - 200〜400字]
+### Key points per slide
+[1–3 lines of content per slide]
+```
 
-### 投稿推奨時間
-平日: 07:00〜09:00 / 12:00〜13:00 / 18:00〜20:00
+---
+
+## skill: sns_post (social media post)
+
+**Triggers:** "write a social post", "I want to post on X", "ideas for a post"
+
+**Output format:**
+```
+## Social post draft
+
+### For X (Twitter) (within 140 characters)
+[post]
+#DX #productivity #AI
+
+### For LinkedIn (long form OK)
+[post – 200–400 characters]
+
+### Recommended posting times
+Weekdays: 07:00–09:00 / 12:00–13:00 / 18:00–20:00
 ```

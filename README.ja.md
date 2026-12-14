@@ -1,12 +1,5 @@
 # AI Virtual Company
 
-[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-834%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98%25%20(Python)-brightgreen)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-
 **Claude で動く「AI仮想会社」。CEO の一言を AI 役員が議論して1つの方針にまとめ、11部署・21名の AI 社員に振り分けて実行するマルチエージェントシステムです。**
 
 [English README](README.md)
@@ -14,6 +7,13 @@
 **ライブデモ：** https://ai-virtual-company-kappa.vercel.app（デモモード：架空データ・読み取り専用・AI 呼び出しなし）
 
 ![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
+
+[![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-878%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.8%25%20(Python)-brightgreen)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 ---
 
@@ -47,7 +47,7 @@ flowchart TD
     end
 
     UI -->|メッセージ + @メンション| INBOX[(inbox/ タスクファイル)]
-    INBOX --> PM[PMエージェント: 振り分け・分解<br/>company/agents/company.py]
+    INBOX --> PM[PMエージェント: 振り分け・分解<br/>company/agents/dispatch.py]
     PM --> RUN[agent_runner.py<br/>Claude Agent SDK]
 
     subgraph DEPTS[各部署 - company/*/CLAUDE.md + SKILL.md]
@@ -105,7 +105,7 @@ python main.py
 # CEO > 今月は中小企業のクライアントを5社獲得したい。計画を出して。
 ```
 
-その他のコマンド（`company/agents/company.py`）：`status`, `dispatch`, `meeting`, `escalate`, `run <社員> "<タスク>"`, `pdca`。
+その他のコマンド（`company/agents/company.py`。CLI の入口）：`status`, `dispatch`, `meeting`, `escalate`, `run <社員> "<タスク>"`, `pdca`。
 
 UI・社員名簿・サンプルデータは API キーなしで動きます。キーが必要なのはエージェントの返信だけです。
 
@@ -149,8 +149,8 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 834 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ）。すべて CI で実行（[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。
-- Python の行カバレッジ 98%（もとは 21%）、UI 91%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
+- 自動テスト 878 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ）。すべて CI で実行（[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。
+- Python の行カバレッジ 98.8%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
 - CI は API キーなしで、push ごとに全テストを実行します。
@@ -171,21 +171,20 @@ Vercel では、リポジトリを取り込み、**Root Directory を `ui`** に
 
 ## 品質：テストと CI
 
-**自動テスト 834 件・失敗 0 件**。すべてのレベルでテストしています。モデルは常に偽物に差し替えるので、**テストで有料 API は呼びません**。詳細：[テスト計画書](docs/testing/TEST_PLAN.ja.md) · [テスト報告書](docs/testing/TEST_REPORT.ja.md)
+**リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-| レベル | 内容 | ツール | 件数 |
+自動テスト 878 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+
+| スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
-| 単体 | Python のロジック（振り分け、プロンプト、状態、スケジューラ、記憶、RTM など）、UI 部品・日英切り替え・フック | pytest · Vitest + Testing Library | 149 + 174 |
-| 結合 | 偽モデルでの取締役会議（並列・エラー・タイムアウト・壊れた出力）、振り分けの通し確認、全 API ルート（デモ／ローカル、入力チェック、パス・トラバーサル） | pytest · Vitest | 52 + 137 |
-| 以前からのテスト | 取締役会議、振り分け、メンバー制御、受信箱の形式、RTM、記憶、評価指標 | pytest | 209 |
-| 総合／E2E | Chrome で全画面、画面遷移、404、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC | Playwright | 64 |
-| 見た目の回帰 | 主要画面を基準画像と比較 | Playwright + pixelmatch | 10 |
-| 非機能 | アクセシビリティ（axe：重大・深刻 0 件、英日）、セキュリティヘッダー、CSP、配布 JS に秘密情報なし、`npm audit`／`pip-audit` 指摘なし | axe-core · node:test | 39 |
+| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標 | pytest | 420 |
+| UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 331 |
+| ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC（64）。見た目の回帰（10）。axe でのアクセシビリティ、日英（31）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 113 |
+| 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（8） | node:test | 14 |
 
-- **カバレッジ：** Python 21% → **98%**（CI の合格ライン 95%）。UI は行 91%（`lib` 100%、API ルート 98%）。
-- **Lighthouse：** 性能 93〜100、アクセシビリティ・ベストプラクティス・SEO 100。
-- テスト中に**不具合 41 件を見つけて修正**。API のパス・トラバーサル、振り分けが止まる不具合と委任の堂々巡り、スマホで使えなかったレイアウトなど。
-- GitHub Actions（`.github/workflows/ci.yml`）が push / PR ごとに全部を実行します。
+- **カバレッジ：** Python **98.8%**（CI の基準 95%）、UI は行 98.9%。
+- **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
+- GitHub Actions（`.github/workflows/ci.yml`）が push と PR のたびに全部を実行します。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -193,17 +192,16 @@ cd ui && npm run lint && npm run test:coverage && npm run test:i18n
 DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run test:a11y && npm run test:security
 ```
 
-### 評価
+### 評価（次のステップ）
 
-`scripts/eval_board_meeting.py` は、固定の架空の指示3つ × 3回で本物の取締役会議を回し、成功率・所要時間・トークン数・コスト（SDK の値）・同じ指示での方針の一貫性を記録します。予算の上限つきです。結果は `eval/REPORT.md` に出ます。自分の API キーが必要で、この README のためにはまだ実行していません。課金なしで試すなら `python scripts/eval_board_meeting.py --dry-run`。
+実際のモデルでの評価は、内容は決めてありますが、API キーに課金されるためまだ実行していません。`scripts/eval_board_meeting.py` は、決まった架空の指示 3 つを 3 回ずつ本物の役員会議で実行し、成功率・待ち時間・トークン・コスト（SDK から取得）・繰り返したときの方針のぶれを比べます。予算の上限付きで、結果は `eval/REPORT.md` に出ます。実行するまで、この README には実際のモデルでの品質の数値は載せません。費用なしの試行：`python scripts/eval_board_meeting.py --dry-run`
 
 ## 今後やりたいこと
 
 - **方針の一貫性の採点を良くする**：今の評価は単純な文字列の類似度。次は LLM か人が実際の決定（範囲・価格・担当）を比べる方式にし、プロンプトのバージョンごとに記録する。
-- `company/agents/company.py` を小さなモジュールに分ける（カバレッジは十分になったが、ファイルが長い）。
 - 取締役会議に社員ごとのタイムアウトを入れ、1人の遅れで止まらないようにする。
 - ファイルバスを小さなキュー（SQLite など）に置き換え、複数ワーカーで安全に動かす。
-- サイドバーをリファクタリングして、残っている React Compiler の lint 警告（現在は warn 設定）を解消する。
+- 残っている React Compiler の `set-state-in-effect` 警告 8 件（保存データの読み込みや、定期取得の初回）を解消する。少し動きを変える必要がある。
 - 英語の部署ルールを追加する（UI はすでに日英対応）。
 - エージェント呼び出しごとのトークン・コスト・レイテンシを記録してダッシュボード化する。
 
@@ -211,8 +209,9 @@ DEMO_MODE=true npm run build && npm run test:demo && npm run test:e2e && npm run
 
 ```
 agents/            取締役会議（COO / CTO / CMO / CFO のペルソナと並列議論）
-company/agents/    社員名簿・PM振り分け・Agent SDK ランナー・朝会・スケジューラー
-company/<部署>/    各部署の CLAUDE.md（ルール）と SKILL.md（手順書）
+company/agents/    社員名簿・PM振り分け（routing.py・dispatch.py）・Agent SDK ランナー・朝会・スケジューラー。company.py は CLI
+company/<部署>/    各部署の CLAUDE.md（ルール）と SKILL.md（手順書）。英語
+ja/                日本語の原文のルールとドキュメント（COMPANY_LANG=ja でエージェントも日本語に）
 ui/                Next.js チャットUI（チャンネル・DM・プロジェクト・名簿・エスカレーション）
 projects/          案件テンプレートと架空のサンプル案件
 sample_data/       scripts/seed_demo.py がコピーする架空のデモデータ

@@ -1,4 +1,5 @@
-from agents.company import run_company
+"""Board meeting CLI: python -X utf8 main.py (needs ANTHROPIC_API_KEY; see agents/board_meeting.py)."""
+from agents.board_meeting import run_company
 
 if __name__ == "__main__":
     run_company()

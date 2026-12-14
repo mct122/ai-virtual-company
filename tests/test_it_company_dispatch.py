@@ -1,4 +1,4 @@
-"""Integration tests: company/agents/company.py command flows end-to-end on a tmp workspace.
+"""Integration tests: company/agents command flows (company.py CLI) end-to-end on a tmp workspace.
 
 Message in (inbox .txt) → routing decision (PM / direct / @all / kickoff) → agent reply
 or Agent-SDK task → output written (channel / DM / project chat / processed/ / stack /
@@ -15,6 +15,12 @@ from fakes import FakeAnthropic, prompt_of
 
 import agent_runner
 from roster import AGENTS
+import autonomy
+import dispatch
+import meetings
+import projects
+import routing
+import storage
 
 
 def agent_of(kw):
@@ -38,11 +44,11 @@ class Router:
 
     def __call__(self, kind, kw):
         p = prompt_of(kw)
-        if "最も適切な担当者を1名選んで" in p:
+        if routing.PM_ASSIGN_INSTRUCTION in p:
             return self.pm_pick
-        if "キックオフを行います" in p:
+        if projects.KICKOFF_INSTRUCTION in p:
             return self.kickoff
-        if "分類してください" in p:
+        if routing.CLASSIFY_INSTRUCTION in p:
             return self.mode
         if kind == "create":
             return self.detector
@@ -89,7 +95,7 @@ def run_dispatch(ws, router):
 def test_dispatch_empty_inbox(ws, capsys):
     """IT-PY-001: empty inbox → friendly message, no client created, no heartbeat written."""
     ws.company.cmd_dispatch(None)
-    assert "インボックスは空です" in capsys.readouterr().out
+    assert "The inbox is empty" in capsys.readouterr().out
     assert not (ws.board_dir / "HEARTBEAT.md").exists()
 
 
@@ -103,11 +109,11 @@ def test_dispatch_pm_routes_channel_message_and_chains_mention(ws, runner):
     assert [m["author"] for m in msgs] == ["Alex", "Riley"]
     # Riley's reply mentions Alex again but depth=1 → no further chain
     assert len(processed(ws)) == 2 and not list(ws.root_inbox.glob("*.txt"))
-    stack = ws.company._load_task_stack()["tasks"]
+    stack = storage.load_task_stack()["tasks"]
     assert stack["task_1.txt"]["status"] == "done" and stack["task_1.txt"]["agent"] == "Alex"
-    assert "| dispatch | 2件 |" in (ws.board_dir / "HEARTBEAT.md").read_text(encoding="utf-8")
-    pm_prompt = next(p for p in client.prompts("stream") if "最も適切な担当者" in p)
-    assert "- Riley（リサーチ）" in pm_prompt and "- Sam（" not in pm_prompt  # only channel members offered
+    assert "| dispatch | 2 |" in (ws.board_dir / "HEARTBEAT.md").read_text(encoding="utf-8")
+    pm_prompt = next(p for p in client.prompts("stream") if routing.PM_ASSIGN_INSTRUCTION in p)
+    assert "- Riley (Research)" in pm_prompt and "- Sam (" not in pm_prompt  # only channel members offered
     rel = json.loads(ws.context.RELATIONSHIPS_FILE.read_text(encoding="utf-8"))
     assert rel["Alex"]["Morgan"] >= 1
 
@@ -144,7 +150,7 @@ def test_dispatch_no_channel_unparseable_pm_marks_failed_routing(ws, runner, cap
     ws.write_inbox("cli.txt", "何か", where="PROJECTS_INBOX")
     run_dispatch(ws, Router(pm_pick="{bad json"))
     assert runner.calls == [] and len(processed(ws)) == 1
-    assert "振り分け失敗" in capsys.readouterr().out
+    assert "Assignment failed" in capsys.readouterr().out
 
 
 def test_dispatch_pm_stream_error_leaves_file(ws, runner):
@@ -152,7 +158,7 @@ def test_dispatch_pm_stream_error_leaves_file(ws, runner):
     ws.write_inbox("cli.txt", "何か")
 
     def router(kind, kw):
-        if "最も適切な担当者" in prompt_of(kw):
+        if routing.PM_ASSIGN_INSTRUCTION in prompt_of(kw):
             return RuntimeError("API down")
         return "なし"
     run_dispatch(ws, router)
@@ -166,9 +172,9 @@ def test_dispatch_task_mode_runs_agent_sdk_in_project_dir(ws, runner):
     run_dispatch(ws, Router(mode="task", detector='{"has_lesson": false}'))
     call = runner.calls[0]
     assert call["agent"] == "Alex" and call["cwd"] == str(ws.projects_dir / "p")
-    assert "【CEO指示】\nLPのHTMLを作って保存して" in call["task"] and "【プロジェクト情報】" in call["task"]
+    assert "[CEO instruction]\nLPのHTMLを作って保存して" in call["task"] and "[Project info]" in call["task"]
     contents = [m["content"] for m in ws.messages("p")]
-    assert contents[0].startswith("承りました") and "- `lp/index.html`" in contents[1]
+    assert contents[0] == dispatch.TASK_ACCEPTED_MSG and "- `lp/index.html`" in contents[1]
 
 
 def test_dispatch_task_mode_error_and_workspace_cwd(ws, runner):
@@ -181,7 +187,7 @@ def test_dispatch_task_mode_error_and_workspace_cwd(ws, runner):
     ws.write_inbox("t.txt", "【チャンネル: p】\n直して")
     run_dispatch(ws, Router(mode="task"))
     assert runner.calls[0]["cwd"] == str(ext)
-    assert ws.messages("p")[-1]["content"].startswith("⚠️ 作業中にエラーが発生しました")
+    assert ws.messages("p")[-1]["content"].startswith("⚠️ An error occurred during the work")
 
 
 def test_dispatch_task_mode_cwd_fallback_to_projects_root(ws, runner):
@@ -198,7 +204,7 @@ def test_dispatch_runner_exception_marks_failed_and_keeps_file(ws, runner):
     runner.result.full_text = RuntimeError("sdk crashed")
     ws.write_inbox("t.txt", "【チャンネル: p】\n作って")
     run_dispatch(ws, Router(mode="task"))
-    assert ws.company._load_task_stack()["tasks"]["t.txt"]["status"] == "failed"
+    assert storage.load_task_stack()["tasks"]["t.txt"]["status"] == "failed"
     assert (ws.root_inbox / "t.txt").exists()
 
 
@@ -208,7 +214,7 @@ def test_dispatch_dm_direct_reply(ws, runner):
     client = run_dispatch(ws, Router())
     dm = json.loads((ws.dm_dir / "Robin.json").read_text(encoding="utf-8"))
     assert dm[-1]["agent"] == "Robin"
-    assert not any("最も適切な担当者" in p for p in client.prompts())
+    assert not any(routing.PM_ASSIGN_INSTRUCTION in p for p in client.prompts())
 
 
 def test_dispatch_project_chat_reply(ws, runner):
@@ -316,7 +322,7 @@ def test_dispatch_escalation_and_info_shortage_detected(ws, runner):
 def test_dispatch_triggers_reflection_at_threshold(ws, runner, monkeypatch):
     """IT-PY-021: once an agent hits REFLECTION_TASK_THRESHOLD, a reflection is generated and saved."""
     setup_project(ws)
-    monkeypatch.setattr(ws.company, "get_reflection_task_count", lambda a: 99)
+    monkeypatch.setattr(dispatch, "get_reflection_task_count", lambda a: 99)
     ws.write_inbox("t.txt", "【チャンネル: p】\n【直接担当: Alex】\n相談")
     run_dispatch(ws, Router(detector='{"insights": ["まず聞く"]}'))
     assert "まず聞く" in ws.context.load_reflection("Alex")
@@ -326,7 +332,7 @@ def test_dispatch_import_error_of_runner(ws, monkeypatch, capsys):
     """IT-PY-022: if agent_runner cannot be imported, dispatch reports it and returns."""
     monkeypatch.setitem(sys.modules, "agent_runner", None)
     ws.company.cmd_dispatch(None)
-    assert "agent_runner のインポートに失敗" in capsys.readouterr().out
+    assert "could not import agent_runner" in capsys.readouterr().out
 
 
 # ── kickoff ───────────────────────────────────────────────────────────────────
@@ -360,8 +366,8 @@ def test_kickoff_understaffed_alerts_escalations(ws):
     setup_project(ws, cid="solo", members=(), brief=False)
     plan = json.dumps({"brief": "x", "milestones": [], "project_pm": "Ghost", "members": []})
     client = FakeAnthropic(Router(kickoff=plan))
-    ws.company._run_project_kickoff(client, "solo", "概要")
-    assert "人員不足アラート" in ws.messages("escalations")[0]["content"]
+    projects.run_project_kickoff(client, "solo", "概要")
+    assert "Understaffing alert" in ws.messages("escalations")[0]["content"]
     assert json.loads((ws.projects_dir / "solo" / "members.json").read_text(encoding="utf-8")) == ["Morgan"]
 
 
@@ -369,15 +375,15 @@ def test_kickoff_understaffed_alerts_escalations(ws):
 def test_kickoff_malformed_or_failed_plan_writes_nothing(ws, kickoff):
     """IT-PY-025: malformed plan output or a failing PM call aborts kickoff without writing team files."""
     setup_project(ws, cid="k", members=(), brief=False)
-    ws.company._run_project_kickoff(FakeAnthropic(Router(kickoff=kickoff)), "k", "概要")
+    projects.run_project_kickoff(FakeAnthropic(Router(kickoff=kickoff)), "k", "概要")
     assert not (ws.projects_dir / "k" / "brief.md").exists() and ws.messages("k") == []
 
 
 def test_kickoff_channels_json_update_failure_is_reported(ws, capsys):
     """IT-PY-026: missing channels.json during kickoff is reported, team files are still written."""
     plan = json.dumps({"project_pm": "Morgan", "members": [{"agent": "Alex", "role": "dev"}]})
-    ws.company._run_project_kickoff(FakeAnthropic(Router(kickoff=plan)), "nochan", "概要")
-    assert "channels.json 更新失敗" in capsys.readouterr().out
+    projects.run_project_kickoff(FakeAnthropic(Router(kickoff=plan)), "nochan", "概要")
+    assert "Could not update channels.json" in capsys.readouterr().out
     assert (ws.projects_dir / "nochan" / "members.json").exists()
 
 
@@ -389,14 +395,14 @@ def test_cmd_new_runs_meeting_and_registers_project(ws, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda *a: next(answers))
 
     def reply(agent, prompt):
-        if agent == "Morgan" and "閉会" in prompt:
-            return "【タスク割り当て】\n- [担当:Alex] 実装 | 優先度:高\n- [担当:Logan] 契約確認 | 優先度:中"
+        if agent == "Morgan" and "close the meeting" in prompt:
+            return "[Task assignments]\n- [Owner: Alex] Build it | Priority: high\n- [Owner:Logan] Check the contract | Priority:medium"
         return f"{agent}の意見"
     client = ws.use_client(FakeAnthropic(Router(reply=reply)))
     ws.company.cmd_new(None)
     speakers = [agent_of(kw) for k, kw in client.calls]
     assert speakers[0] == "Morgan" and speakers[-1] == "Morgan" and "Logan" in speakers
-    proj = ws.company.StateManager().load()["projects"][0]
+    proj = storage.StateManager().load()["projects"][0]
     assert proj["id"] == "P001" and [t["owner"] for t in proj["tasks"]] == ["Alex", "Logan"]
 
 
@@ -404,11 +410,11 @@ def test_cmd_new_cancel_and_meeting_without_tasks(ws, monkeypatch, capsys):
     """IT-PY-028: empty project name cancels; a meeting whose close has no tasks warns and returns []."""
     monkeypatch.setattr("builtins.input", lambda *a: "")
     ws.company.cmd_new(None)
-    assert "キャンセル" in capsys.readouterr().out
+    assert "Cancelled" in capsys.readouterr().out
     ws.company.cmd_meeting(SimpleNamespace(topic=None))  # empty topic → return
     ws.use_client(FakeAnthropic(Router()))
     ws.company.cmd_meeting(SimpleNamespace(topic="週次"))
-    assert "タスクの自動抽出に失敗" in capsys.readouterr().out
+    assert "Could not extract tasks" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("needs,expected_status,expected_speakers", [
@@ -419,11 +425,11 @@ def test_cmd_new_cancel_and_meeting_without_tasks(ws, monkeypatch, capsys):
 def test_cmd_escalate_ladder(ws, needs, expected_status, expected_speakers):
     """IT-PY-029: escalation ladder PM → secretary → CEO; status 'open' only if both need escalation."""
     def reply(agent, prompt):
-        return "エスカレーション必要" if agent in needs else "対応しました"
+        return meetings.ESCALATION_NEEDED if agent in needs else "Handled it."
     client = ws.use_client(FakeAnthropic(Router(reply=reply)))
     ws.company.cmd_escalate(SimpleNamespace(problem="納期遅延", from_agent="Alex"))
     assert [agent_of(kw) for k, kw in client.calls] == expected_speakers
-    esc = ws.company.StateManager().load()["escalations"][0]
+    esc = storage.StateManager().load()["escalations"][0]
     assert esc["status"] == expected_status and esc["from"] == "Alex"
 
 
@@ -458,16 +464,16 @@ def _proactive_setup(ws):
 def test_cmd_proactive_task_and_spontaneous_posts(ws, monkeypatch):
     """IT-PY-031: proactive skips busy/all/empty channels, executes a pending task (checked off) and posts a spontaneous update."""
     _proactive_setup(ws)
-    monkeypatch.setattr(ws.company.random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(autonomy.random, "choice", lambda seq: seq[0])
     ws.use_client(FakeAnthropic(Router(reply=lambda a, p: f"{a}の進捗報告です。画面設計の案を3つ用意しました。@CEO 確認ください")))
     ws.company.cmd_proactive(None)
     assert len(ws.messages("busy")) == 1  # only the seeded CEO message: channel was active < 30 min ago
     assert ws.messages("allp") == [] and ws.messages("empty") == [] and ws.messages("ghosts") == []
     assert ws.messages("work")[0]["author"] == "Alex" and ws.messages("idle")[0]["author"] == "Sam"
     assert "- [x] 画面設計 @Alex" in (ws.projects_dir / "work" / "tasks.md").read_text(encoding="utf-8")
-    log = ws.company._load_proactive_log()
+    log = autonomy.load_proactive_log()
     assert set(log) == {"Alex::work", "Sam::idle"}
-    assert "| proactive | 2件 |" in (ws.board_dir / "HEARTBEAT.md").read_text(encoding="utf-8")
+    assert "| proactive | 2 |" in (ws.board_dir / "HEARTBEAT.md").read_text(encoding="utf-8")
     # second run inside the 6h window posts nothing new
     ws.company.cmd_proactive(None)
     assert len(ws.messages("work")) == 1
@@ -478,7 +484,7 @@ def test_cmd_proactive_short_replies_and_no_channels(ws, monkeypatch):
     ws.use_client(FakeAnthropic(Router(reply=lambda a, p: "短い")))
     ws.company.cmd_proactive(None)  # no channels.json
     _proactive_setup(ws)
-    monkeypatch.setattr(ws.company.random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(autonomy.random, "choice", lambda seq: seq[0])
     ws.company.cmd_proactive(None)
     assert ws.messages("work") == [] and ws.messages("idle") == []
 
@@ -498,7 +504,7 @@ def test_cmd_pdca_reviews_and_weekly_report(ws):
         (ws.projects_dir / cid).mkdir(parents=True)
     (ws.projects_dir / "a" / "brief.md").write_text("brief", encoding="utf-8")
     (ws.projects_dir / "a" / "tasks.md").write_text("- [ ] x @Alex", encoding="utf-8")
-    ws.company._save_pdca_log({"recent": datetime.now().isoformat()})
+    autonomy.save_pdca_log({"recent": datetime.now().isoformat()})
 
     def reply(agent, prompt):
         if "short" in prompt:
@@ -510,11 +516,11 @@ def test_cmd_pdca_reviews_and_weekly_report(ws):
     assert ws.messages("short") == [] and ws.messages("recent") == []
     assert "#a" in ws.messages("general")[0]["content"]
     assert any("【直接担当: Alex】" in f.read_text(encoding="utf-8") for f in ws.root_inbox.glob("*.txt"))
-    assert "a" in ws.company._load_pdca_log()
+    assert "a" in autonomy.load_pdca_log()
 
 
 def test_cmd_pdca_without_channels(ws, capsys):
     """IT-PY-034: PDCA without channels.json prints a message and returns."""
     ws.use_client(FakeAnthropic())
     ws.company.cmd_pdca(None)
-    assert "channels.json が見つかりません" in capsys.readouterr().out
+    assert "channels.json not found" in capsys.readouterr().out

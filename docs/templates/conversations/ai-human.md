@@ -1,27 +1,27 @@
-# AI-Human 議論ログ — Issue #XX: [タイトル]
+# AI-Human Discussion Log — Issue #XX: [title]
 
-**対象Issue**: #XX
-**期間**: YYYY-MM-DD 〜
+**Issue**: #XX
+**Period**: YYYY-MM-DD –
 
 ---
-<!-- 新しい議論を上に追記していく -->
+<!-- Add new discussions at the top -->
 
-## YYYY-MM-DD HH:MM — [テーマ]
+## YYYY-MM-DD HH:MM — [topic]
 
-### 質問: [質問の要旨]
+### Question: [gist of the question]
 
-**CEO / 担当者:**
-> （質問内容）
-
-**AI:**
-> （AIの回答）
-
-**フォローアップ:**
-> （追加質問・確認）
+**CEO / owner:**
+> (question)
 
 **AI:**
-> （回答）
+> (AI's answer)
 
-**結論**: XXXで進める ✅ / 保留 ⏸ / 却下 ❌
+**Follow-up:**
+> (additional question / confirmation)
+
+**AI:**
+> (answer)
+
+**Conclusion**: go with XXX ✅ / on hold ⏸ / rejected ❌
 
 ---

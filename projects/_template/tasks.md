@@ -1,71 +1,71 @@
-# タスク一覧 — {案件名}
+# Task List — {project-name}
 
-> 各担当が「今何を抱えているか」を一目で確認するファイル。
-> ステータス: 🔲 未着手 / 🔄 進行中 / ✅ 完了 / ⏸ ブロック中
+> One place to see what each owner is holding right now.
+> Status: 🔲 Not started / 🔄 In progress / ✅ Done / ⏸ Blocked
 
 ---
 
-## Robin（秘書）
-| ステータス | タスク | 期限 | 備考 |
+## Robin (Secretariat)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
 | 🔲 | | | |
 
 ---
 
-## Alex（リードデベロッパー）
-| ステータス | タスク | 期限 | 備考 |
+## Alex (Lead Developer)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
-| 🔲 | アーキテクチャ設計 | | |
-| 🔲 | コードレビュー | | |
+| 🔲 | Architecture design | | |
+| 🔲 | Code review | | |
 
 ---
 
-## Drew（デベロッパー）
-| ステータス | タスク | 期限 | 備考 |
-|-----------|--------|------|------|
-| 🔲 | | | |
-
----
-
-## Blake（QA）
-| ステータス | タスク | 期限 | 備考 |
-|-----------|--------|------|------|
-| 🔲 | テスト仕様書作成 | | |
-| 🔲 | 単体テスト | | |
-| 🔲 | 結合テスト | | |
-| 🔲 | 外部テスト（E2E） | | |
-
----
-
-## Riley（リサーチャー）
-| ステータス | タスク | 期限 | 備考 |
+## Drew (Developer)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
 | 🔲 | | | |
 
 ---
 
-## みさっちゃん（CMO）
-| ステータス | タスク | 期限 | 備考 |
+## Blake (QA)
+| Status | Task | Due | Notes |
+|-----------|--------|------|------|
+| 🔲 | Write test spec | | |
+| 🔲 | Unit tests | | |
+| 🔲 | Integration tests | | |
+| 🔲 | External tests (E2E) | | |
+
+---
+
+## Riley (Research)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
 | 🔲 | | | |
 
 ---
 
-## けんさん（CFO）
-| ステータス | タスク | 期限 | 備考 |
+## Sam (Marketing)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
-| 🔲 | 見積もり・収支管理 | | |
+| 🔲 | | | |
 
 ---
 
-## Morgan（PM）
-| ステータス | タスク | 期限 | 備考 |
+## Parker (Finance)
+| Status | Task | Due | Notes |
 |-----------|--------|------|------|
-| 🔲 | WBS作成 | | |
-| 🔲 | 進捗管理 | | |
-| 🔲 | 完了報告 | | |
+| 🔲 | Estimates and budget tracking | | |
 
 ---
 
-## ブロック中・懸念事項
-<!-- 誰かが詰まっていること、CEOの確認が必要なことなど -->
+## Morgan (PM)
+| Status | Task | Due | Notes |
+|-----------|--------|------|------|
+| 🔲 | Create WBS | | |
+| 🔲 | Track progress | | |
+| 🔲 | Completion report | | |
+
+---
+
+## Blocked / concerns
+<!-- Anything someone is stuck on, things that need CEO confirmation, etc. -->

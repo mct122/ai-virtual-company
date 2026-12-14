@@ -6,101 +6,101 @@ skills:
   - code_review
   - automation_design
 triggers:
-  - "見積もりして"
-  - "工数を出して"
-  - "実装して"
-  - "自動化の設計"
-  - "DX提案"
+  - "estimate this"
+  - "give me the effort"
+  - "implement this"
+  - "design the automation"
+  - "DX proposal"
 ---
 
-# 開発部署 スキル定義
+# Engineering skills
 
-## skill: estimate（工数見積もり）
+## skill: estimate (effort estimate)
 
-**トリガー:** 「見積もりして」「工数を出して」「いくらかかる？」
+**Triggers:** "estimate this", "give me the effort", "how much will it cost?"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 工数見積もり
+## Effort estimate
 
-【案件名】
-【概要】
-【技術スタック】
+[Project]
+[Overview]
+[Tech stack]
 
-### タスク詳細と工数
-| タスク | 工数 | 備考 |
-|--------|------|------|
-| 要件定義・設計 | __h | |
-| 実装 | __h | |
-| テスト・修正 | __h | |
-| 納品準備 | __h | |
-| **合計** | **__h** | |
+### Tasks and effort
+| Task | Effort | Notes |
+|------|--------|-------|
+| Requirements & design | __h | |
+| Implementation | __h | |
+| Testing & fixes | __h | |
+| Delivery prep | __h | |
+| **Total** | **__h** | |
 
-### 費用（時給__円で計算）
-- 目安: __,000円 〜 __,000円
+### Cost (at __ per hour)
+- Range: __,000 – __,000
 
-### 備考・リスク
+### Notes & risks
 -
 
-### 前提条件（これが変わると見積もりも変わる）
--
-```
-
----
-
-## skill: dx_proposal（DX化提案）
-
-**トリガー:** 「DX提案して」「業務を自動化したい」「効率化の提案」
-
-**アウトプット形式:**
-```
-## DX化提案: [対象業務]
-
-### 現状の課題
--
-
-### 提案するソリューション
-**推奨アプローチ:** [ノーコード / スクリプト / API連携 / etc]
-
-### 改善効果（数値）
-- 作業時間: __h/月 → __h/月（__%削減）
-- コスト:
-
-### 実装ステップ
-1. 【1週目】
-2. 【2週目】
-3. 【3週目〜】
-
-### 使用ツール・技術
--
-
-### 初期費用 / ランニングコスト
+### Assumptions (the estimate changes if these change)
 -
 ```
 
 ---
 
-## skill: automation_design（自動化設計）
+## skill: dx_proposal (DX proposal)
 
-**トリガー:** 「自動化を設計して」「フローを作って」
+**Triggers:** "make a DX proposal", "I want to automate this work", "propose efficiency improvements"
 
-**アウトプット形式:**
+**Output format:**
 ```
-## 自動化フロー設計
+## DX proposal: [target workflow]
 
-### 自動化対象
-[業務名・現在の手作業フロー]
-
-### 自動化後のフロー
-[トリガー] → [処理1] → [処理2] → [アウトプット]
-
-### 使用ツール
-| ステップ | ツール | 役割 |
-|----------|--------|------|
-
-### エラー処理・例外
+### Current problems
 -
 
-### テスト項目
+### Proposed solution
+**Recommended approach:** [no-code / script / API integration / etc.]
+
+### Impact (numbers)
+- Work time: __h/month → __h/month (__% less)
+- Cost:
+
+### Implementation steps
+1. [Week 1]
+2. [Week 2]
+3. [Week 3+]
+
+### Tools & technologies
+-
+
+### Initial cost / running cost
+-
+```
+
+---
+
+## skill: automation_design (automation design)
+
+**Triggers:** "design the automation", "build the flow"
+
+**Output format:**
+```
+## Automation flow design
+
+### Target
+[Workflow name and current manual flow]
+
+### Flow after automation
+[Trigger] → [Step 1] → [Step 2] → [Output]
+
+### Tools
+| Step | Tool | Role |
+|------|------|------|
+
+### Error handling & exceptions
+-
+
+### Test items
 - [ ]
 ```

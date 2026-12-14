@@ -37,8 +37,8 @@ def test_chat_print_roster(capsys):
     """UT-PY-071: roster printout groups staff by department with full names."""
     chat.print_roster()
     out = capsys.readouterr().out
-    assert "社員名簿" in out and "🖥️ インフラ部署" not in out  # chat.DEPT_EMOJI lacks インフラ → 🏢 fallback
-    assert "🏢 インフラ部署" in out and "・Kai（Kai（インフラリード））" in out
+    assert "staff roster" in out and "🖥️ Infrastructure" not in out  # chat.DEPT_EMOJI lacks インフラ → 🏢 fallback
+    assert "🏢 Infrastructure" in out and "- Kai (Kai（インフラリード）)" in out
 
 
 def test_chat_load_api_key(monkeypatch, tmp_path):
@@ -61,7 +61,7 @@ def test_chat_with_agent_keeps_history(monkeypatch, capsys):
     chat.chat_with_agent("Sam", "fake")
     second = client.calls[1][1]["messages"]
     assert [m["role"] for m in second] == ["user", "assistant", "user"]
-    assert second[1]["content"] == "reply1" and client.calls[0][1]["system"].startswith("あなたはSam")
+    assert second[1]["content"] == "reply1" and client.calls[0][1]["system"].startswith("You are Sam")
 
 
 @pytest.mark.parametrize("name,expected", [("Rile", "候補なし→Riley"), ("R", "複数"), ("Nobody", "見つかりません")])
@@ -73,18 +73,18 @@ def test_chat_with_agent_name_resolution(monkeypatch, capsys, name, expected):
     chat.chat_with_agent(name, "fake")
     out = capsys.readouterr().out
     if name == "Rile":
-        assert "Riley" in out and "会話中" in out
+        assert "Riley" in out and "Chatting with" in out
     elif name == "R":
-        assert "候補が複数あります" in out
+        assert "Several matches" in out
     else:
-        assert "見つかりません" in out
+        assert "not found" in out
 
 
 @pytest.mark.parametrize("err_cls,attrs,msg,stops", [
-    (anthropic.AuthenticationError, {}, "APIキーが無効", True),
-    (anthropic.RateLimitError, {}, "レート制限", False),
-    (anthropic.APIConnectionError, {}, "ネットワークエラー", True),
-    (anthropic.APIStatusError, {"status_code": 500, "message": "boom"}, "APIエラー (500): boom", True),
+    (anthropic.AuthenticationError, {}, "API key is invalid", True),
+    (anthropic.RateLimitError, {}, "Rate limit", False),
+    (anthropic.APIConnectionError, {}, "Network error", True),
+    (anthropic.APIStatusError, {"status_code": 500, "message": "boom"}, "API error (500): boom", True),
 ])
 def test_chat_api_errors(monkeypatch, capsys, err_cls, attrs, msg, stops):
     """UT-PY-075: auth/connection/status errors end the chat; rate-limit lets the user retry."""
@@ -149,8 +149,8 @@ def test_check_alerts():
              ] + [{"priority": "low", "status": "pending", "description": "x"}]},
                  {"status": "done", "tasks": [{"priority": "high", "status": "pending", "description": "old"}]}]}
     alerts = standup.check_alerts(state)
-    assert alerts[0] == "未解決エスカレーション 1件" and alerts[1] == "高優先度タスクが未着手: 4件"
-    assert len(alerts) == 5 and "担当: Alex" in alerts[2]
+    assert alerts[0] == "Open escalations: 1" and alerts[1] == "High-priority tasks not started: 4"
+    assert len(alerts) == 5 and "owner: Alex" in alerts[2]
     assert standup.check_alerts({}) == []
 
 
@@ -170,7 +170,7 @@ def test_run_standup_batch_polls_and_keeps_order(monkeypatch):
     client = FakeAnthropic(batches=batches)
     parts = [{"key": k, "system": "s", "message": "m"} for k in ("Alex", "Sam", "Riley")]
     out = standup.run_standup_batch(client, parts)
-    assert out == ["（発言なし）", "Samの報告", "<Riley batch>"]
+    assert out == [standup.NO_REMARK, "Samの報告", "<Riley batch>"]
     req = batches.created[0][0]
     assert req["custom_id"] == "Alex" and req["params"]["system"][0]["cache_control"]["type"] == "ephemeral"
 
@@ -185,7 +185,7 @@ def test_run_task_review_only_roster_owners(capsys):
     standup.run_task_review(client, tasks, ["alert!"])
     assert [r["custom_id"] for r in batches.created[0]] == ["Alex"]
     prompts = client.prompts("stream")
-    assert "⚠️ アラート: alert!" in prompts[0] and "Alex: <Alex batch>" in prompts[1]
+    assert "⚠️ Alerts: alert!" in prompts[0] and "Alex: <Alex batch>" in prompts[1]
 
 
 def test_run_casual_chat(monkeypatch, capsys):
@@ -210,9 +210,9 @@ def test_save_daily_report_rotates_old_logs(su, capsys):
     standup.save_daily_report(now, "body", ["a1"])
     assert not old.exists() and recent.exists() and odd.exists()
     assert (standup.LOG_DIR / "standup_20261214.txt").read_text(encoding="utf-8") == "body"
-    assert "要対応アラート (1件)" in capsys.readouterr().out
+    assert "Alerts needing action (1)" in capsys.readouterr().out
     standup.save_daily_report(now, "body", [])
-    assert "本日のアラートなし" in capsys.readouterr().out
+    assert "No alerts today" in capsys.readouterr().out
 
 
 def test_play_alert_beeps_or_falls_back(monkeypatch, capsys):
@@ -244,7 +244,7 @@ def test_run_standup_with_tasks_and_alerts(su, monkeypatch):
     standup.run_standup()
     assert sys.stdout is before
     log = next(standup.LOG_DIR.glob("standup_*.txt")).read_text(encoding="utf-8")
-    assert "朝の定例会議" in log and "アクティブタスク: 1件" in log
+    assert "morning stand-up" in log and "Active tasks today: 1" in log
 
 
 def test_run_standup_casual_and_stdout_restored_on_error(su, monkeypatch):

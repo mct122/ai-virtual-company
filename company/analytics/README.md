@@ -1,12 +1,12 @@
-# データ分析部署
+# Analytics department
 
-## 役割
-- スプレッドシートの整理・分析・可視化
-- 売上・収支レポートの作成（経理と連携）
-- 案件ごとの工数・収益性分析
-- クライアントへの数値レポート作成
+## Role
+- Organise, analyse and visualise spreadsheets
+- Produce sales and income/expense reports (with Finance)
+- Analyse effort and profitability per project
+- Produce numeric reports for clients
 
-## 対応フロー
-1. CEOまたは各部署からデータを受け取る
-2. 必要な分析・集計を実施
-3. わかりやすい形（表・グラフ・サマリー）でアウトプット
+## Workflow
+1. Receive data from the CEO or another department
+2. Run the required analysis and aggregation
+3. Deliver it in an easy-to-read form (tables, charts, summary)

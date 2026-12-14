@@ -1292,7 +1292,7 @@ class TestPathTraversalPrevention:
     """_load_attachments のパストラバーサル対策をテスト"""
 
     def _check_path_safe(self, base_dir: Path, url: str) -> bool:
-        """URLがbase_dir配下を指しているか確認（company.py _load_attachments と同ロジック）"""
+        """URLがbase_dir配下を指しているか確認（messaging.load_attachments と同ロジック）"""
         local = (base_dir / url.lstrip("/")).resolve()
         try:
             local.relative_to(base_dir.resolve())
@@ -1377,7 +1377,7 @@ class TestTimezoneHandling:
     """UTCタイムスタンプの正しい解析をテスト"""
 
     def _parse_channel_ts(self, ts: str) -> datetime:
-        """company.py _get_channel_last_message_age_minutes と同ロジック"""
+        """messaging.channel_last_message_age_minutes と同ロジック"""
         return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
     def test_z_suffix_parsed_as_utc(self):
@@ -1453,7 +1453,7 @@ class TestKickoffWithManualMembers(unittest.TestCase):
         return proj_dir
 
     def _get_channel_eligible_members(self, channel_id: str) -> list:
-        """channels.jsonからメンバーを取得（company.pyのロジックを再現）"""
+        """channels.jsonからメンバーを取得（routing.channel_members のロジックを再現）"""
         ch_file = self.channels_dir / "channels.json"
         try:
             channels = json.loads(ch_file.read_text(encoding="utf-8"))

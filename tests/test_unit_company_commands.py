@@ -6,13 +6,14 @@ from types import SimpleNamespace
 import pytest
 
 import agent_runner
+import storage
 
 
 def test_cmd_status_empty_and_populated(ws, capsys):
     """UT-PY-049: status shows an empty dashboard, then active/done projects, tasks and open escalations."""
     ws.company.cmd_status(None)
-    assert "案件はまだありません" in capsys.readouterr().out
-    sm = ws.company.StateManager()
+    assert "No projects yet" in capsys.readouterr().out
+    sm = storage.StateManager()
     sm.save({"projects": [
         {"id": "P001", "name": "予約サイト", "description": "d" * 70, "created_at": "2026-12-01",
          "status": "active", "tasks": [{"description": "API", "owner": "Alex", "priority": "high", "status": "done"},
@@ -22,8 +23,8 @@ def test_cmd_status_empty_and_populated(ws, capsys):
         "escalations": [{"problem": "納期", "status": "open", "from": "Alex"}, {"problem": "x", "status": "resolved"}]})
     ws.company.cmd_status(None)
     out = capsys.readouterr().out
-    assert "アクティブ案件: 2件" in out and "完了案件: 1件" in out and "..." in out
-    assert "✅ 🔴高  [💻Alex]  API" in out and "タスク: なし" in out and "未解決エスカレーション: 1件" in out
+    assert "Active projects: 2" in out and "Finished projects: 1" in out and "..." in out
+    assert "✅ 🔴 high  [💻Alex]  API" in out and "Tasks: none" in out and "Open escalations: 1" in out
 
 
 def _tasks_md(ws, name, body):
@@ -37,7 +38,7 @@ def test_cmd_scan_imports_pending_tasks(ws, capsys):
     _tasks_md(ws, "bakery", "- [ ] API実装 @Alex #high\n- [ ] 調査 @Ghost #低\n- [x] 済み @Sam\n* [ ] 見積\n")
     _tasks_md(ws, "_template", "- [ ] テンプレ @Alex\n")
     ws.company.cmd_scan(None)
-    proj = ws.company.StateManager().load()["projects"]
+    proj = storage.StateManager().load()["projects"]
     assert [p["name"] for p in proj] == ["bakery"]
     tasks = proj[0]["tasks"]
     assert [(t["id"], t["description"], t["owner"], t["priority"]) for t in tasks] == [
@@ -51,24 +52,24 @@ def test_cmd_scan_is_idempotent_for_tagged_tasks(ws):
     _tasks_md(ws, "bakery", "- [ ] API実装 @Alex #high\n- [ ] 見積\n")
     ws.company.cmd_scan(None)
     ws.company.cmd_scan(None)
-    tasks = ws.company.StateManager().load()["projects"][0]["tasks"]
+    tasks = storage.StateManager().load()["projects"][0]["tasks"]
     assert [t["description"] for t in tasks] == ["API実装", "見積"]
 
 
 def test_cmd_scan_new_project_id_does_not_collide(ws):
     """UT-PY-052: a project imported by scan gets max(id)+1, not len()+1, so it never reuses an existing id (bug fix)."""
-    ws.company.StateManager().save({"projects": [{"id": "P003", "name": "old", "tasks": []}], "escalations": []})
+    storage.StateManager().save({"projects": [{"id": "P003", "name": "old", "tasks": []}], "escalations": []})
     _tasks_md(ws, "new", "- [ ] a\n")
     _tasks_md(ws, "newer", "- [ ] b\n")
     ws.company.cmd_scan(None)
-    ids = [p["id"] for p in ws.company.StateManager().load()["projects"]]
+    ids = [p["id"] for p in storage.StateManager().load()["projects"]]
     assert ids == ["P003", "P004", "P005"]
 
 
 def test_cmd_scan_without_projects_dir(ws, capsys):
     """UT-PY-053: scan with no projects/ folder reports it and returns."""
     ws.company.cmd_scan(None)
-    assert "プロジェクトフォルダが見つかりません" in capsys.readouterr().out
+    assert "Projects folder not found" in capsys.readouterr().out
 
 
 @pytest.fixture
@@ -91,12 +92,12 @@ def test_cmd_run_passes_options_and_handles_errors(ws, fake_runner, capsys):
     ws.company.cmd_run(SimpleNamespace(agent="Riley", task="調査", cwd=None, max_turns=30))
     assert fake_runner.calls == [("Riley", "調査", {"max_turns": 5, "cwd": "C:/x"}),
                                  ("Riley", "調査", {"max_turns": 30})]
-    fake_runner.outcome = ValueError("社員 'X' が見つかりません")
+    fake_runner.outcome = ValueError("Unknown staff member 'X'")
     ws.company.cmd_run(SimpleNamespace(agent="X", task="t"))
     fake_runner.outcome = RuntimeError("boom")
     ws.company.cmd_run(SimpleNamespace(agent="X", task="t"))
     out = capsys.readouterr().out
-    assert "見つかりません" in out and "実行エラー: boom" in out
+    assert "Unknown staff member" in out and "Run error: boom" in out
 
 
 @pytest.mark.parametrize("outcome,status", [
@@ -107,7 +108,7 @@ def test_cmd_run_passes_options_and_handles_errors(ws, fake_runner, capsys):
 ])
 def test_cmd_assign_updates_task_status(ws, fake_runner, outcome, status):
     """UT-PY-055: `assign` marks the task in_progress, then done / stays in_progress on error / back to pending on exceptions."""
-    sm = ws.company.StateManager()
+    sm = storage.StateManager()
     sm.save({"projects": [{"id": "P001", "tasks": [{"id": "P001-T01", "description": "API", "status": "pending"}]}]})
     fake_runner.outcome = outcome
     ws.company.cmd_assign(SimpleNamespace(agent="Alex", task_id="P001-T01"))
@@ -118,7 +119,7 @@ def test_cmd_assign_updates_task_status(ws, fake_runner, outcome, status):
 def test_cmd_assign_unknown_task(ws, fake_runner, capsys):
     """UT-PY-056: `assign` with an unknown task id prints a hint and runs nothing."""
     ws.company.cmd_assign(SimpleNamespace(agent="Alex", task_id="P9-T9"))
-    assert "見つかりません" in capsys.readouterr().out and fake_runner.calls == []
+    assert "not found" in capsys.readouterr().out and fake_runner.calls == []
 
 
 def test_cmd_run_and_assign_import_error(ws, monkeypatch, capsys):
@@ -126,7 +127,7 @@ def test_cmd_run_and_assign_import_error(ws, monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "agent_runner", None)
     ws.company.cmd_run(SimpleNamespace(agent="A", task="t"))
     ws.company.cmd_assign(SimpleNamespace(agent="A", task_id="t"))
-    assert capsys.readouterr().out.count("インポートに失敗") == 2
+    assert capsys.readouterr().out.count("could not import agent_runner") == 2
 
 
 def test_cmd_chat_delegates_to_chat_module(ws, monkeypatch):
@@ -167,4 +168,4 @@ def test_main_without_command_shows_status_and_usage(ws, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["company.py"])
     ws.company.main()
     out = capsys.readouterr().out
-    assert "ダッシュボード" in out and "使い方" in out
+    assert "dashboard" in out and "Usage" in out
