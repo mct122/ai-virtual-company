@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Motion for the demo pages: timing rules (lib/motion.ts), the lazy MotionProvider, message arrivals in
 // channels / DMs, and the board-replay thinking state and hand-off. Reduced motion = final state at once.
+// No test waits on the wall clock: timers are fake and motion's frames run on a virtual clock
+// (runFrames), so a busy CPU in the parallel run cannot change what a test sees.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import fs from "node:fs";
@@ -13,6 +15,7 @@ import { MotionProvider, loadFeatures, useMotionReady, useStill } from "@/compon
 import { Arrival, useArrivals } from "@/components/motion/arrival";
 import { BoardReplay } from "@/components/board-replay/board-replay";
 import { STAGE_START, TOTAL_MS, type Meeting } from "@/lib/replay";
+import { MotionGlobalConfig, frameData, processFrame } from "motion/react";
 
 const nav = vi.hoisted(() => ({ params: { employee: "Morgan" } as Record<string, string> }));
 vi.mock("next/navigation", () => ({ useParams: () => nav.params }));
@@ -29,9 +32,21 @@ function mockReducedMotion(matches: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
-/** Wait real time: motion steps its tweens on animation frames, which fake timers do not drive. */
-async function settle(ms = MAX_TRANSITION_MS + 200) {
-  await act(async () => { await new Promise(r => setTimeout(r, ms)); });
+/** One 60 fps animation frame (ms). */
+const FRAME_MS = 1000 / 60;
+
+/**
+ * Run motion's frame loop on a virtual clock for `ms`, one 60 fps frame at a time. Motion steps its
+ * tweens on animation frames, which fake timers do not drive (motion keeps its own reference to
+ * requestAnimationFrame), so the test owns the timeline instead: with useManualTiming, motion reads
+ * the time only from the frames passed here and never from performance.now(). A busy CPU can delay
+ * a real frame but not these, so "done within `ms`" means exactly that.
+ */
+function runFrames(ms: number) {
+  act(() => {
+    const start = frameData.timestamp;
+    for (let t = FRAME_MS; t < ms + FRAME_MS / 2; t += FRAME_MS) processFrame(start + Math.min(t, ms));
+  });
 }
 
 /** Let MotionProvider's idle timer fire and the feature chunk resolve (fake or real timers). */
@@ -47,7 +62,13 @@ beforeEach(() => {
   // @ts-expect-error jsdom has no matchMedia; most tests run without it (= motion allowed)
   delete window.matchMedia;
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); MotionGlobalConfig.useManualTiming = false; });
+
+/** Fake timers (the provider's idle timer) and the virtual frame clock for the tween tests. */
+function virtualClock() {
+  vi.useFakeTimers();
+  MotionGlobalConfig.useManualTiming = true;
+}
 
 describe("lib/motion timing rules", () => {
   it("UT-UI-204 every transition, delay included, ends within 300 ms; still = no duration, no delay", () => {
@@ -134,7 +155,7 @@ const freshTexts = () => arrivals().filter(a => a.dataset.fresh === "true").map(
 
 describe("Message arrivals (channels / DMs)", () => {
   it("UT-UI-209 the history a chat opens with stays put; a message that arrives later fades and slides in", async () => {
-    // Real timers: the tween runs on animation frames.
+    virtualClock();
     const ui = (chat: string, ids: string[], ready = true) => <MotionProvider><Thread chat={chat} ids={ids} ready={ready} /></MotionProvider>;
     const { rerender } = render(ui("general", [], false));
     await featuresIn();
@@ -147,8 +168,9 @@ describe("Message arrivals (channels / DMs)", () => {
     expect(freshTexts()).toEqual(["m3"]);
     const m3 = arrivals()[2];
     expect(Number(m3.style.opacity)).toBeLessThan(1); // starts from its entry state
-    await settle();
+    runFrames(MAX_TRANSITION_MS); // the tween, delay included, ends within the 300 ms cap
     expect(m3.style.opacity).toBe("1");
+    expect(m3.style.transform).toBe("none");
 
     // Switching chats: the new chat's history is a fresh baseline again.
     rerender(ui("maple-bakery", ["x1", "x2"]));
@@ -166,23 +188,32 @@ describe("Message arrivals (channels / DMs)", () => {
     expect(arrivals().every(a => a.style.opacity === "1" && !/translate/.test(a.style.transform))).toBe(true);
   });
 
-  // Waits for one real 3 s poll, so it gets a longer timeout than the default 5 s.
-  it("UT-UI-211 DM page: polled replies slide in, the opening history does not", { timeout: 15000 }, async () => {
+  it("UT-UI-211 DM page: polled replies slide in, the opening history does not", async () => {
+    // No wall-clock waits: the provider's idle moment and the 3 s poll happen when the test says so.
+    // Only intervals are fake; setTimeout stays real for Testing Library's own waits.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let idle: (() => void) | null = null;
+    vi.stubGlobal("requestIdleCallback", vi.fn((cb: () => void) => { idle = cb; return 1; }));
+    vi.stubGlobal("cancelIdleCallback", vi.fn());
     stubBrowserApis();
     const thread = [{ id: "d1", role: "agent", agent: "Morgan", content: "status update", createdAt: "2026-12-01T10:00:00Z" }];
     installFetch({
       "GET /api/roster": () => [{ key: "Morgan", full_name: "Morgan", emoji: "📋", department: "PM" }],
       "GET /api/dm/Morgan": () => thread,
     });
-    render(<MotionProvider><DmPage /></MotionProvider>);
+    const { unmount } = render(<MotionProvider><DmPage /></MotionProvider>);
     expect(await screen.findByText("status update")).toBeInTheDocument();
-    await act(async () => { await loadFeatures(); await new Promise(r => setTimeout(r, 300)); });
+    await act(async () => { idle!(); await loadFeatures(); });
     expect(freshTexts()).toEqual([]);
     thread.push({ id: "d2", role: "agent", agent: "Morgan", content: "new reply", createdAt: "2026-12-01T10:05:00Z" });
-    await screen.findByText("new reply", undefined, { timeout: 4500 });
+    expect(screen.queryByText("new reply")).not.toBeInTheDocument(); // only the next poll brings it
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); }); // one poll
+    // An upper bound for the mocked fetch to land, not a wait: it resolves as soon as the text is there.
+    expect(await screen.findByText("new reply", undefined, { timeout: 4000 })).toBeInTheDocument();
     const fresh = arrivals().filter(a => a.dataset.fresh === "true");
     expect(fresh).toHaveLength(1);
     expect(fresh[0]).toHaveTextContent("new reply");
+    unmount(); // while cancelIdleCallback is still stubbed
   });
 });
 
@@ -226,13 +257,18 @@ describe("Board replay motion", () => {
   });
 
   it("UT-UI-215 the merged plan card fades and rises into place within 300 ms of the hand-off", async () => {
+    virtualClock();
     render(<MotionProvider><BoardReplay meeting={MEETING} /></MotionProvider>);
     await featuresIn();
     const skip = screen.getByRole("button", { name: "Skip to the next step" });
     for (let i = 0; i < 3; i++) act(() => { skip.click(); }); // straight to the COO's final stage
     const arriving = screen.getByTestId("final-plan").parentElement as HTMLElement;
     expect(Number(arriving.style.opacity)).toBeLessThan(1);
-    await settle();
+    runFrames(MAX_TRANSITION_MS / 2);
+    const mid = Number(arriving.style.opacity);
+    expect(mid).toBeGreaterThan(0); // moving, not jumping: part-way through at 150 ms ...
+    expect(mid).toBeLessThan(1);
+    runFrames(MAX_TRANSITION_MS / 2); // ... and fully in place by 300 ms
     expect(arriving.style.opacity).toBe("1");
     expect(arriving.style.transform).toBe("none");
   });
