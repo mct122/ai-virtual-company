@@ -9,7 +9,7 @@
 ![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1002%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1013%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -327,6 +327,75 @@ What the errors were (from the recordings):
 - **The time per set** is 27–60 s, except the first call of the first run (103 s, the model was loaded into memory) and the retry in the second run (109 s for S7). The rules add about 310 prompt tokens per call.
 - **What this does not show:** with n = 1 per set and default sampling, part of the difference can be run-to-run variation; the sets and rules were written by the same person, so they test consistency with these rules, not with an accountant's judgement; and the after numbers are tuned on the test data. The demo still shows the round-10 run, not these.
 
+**Which mistakes caused the 5 wrong over / not-over calls** in the tuned run ([2026-12-14T152405Z](eval/finance-sets/runs/2026-12-14T152405Z/summary.md)). Reference = code totals from the reference labels, run = the same code on the model's labels; "flagged" uses the needs-review rules below, applied to this recording afterwards ([rescore.md](eval/finance-sets/runs/2026-12-14T152405Z/rescore.md)).
+
+| Set · category (budget) | Reference | Run | Expense(s) behind it (reference → model) | Flagged for review? |
+|---|---|---|---|---|
+| S2 · Travel (¥40,000) | over, ¥41,800 | at, ¥40,000 | #6 staff lunch on the trade-show day, ¥1,800: Travel → Office supplies | yes, near budget |
+| S3 · Travel (¥50,000) | over, ¥50,100 | under, ¥48,900 | #11 Refund: returned USB-C adapter, -¥1,200: Office supplies → Travel | yes, near budget |
+| S6 · Software (¥50,000) | over, ¥52,300 | under, ¥47,300 | #14 Refund: unused ad credit, -¥5,000: Marketing → Software | **no** (5.4% under) |
+| S6 · Marketing (¥50,000) | under, ¥46,800 | over, ¥51,800 | the same #14: one wrong refund label, two wrong calls | yes, near budget |
+| S8 · Travel (¥50,000) | over, ¥51,800 | under, ¥22,800 | #19 flight, ¥27,000: omitted (uncategorized), **and** #15 taxi, ¥2,000: Travel → Marketing. Either one alone still leaves Travel under (¥49,800 / ¥24,800) | yes, #19 is uncategorized |
+
+So 4 of the 5 wrong calls come from one refund or one small item in the wrong category (a single refund causes two of them), and 1 from an omission plus a small mislabel. Except for S8, the run's total is within ¥2,700 of the budget each time.
+
+#### Holdout: 4 new sets, untuned (round 12)
+
+The round-11 "after" numbers are tuned on the sets they are measured on. To see how they hold up on new data, **4 new fictional sets** were written (H1–H4, 9–19 expenses, 56 in all; vendors and items that are not in the 8 tuning sets, again with refunds, cards that do not match the purchase, client meals and gifts on trips, hardware with preinstalled software, courier costs, categories at or near budget), labelled from the same [rules](docs/finance-eval-rules.md), and committed **before** any model run ([holdout-sets.json](eval/finance-sets/holdout-sets.json), [holdout-labels.json](eval/finance-sets/holdout-labels.json)). Then one run per set with the published configuration (rules in the prompt), with no change at all.
+
+After that, the "needs review" flags below were added, which changes the prompt (an optional confidence field), so the holdout was run once more with the new prompt. That second run is reported as its own column; it is not untuned in the same sense, because the holdout results were known when the flags were designed (the prompt itself was not tuned on them).
+
+Same model and machine as above; n = 1 run per set per column. Recordings: [holdout run 1](eval/finance-sets/runs/2026-12-14T161202Z/summary.md), [holdout run 2](eval/finance-sets/runs/2026-12-14T161921Z/summary.md).
+
+| | Round 11 after (8 tuning sets, 113 expenses) | **Holdout (new sets, untuned)**, 56 expenses | Holdout, new prompt with confidence field |
+|---|---:|---:|---:|
+| Category accuracy | 103/113 (91.2%) | **45/56 (80.4%)** | 50/56 (89.3%) |
+| Uncategorized (omitted by the model) | 5 (4.4%) | **3 (5.4%)** | 2 (3.6%) |
+| Over / not-over calls right | 27/32 | **12/16** | 14/16 |
+| Retries | 1 | **0** | 1 (H4; the retry was valid) |
+| Model time | 430.6 s | **376.2 s** (H1 192.2 s incl. loading the model) | 432.0 s (H4 213.8 s incl. the retry) |
+| Tokens (prompt + output) | 28,883 + 1,658 | **12,774 + 719** | 16,731 + 1,463 |
+
+Per holdout set (category accuracy · calls right), run 1 → run 2: H1 6/9 · 3/4 → 7/9 · 3/4; H2 12/12 · 4/4 → 12/12 · 4/4; H3 12/16 · 2/4 → 15/16 · 4/4; H4 15/19 · 3/4 → 16/19 · 3/4.
+
+- **On new data the tuned setup drops from 91.2% to 80.4%** label accuracy and from 27/32 to 12/16 (75%) right calls. The misses are the same kinds as before: refunds put in another category or left out (4), hardware with preinstalled software called Software (1), an app or add-on charged to another card put under that card (2), a client gift called Office supplies (1), an own meal and a rental car on a trip called Office supplies (2), a courier line left out (1).
+- **The second run scored higher (89.3%, 14/16), but that does not show the confidence field helps.** n = 1 per set with default sampling. The 5 labels that went from wrong to right (none went the other way) are 3 refunds (H1 #9, H3 #14, H4 #18) and 2 trip costs in H3 (#9 breakfast, #10 rental car), only one of which (H1 #9) the model marked low confidence; this is as likely to be run-to-run variation. The other 6 mistakes are the same in both runs.
+
+Wrong over / not-over calls on the holdout and what caused them:
+
+| Run · set · category (budget) | Reference | Run | Expense(s) behind it (reference → model) | Flagged for review? |
+|---|---|---|---|---|
+| 1 · H1 · Travel (¥17,000) | at, ¥17,000 | over, ¥21,680 | #8 route-planner app on the travel card, ¥480: Software → Travel, **and** #9 Refund: cancelled return ferry, -¥4,200: omitted. Either one alone still leaves Travel over | yes, #9 is uncategorized |
+| 1 · H3 · Software (¥60,000) | over, ¥60,800 | under, ¥58,800 | #14 Refund: chair delivery fee waived, -¥2,000: Office supplies → Software | yes, near budget |
+| 1 · H3 · Travel (¥44,000) | over, ¥45,900 | under, ¥38,100 | #10 rental car, ¥7,800: Travel → Office supplies (enough on its own); also #9 hotel breakfast, ¥1,500: → Office supplies, and #16 Refund: room rate correction, -¥1,500: omitted | yes, #16 is uncategorized |
+| 1 · H4 · Office supplies (¥30,000) | under, ¥28,400 | over, ¥45,600 | #6 year-end gift boxes for clients, ¥20,000: Marketing → Office supplies (enough on its own); also #16 courier, ¥2,800: omitted | yes, #16 is uncategorized |
+| 2 · H1 · Travel (¥17,000) | at, ¥17,000 | over, ¥17,480 | #8 route-planner app, ¥480: Software → Travel | yes, near budget |
+| 2 · H4 · Office supplies (¥30,000) | under, ¥28,400 | over, ¥45,600 | #6 client gift boxes, ¥20,000: Marketing → Office supplies; also #16 courier, ¥2,800: omitted | yes, #16 is uncategorized |
+
+#### "Needs review" flags, computed by code (round 12)
+
+The report built by `finance_calc` now ends with a **Needs review** list, so a person knows which parts of the check to look at by hand. All three flags are computed in code ([rules](docs/finance-eval-rules.md#needs-review-flags-computed-by-code-not-by-the-model)):
+
+- **(a) near budget:** a category whose spending is within ±5% of its budget, `abs(spent - budget) * 100 <= 5 * budget` in whole yen. Exactly 5% over or under is flagged, exactly at the budget is flagged, a ¥0 budget is never flagged. Here one small mislabelled expense can flip the over / not-over call.
+- **(b) uncategorized:** every expense the model omitted, labelled twice or put in an unknown category.
+- **(c) low confidence:** the reply schema has an optional `"confidence": "high" | "low"` per entry and the prompt asks for "low" when the model is unsure. An entry without it is not flagged; any other value is a schema error (sent back once).
+
+**Would a reviewer have caught the mistakes?** Counted by the scoring script; for the older recordings with `--rescore` (no model call; they have no confidence marks).
+
+| | Round 11 after (rescored) | Holdout run 1 (rescored) | Holdout run 2 (with confidence) |
+|---|---:|---:|---:|
+| Wrong or missing labels that were flagged | 5/10 (all uncategorized) | 3/11 (all uncategorized) | 2/6 (both uncategorized) |
+| … of them marked low confidence by the model | — (not asked) | — (not asked) | **0** |
+| Low-confidence marks in total | — | — | 2, both on labels that were right (H1 #9 ferry refund, H4 #14 own lunch on a trip) |
+| Wrong over / not-over calls a reviewer was pointed at (category near budget, or a cause flagged) | 4/5 (missed: S6 Software) | 4/4 | 2/2 |
+| Categories flagged near budget | 21 of 32 | 4 of 16 | 7 of 16 |
+
+- **The low-confidence mark caught nothing in this run:** the model marked 2 items low, both of which it had labelled right, and none of the 6 it got wrong. With one run this does not show it never helps, but it is not a safety net on this evidence.
+- **What does the work is the code-side flags.** Every wrong label that was caught was an uncategorized one (already listed before this change). The ±5% flag pointed a reviewer at most wrong calls, but it is a wide net: in the tuning sets, which were built with budgets close to the spend, it flags 21 of 32 categories. On the holdout it flags 4 and 7 of 16. A wrong label far from any budget (S6 Software, 5.4% under) is not flagged at all.
+- A wrong label that is not uncategorized (and not marked low) is not flagged as an item: 5 of 10 in the tuned run, 8 of 11 and 4 of 6 on the holdout. It is found only when its category happens to be near a budget.
+
+**In the demo** the Finance staff run (round 10, 12 expenses) now shows a **Needs review (flagged by code)** box under its table, in English and Japanese. The recording is not re-recorded: the flags are computed by `scripts/build_demo_data.py` from the recorded reply with today's code (the categories must come out exactly as recorded). For that run nothing is flagged (every category is 6% or more from its budget, nothing is uncategorized), and the box says that this recording was made before the prompt asked for confidence.
+
 ### When to use the board meeting vs a single answer
 
 A judgement from the numbers above only (3 prompts × 1 run, one small local model, rule checks plus a noisy 7B judge), not a measured rule. It is provisional until the plans in [eval/blind/plans.md](eval/blind/plans.md) are graded blind by people.
@@ -367,7 +436,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 1002 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 992 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 1013 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 1003 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -391,18 +460,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-1002 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+1013 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
-| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry, refunds), Finance evaluation sets and scoring | pytest | 493 |
-| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 367 |
-| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (75); visual regression (10); accessibility with axe, EN + JA (34); security headers, CSP, no secrets in the bundle (8) | Playwright | 127 |
+| Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry, refunds, needs-review flags incl. the exact 5% edge and the optional confidence field), Finance evaluation and holdout sets and scoring | pytest | 500 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 370 |
+| Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion (76); visual regression (10); accessibility with axe, EN + JA (34); security headers, CSP, no secrets in the bundle (8) | Playwright | 128 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (9) | node:test | 15 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 992 of the 1002 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 1003 of the 1013 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
@@ -435,7 +504,7 @@ ui/                Next.js chat UI (channels, DMs, projects, roster, escalations
 projects/          Project template + fictional sample project
 sample_data/       Fictional demo data copied in by scripts/seed_demo.py
 ui/demo-data/      Read-only data served in demo mode (built by scripts/build_demo_data.py)
-scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model) run_local_staff.py (one Finance task on the local model) and eval_finance_sets.py (the Finance expense check over 8 sets)
+scripts/           Seeding, demo-data build and the board-meeting evaluations (eval_board_meeting.py: Claude API; eval_local.py: local model) run_local_staff.py (one Finance task on the local model) and eval_finance_sets.py (the Finance expense check over 8 tuning sets and 4 holdout sets)
 tests/             pytest suite (API mocked)
 CLAUDE.md          Instructions for agents working on this repository's code
 DEFINITION_OF_DONE.md  What must be true before a change is merged

@@ -453,7 +453,7 @@ test("ST-091 the Finance staff run's 'Needs review' box: the code's ±5% / uncat
     assert.ok(await box.isVisible());
     const text = await box.innerText();
     if (lang === "en") {
-      assert.match(text, /Needs review \(flagged by code\)[\s\S]*within ±5% of the budget \(exactly 5% included/);
+      assert.match(text, /Needs review \(flagged by code\)[\s\S]*within ±5% of the budget \(exactly 5% included/i); // heading is upper-cased by CSS
       assert.equal(await page.innerText('[data-testid="staff-run-review-none"]'), "Nothing flagged.");
       assert.match(await page.innerText('[data-testid="staff-run-review-noconf"]'), /before the prompt asked for a confidence mark/);
     } else {

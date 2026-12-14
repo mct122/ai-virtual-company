@@ -28,12 +28,12 @@ Instructions for agents that change the code, tests or docs of AI Virtual Compan
 | `company/agents/autonomy.py` | Proactive posts and PDCA reviews |
 | `company/agents/dispatch.py` | Reads the inboxes, picks the assignee, runs the work, checks the reply |
 | `company/agents/agent_runner.py` | Claude Agent SDK runner: `DEPT_TOOLS`, `DEPT_MODEL`, `DEPT_MAX_BUDGET`, Checker mode, task logs; opt-in text-only local-model path for `LOCAL_TEXT_DEPTS` (`STAFF_LOCAL_DEPTS`); `run_expense_check` |
-| `company/agents/finance_calc.py` | Finance expense check on the local model: schema check and one retry for the model's JSON categories, then totals (refunds are negative amounts), budget status (over = strictly greater), overruns, uncategorized items and the report, all in code (`agent_runner.run_expense_check`) |
+| `company/agents/finance_calc.py` | Finance expense check on the local model: schema check and one retry for the model's JSON categories (optional `confidence` "high"/"low" per entry), then totals (refunds are negative amounts), budget status (over = strictly greater), overruns, uncategorized items, the "needs review" flags (`review_flags`: within ±5% of budget, uncategorized, low confidence) and the report, all in code (`agent_runner.run_expense_check`) |
 | `company/agents/context.py` | Builds each staff agent's system prompt (persona, `CORE_VALUES`, roster, feedback, reflection, CEO memory) |
 | `company/agents/roster.py`, `roster_ja.py`, `lang.py` | The 21 staff (the only source of truth for who exists), JA prompts, `COMPANY_LANG` |
 | `company/agents/rtm.py` | Requirements traceability matrix per project |
 | `ui/` | Next.js UI. API routes in `ui/app/api/`, i18n in `ui/lib/i18n.tsx` and `ui/lib/i18n-core.ts`, demo data in `ui/demo-data/` |
-| `scripts/` | `seed_demo.py`, `build_demo_data.py`, `eval_board_meeting.py`, `eval_local.py`, `run_local_staff.py`, `eval_finance_sets.py` (Finance expense check over `eval/finance-sets/`; rules in `docs/finance-eval-rules.md`) |
+| `scripts/` | `seed_demo.py`, `build_demo_data.py`, `eval_board_meeting.py`, `eval_local.py`, `run_local_staff.py`, `eval_finance_sets.py` (Finance expense check over `eval/finance-sets/`: 8 tuning sets in `sets.json`, 4 holdout sets in `holdout-sets.json`; rules and review flags in `docs/finance-eval-rules.md`; `--rescore` re-scores a recording without a model call) |
 | `tests/` | pytest suite; `fakes.py` (fake Anthropic client), `conftest.py` (`ws` temp workspace) |
 | `ja/` | Japanese originals of the rule files and docs, same paths as the English ones |
 
