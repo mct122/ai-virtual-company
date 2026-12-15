@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLang } from "@/lib/i18n";
 
 /** A staff task recorded from a real local-model run (board/staff-runs.json, built from eval/local-staff/). */
@@ -11,6 +11,10 @@ export type StaffRunData = {
   categories: { category: string; budget: number; spent: number; status: "over" | "at" | "under"; difference: number }[];
   uncategorized: number; input_total: number; source?: string;
   review?: StaffRunReview;
+  /** The fictional expenses the model categorised (amounts in whole yen; refunds negative). */
+  expenses?: { id: number; description: string; amount: number }[];
+  /** The category per expense id as the code read it from the model's reply; a missing id is uncategorized. */
+  assigned?: Record<string, string>;
 };
 
 /** "Needs review" flags computed by code (finance_calc.review_flags) from the recorded run. */
@@ -73,13 +77,16 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
         "The model only picked a category per expense; code (finance_calc.py) computed every figure below.",
       )}</p>
 
-      <h3 className="text-sm text-fg font-semibold mt-5 mb-2">{tr("モデルの返答（原文のまま）", "Model reply (verbatim)")}</h3>
-      {run.replies.map((r, i) => (
-        <div key={i} className="mb-2">
-          {run.replies.length > 1 && <p className="text-xs text-dim mb-1">{tr(`${i + 1} 回目`, `Attempt ${i + 1}`)}</p>}
-          <pre data-testid="staff-run-reply" className="text-xs text-soft bg-panel border border-line rounded-[14px] p-3 whitespace-pre-wrap break-all font-mono">{r}</pre>
-        </div>
-      ))}
+      {run.expenses && run.assigned && <ExpenseTable run={run} />}
+
+      <Disclosure testId="staff-run-reply-toggle" label={tr("モデルの返答（JSON、原文のまま）", "Model reply (verbatim JSON)")}>
+        {run.replies.map((r, i) => (
+          <div key={i} className="mb-2">
+            {run.replies.length > 1 && <p className="text-xs text-dim mb-1">{tr(`${i + 1} 回目`, `Attempt ${i + 1}`)}</p>}
+            <pre data-testid="staff-run-reply" className="text-xs text-soft bg-panel border border-line rounded-[14px] p-3 whitespace-pre-wrap break-all font-mono">{r}</pre>
+          </div>
+        ))}
+      </Disclosure>
 
       <h3 className="text-sm text-fg font-semibold mt-5 mb-2">{tr("コードが計算した報告", "Report computed by code")}</h3>
       <table data-testid="staff-run-table" className="w-full text-xs md:text-sm text-soft border-collapse break-words">
@@ -128,6 +135,87 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * A button that shows or hides a region (aria-expanded / aria-controls), collapsed at first. The content
+ * stays in the DOM with the hidden attribute, so it is out of the accessibility tree until opened.
+ */
+function Disclosure({ label, testId, children }: { label: string; testId: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="mt-4 border border-line rounded-[14px]">
+      <button type="button" data-testid={testId} aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-fg rounded-[14px] hover:bg-hover transition-colors">
+        <span aria-hidden="true" className={`inline-block text-xs text-dim transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>▶</span>
+        {label}
+      </button>
+      <div id={id} hidden={!open} className="px-3 pb-1">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * One row per expense: what it was, its amount, the category the model picked, that category's budget
+ * verdict (computed by code) and whether code flagged the item for review. Only recorded fields are used.
+ * Scrolls sideways inside its own box on a narrow screen.
+ */
+function ExpenseTable({ run }: { run: StaffRunData }) {
+  const { tr } = useLang();
+  const verdict = (s: string) => s === "over" ? tr("予算超過", "Over budget") : s === "at" ? tr("予算ちょうど", "At budget") : tr("予算内", "Within budget");
+  const byCat = new Map(run.categories.map(c => [c.category, c]));
+  const review = run.review;
+  const flagged = (id: number, cat: string | undefined): string | null => {
+    if (!review) return null;
+    if (review.uncategorized.some(u => u.id === id)) return tr("要確認（未分類）", "Yes (uncategorized)");
+    if (review.low_confidence.some(l => l.id === id)) return tr("要確認（自信なし）", "Yes (low confidence)");
+    if (cat && review.near_budget.some(n => n.category === cat)) return tr(`要確認（予算の ±${review.near_budget_pct}%）`, `Yes (±${review.near_budget_pct}% of budget)`);
+    return tr("なし", "No");
+  };
+  const captionId = useId();
+  return (
+    <>
+      <h3 id={captionId} className="text-sm text-fg font-semibold mt-5 mb-2">{tr("経費とモデルの分類", "Expenses and the model's categories")}</h3>
+      <div role="region" aria-labelledby={captionId} tabIndex={0} data-testid="staff-run-expenses-scroll"
+        className="overflow-x-auto rounded-[14px] border border-line focus-visible:outline-2 focus-visible:outline-neon">
+        <table data-testid="staff-run-expenses" className="w-full min-w-[34rem] text-xs md:text-sm text-soft border-collapse">
+          <caption className="sr-only">{tr(
+            "経費ごとの金額、モデルが選んだ区分、その区分の予算判定（コードが計算）、要確認の印",
+            "Each expense: amount, the category the model picked, that category's budget verdict (computed by code) and the review flag",
+          )}</caption>
+          <thead>
+            <tr className="text-left text-dim text-xs font-medium whitespace-nowrap">
+              <th scope="col" className="py-1.5 pl-3 pr-2 text-right">#</th>
+              <th scope="col" className="py-1.5 pr-3">{tr("項目", "Item")}</th>
+              <th scope="col" className="py-1.5 pr-3 text-right">{tr("金額", "Amount")}</th>
+              <th scope="col" className="py-1.5 pr-3">{tr("モデルの分類", "Model's category")}</th>
+              <th scope="col" className="py-1.5 pr-3">{tr("区分の予算判定", "Category vs budget")}</th>
+              {review && <th scope="col" className="py-1.5 pr-3">{tr("要確認", "Needs review")}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {run.expenses!.map(e => {
+              const cat = run.assigned![String(e.id)];
+              const line = cat ? byCat.get(cat) : undefined;
+              return (
+                <tr key={e.id} className="border-t border-line">
+                  <td className="py-1.5 pl-3 pr-2 text-right tabular-nums text-dim">{e.id}</td>
+                  <th scope="row" className="py-1.5 pr-3 text-left font-normal text-fg">{e.description}</th>
+                  <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap">{yen(e.amount)}</td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap">{cat ?? tr("未分類", "Uncategorized")}</td>
+                  <td className={`py-1.5 pr-3 whitespace-nowrap ${line?.status === "over" ? "text-neon-text font-semibold" : ""}`}>
+                    {line ? verdict(line.status) : tr("区分なし", "No category")}
+                  </td>
+                  {review && <td className="py-1.5 pr-3 whitespace-nowrap">{flagged(e.id, cat)}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

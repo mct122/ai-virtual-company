@@ -160,6 +160,8 @@ def staff_run(run_id: str, run_file: Path, title: tuple[str, str] = STAFF_RUNS[0
         "replies": [a["reply"] for a in run["attempts"]],
         "report": run["report"],
         "expenses": run["input"]["expenses"],
+        # The category per expense id as the code read it from the model's reply (missing = uncategorized).
+        "assigned": calc["assigned"],
         "categories": [{"category": c, "budget": v["budget"], "spent": v["spent"], "status": v["status"],
                         "difference": v["difference"]} for c, v in calc["categories"].items()],
         "uncategorized": len(calc["uncategorized"]),

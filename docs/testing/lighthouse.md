@@ -119,3 +119,20 @@ Calibration page: perf 100, LCP 184 ms. CPU load before each round: 25.6 %, 19.1
 
 - **Font.** Every page loads one font file: Noto Sans Latin, 36.8 KB transferred (Outfit before: 33.1 KB). Japanese still uses the system font, 0 KiB. The page transfer is 5–17 KiB smaller (less text and markup: folded notes and team list, no duplicate name line on roster cards).
 - **Contrast.** Accent-coloured text uses `#4f52b2` (one step darker than the `#5b5fc7` fill) so it stays at least 4.5:1 on the 10 % accent tint of the active sidebar item and pills; axe (`npm run test:a11y`): 26 / 26, 0 serious or critical violations in EN and JA.
+
+## Round 16b: polish — expense table, collapsed reply JSON, escalation colour (before vs after)
+
+The Finance staff run gets a per-expense table and its verbatim reply JSON moves behind a button; the sidebar fetches `/api/escalations` (one more small GET) to colour the escalation links only while items are open.
+
+**Method.** Same as above: `main` at `e5347d5` (before) and this branch (after), both `DEMO_MODE=true` production builds, side by side, round-robin with the calibration page, pinned to the six performance cores (`cmd /c "start /b /wait /affinity FFF node scripts/lighthouse-mobile.mjs r16-polish - 5 <main checkout>/ui"`), 5 rounds, medians. Other local processes were running: CPU load before each round 21.7 %, 24.1 %, 10.7 %, 24.6 %, 26.0 %; benchmark index on the calibration page median 1378.5 (range 991.5–2596.5).
+
+### Mobile
+
+| Page | Perf before (min–max) | Perf after (min–max) | TBT median before → after (ms) | LCP median before → after (ms) | CLS after | Transfer before → after (KiB) | A11y / BP / SEO after |
+|---|---|---|---|---|---|---|---|
+| /start | 96 (86–100) | 98 (86–99) | 211 → 175 | 822 → 892 | 0 | 293 → 294 | 100 / 100 / 100 |
+| /board-meeting | 99 (96–100) | 99 (98–100) | 121 → 123 | 836 → 814 | 0 | 360 → 363 | 100 / 100 / 100 |
+| /channels/maple-bakery | 95 (93–97) | 96 (94–97) | 251 → 227 | 765 → 782 | 0.001 | 354 → 356 | 100 / 100 / 100 |
+| /dm/Morgan | 98 (93–99) | 99 (97–99) | 156 → 149 | 763 → 762 | 0 | 349 → 351 | 100 / 100 / 100 |
+
+Every performance median is equal to or higher than `main`; the differences are within run-to-run noise on this machine (the /start runs of this branch landed on lower benchmark-index rounds, median 1585.5 vs 1901.5, which explains its higher LCP). Transfer is 1–3 KiB larger (the expense rows in the demo data and the sidebar's escalation request). axe (`npm run test:a11y`): 26 / 26, 0 serious or critical violations in EN and JA.

@@ -6,8 +6,10 @@ import { StatusDot } from "@/components/agent-status";
 // Module-level components (stable types): a component declared during render would remount the
 // links on every poll and drop keyboard focus.
 
-export function SidebarNavLink({ href, icon, label, active, danger, unread, deletable, status, onDelete }: {
+export function SidebarNavLink({ href, icon, label, active, danger, count, unread, deletable, status, onDelete }: {
   href: string; icon: React.ReactNode; label: string; active: boolean; danger?: boolean; unread?: boolean;
+  /** Open items: a red count badge (with an accessible name) when above zero, nothing otherwise. */
+  count?: { n: number; label: string };
   deletable?: string; status?: unknown; onDelete?: (id: string, e: React.MouseEvent) => void;
 }) {
   const { tr } = useLang();
@@ -27,6 +29,13 @@ export function SidebarNavLink({ href, icon, label, active, danger, unread, dele
         {/* Status light on the avatar's corner (after the name in reading order). */}
         {status !== undefined && (
           <StatusDot status={status} className="absolute left-[1.825rem] top-[1.45rem] ring-2 ring-rail" />
+        )}
+        {count && count.n > 0 && (
+          <span data-testid="nav-count"
+            className="min-w-5 h-5 px-1.5 rounded-full bg-red-700 text-white text-xs font-semibold tabular-nums leading-none flex items-center justify-center flex-shrink-0">
+            <span aria-hidden="true">{count.n}</span>
+            <span className="sr-only">{count.label}</span>
+          </span>
         )}
         {unread && (
           <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_rgba(91,95,199,0.5)]" role="img" aria-label={tr("未読", "Unread")} />

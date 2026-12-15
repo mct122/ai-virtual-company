@@ -34,7 +34,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
   const { tr, pick } = useLang();
   const router = useRouter();
   const pathname = usePathname();
-  const { channels, setChannels, channelsLoaded, agents, dmSummary, statuses } = useSidebarData(pathname);
+  const { channels, setChannels, channelsLoaded, agents, dmSummary, statuses, openEscalations } = useSidebarData(pathname);
   const { collapsed, toggleSection } = useCollapsedSections();
   const [showCreate, setShowCreate] = useState(false);
   const [showCreateProject, setShowCreateProject] = useState(false);
@@ -86,8 +86,15 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
     }
   }
 
+  // Escalation links are red with a count only while there are open escalations; neutral otherwise.
+  const escalationAlert = openEscalations > 0 ? {
+    danger: true,
+    count: { n: openEscalations, label: tr(`未対応のエスカレーション ${openEscalations} 件`, `${openEscalations} open escalation${openEscalations === 1 ? "" : "s"}`) },
+  } : {};
+
   function navLink(item: {
-    href: string; icon: React.ReactNode; label: string; danger?: boolean; unread?: boolean; deletable?: string; status?: unknown;
+    href: string; icon: React.ReactNode; label: string; danger?: boolean; count?: { n: number; label: string };
+    unread?: boolean; deletable?: string; status?: unknown;
   }) {
     return <SidebarNavLink key={item.href} {...item} active={currentPath === item.href} onDelete={deleteChannel} />;
   }
@@ -147,7 +154,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
           {!collapsed["channels"] && !channelsLoaded && skeletonRows(SKELETON_ROWS.channels, "ch")}
           {!collapsed["channels"] && systemChannels.map(ch => navLink({
             href: `/channels/${ch.id}`, icon: CH_ICON[ch.type], label: ch.name,
-            danger: ch.type === "escalation", unread: isChannelUnread(ch, pathname),
+            ...(ch.type === "escalation" ? escalationAlert : {}), unread: isChannelUnread(ch, pathname),
           }))}
           {!collapsed["channels"] && navLink({ href: "/board-meeting", icon: <Presentation className={ICON} aria-hidden="true" />, label: "board-meeting" })}
 
@@ -173,7 +180,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
           {!collapsed["workspace"] && [
             { href: "/roster", icon: <Users className={ICON} aria-hidden="true" />, label: tr("社員名簿", "Roster") },
             { href: "/projects", icon: <LayoutGrid className={ICON} aria-hidden="true" />, label: tr("プロジェクト", "Projects") },
-            { href: "/escalations", icon: CH_ICON.escalation, label: tr("エスカレーション", "Escalations") },
+            { href: "/escalations", icon: CH_ICON.escalation, label: tr("エスカレーション", "Escalations"), ...escalationAlert },
             { href: "/inbox", icon: <Inbox className={ICON} aria-hidden="true" />, label: tr("受信箱", "Inbox") },
             { href: "/chat", icon: <MessagesSquare className={ICON} aria-hidden="true" />, label: tr("チャット", "Chat") },
           ].map(item => navLink(item))}
