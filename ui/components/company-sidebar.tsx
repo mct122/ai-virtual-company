@@ -63,6 +63,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
   const projectChannels = sortByLatest(channels.filter(c => c.type === "project"));
   const customChannels  = sortByLatest(channels.filter(c => c.type === "custom"));
   const sortedAgents    = sortAgentsByLatest(agents, dmSummary);
+  const needsYou        = agents.filter(a => statusOf(statuses, a.key) === "needs_you").length;
 
   function deleteChannel(id: string, e: React.MouseEvent) {
     e.preventDefault();
@@ -113,7 +114,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
 
       {/* Backdrop for the mobile drawer */}
       {navOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setNavOpen(false)} />
+        <div className="md:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setNavOpen(false)} />
       )}
 
       <aside id="app-sidebar" aria-label={tr("サイドバー", "Sidebar")} data-open={navOpen ? "true" : "false"}
@@ -123,10 +124,9 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
         {/* Header */}
         <div className="px-4 py-4 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[11px] bg-neon flex items-center justify-center text-sm font-bold text-ink shadow-[0_0_16px_rgba(198,255,0,0.3)]">VC</div>
+            <div className="w-9 h-9 rounded-[11px] bg-neon flex items-center justify-center text-sm font-bold text-ink shadow-[0_0_16px_rgba(91,95,199,0.18)]">VC</div>
             <div className="min-w-0 flex-1">
               <p className="text-fg font-semibold text-sm leading-none truncate">AI Virtual Company</p>
-              <p className="text-dim text-xs mt-1">{tr("AIエージェントの会社", "Run by AI agents")}</p>
             </div>
             <button ref={navCloseRef} type="button" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }}
               aria-label={tr("メニューを閉じる", "Close menu")} data-testid="nav-close"
@@ -179,7 +179,10 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
           ].map(item => navLink(item))}
 
           {/* Team (DMs) with status lights - newest first */}
-          {sectionLabel(agents.length ? tr(`チーム · ${agents.length}エージェント`, `Team · ${agents.length} agents`) : tr("チーム", "Team"), "dms")}
+          {sectionLabel(agents.length ? tr(`チーム · ${agents.length}エージェント`, `Team · ${agents.length} agents`) : tr("チーム", "Team"), "dms",
+            collapsed["dms"] && needsYou > 0
+              ? <span data-testid="team-needs-you" className="pill bg-amber/15 text-warn">{tr(`${needsYou}人が確認待ち`, `${needsYou} need${needsYou === 1 ? "s" : ""} you`)}</span>
+              : undefined)}
           {!collapsed["dms"] && <StatusLegend />}
           {!collapsed["dms"] && sortedAgents.map(a => navLink({
             href: `/dm/${a.key}`, icon: <Avatar name={pick(a, "full_name")} size="sm" />, label: pick(a, "full_name"),

@@ -1,4 +1,5 @@
 "use client";
+import { InfoNote } from "@/components/info-note";
 import { useLang } from "@/lib/i18n";
 
 export type ScenarioChip = { id: string; label?: string; label_en?: string; recorded?: boolean };
@@ -44,13 +45,13 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
           </button>
         ))}
       </div>
-      <p data-testid="ask-hint" className="text-xs text-dim mt-3">{scenarios.some(s => s.recorded) ? tr(
+      <InfoNote testId="ask-hint" className="mt-3" label={tr("質問の候補について", "About these questions")}>{scenarios.some(s => s.recorded) ? tr(
         "サンプルは架空の回答、「実録」は実際のモデル実行の記録（無編集）。本番版（python main.py）ならどんな質問でも聞けます。",
         "Samples are fictional; Real run chips replay recorded model runs, unedited. The live version (python main.py) takes any question.",
       ) : tr(
         "架空のサンプル回答です。本番版（python main.py）ならどんな質問でも聞けます。",
         "Fictional sample answers. The live version (python main.py) takes any question.",
-      )}</p>
+      )}</InfoNote>
     </section>
   );
 }

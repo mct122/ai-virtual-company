@@ -137,7 +137,7 @@ export function DmComposer({ employee, displayName, onSent }: {
         accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.tsx,.js,.jsx"
         onChange={e => e.target.files && addFiles(e.target.files)} />
 
-      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
+      {uploadError && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
       {sending && <p className="text-xs text-dim mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
     </div>
   );

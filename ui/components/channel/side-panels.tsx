@@ -15,7 +15,7 @@ export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
   const { tr, pick, locale } = useLang();
   const pinned = pinnedIds.map(id => messages.find(m => m.id === id)).filter(Boolean) as Message[];
   return (
-    <div role="complementary" aria-label={tr("ピン留めメッセージ", "Pinned messages")} className="absolute top-16 bottom-0 right-0 w-80 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
+    <div role="complementary" aria-label={tr("ピン留めメッセージ", "Pinned messages")} className="absolute top-16 bottom-0 right-0 w-80 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/15 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("📌 ピン留めメッセージ", "📌 Pinned messages")}</h3>
         <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
@@ -34,7 +34,7 @@ export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
               </div>
               <p className="text-fg/90 text-xs leading-relaxed whitespace-pre-wrap break-words line-clamp-4">{pick(msg, "content")}</p>
               <button onClick={() => onUnpin(msg.id)}
-                className="mt-2 text-xs text-dim hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+                className="mt-2 text-xs text-dim hover:text-red-700 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
                 {tr("📌 解除", "📌 Unpin")}
               </button>
             </div>
@@ -83,7 +83,7 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
   const available = agents.filter(a => !members.includes(a.key));
 
   return (
-    <div role="complementary" aria-label={tr("プロジェクトメンバー", "Project members")} className="absolute top-16 bottom-0 right-0 w-72 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/60 z-30 flex flex-col">
+    <div role="complementary" aria-label={tr("プロジェクトメンバー", "Project members")} className="absolute top-16 bottom-0 right-0 w-72 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/15 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("👥 プロジェクトメンバー", "👥 Project members")}</h3>
         <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
@@ -104,7 +104,7 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
                   <p className="tabular-nums text-xs text-dim">{dept(a.department)}</p>
                 </div>
                 <button onClick={() => remove(k)}
-                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-red-400 hover:text-red-300 text-xs transition-all">
+                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-red-700 hover:text-red-600 text-xs transition-all">
                   {tr("外す", "Remove")}
                 </button>
               </div>

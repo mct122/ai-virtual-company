@@ -96,7 +96,7 @@ export default function ChannelPage() {
       )}
 
       {loadFailed && (
-        <p role="alert" data-testid="load-error" className="flex-shrink-0 mx-4 mt-3 text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">
+        <p role="alert" data-testid="load-error" className="flex-shrink-0 mx-4 mt-3 text-xs text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">
           {tr("メッセージを読み込めませんでした。自動で再試行します…", "Couldn't load messages. Retrying automatically…")}
         </p>
       )}
@@ -116,7 +116,7 @@ export default function ChannelPage() {
       {/* Jump to bottom */}
       {showScrollBtn && !pinsOpen && (
         <button onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })} aria-label={tr("最新メッセージへ移動", "Jump to latest")}
-          className="absolute bottom-28 right-8 w-10 h-10 bg-neon hover:bg-neon-hover rounded-full shadow-[0_0_24px_rgba(198,255,0,0.35)] flex items-center justify-center text-ink transition-all z-10">
+          className="absolute bottom-28 right-8 w-10 h-10 bg-neon hover:bg-neon-hover rounded-full shadow-[0_0_24px_rgba(91,95,199,0.18)] flex items-center justify-center text-ink transition-all z-10">
           <ArrowDown className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
         </button>
       )}

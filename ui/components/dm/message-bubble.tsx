@@ -89,7 +89,7 @@ export function DmMessageBubble({ msg, agentInfo, agents, onEdit, onDelete, sear
                 <Pencil className="w-3.5 h-3.5 text-dim" aria-hidden="true" /> {tr("編集", "Edit")}
               </button>
               <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-hover transition-colors flex items-center gap-2">
+                className="w-full text-left px-3 py-1.5 text-sm text-red-700 hover:bg-hover transition-colors flex items-center gap-2">
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> {tr("削除", "Delete")}
               </button>
             </div>

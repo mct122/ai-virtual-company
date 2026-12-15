@@ -55,7 +55,7 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
             <Ellipsis className="w-4 h-4" aria-hidden="true" />
           </button>
           {menuOpen && (
-            <div className="absolute top-8 right-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/60 z-40 min-w-[180px] py-1.5">
+            <div className="absolute top-8 right-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/15 z-40 min-w-[180px] py-1.5">
               <button onClick={() => { onPin(msg.id, isPinned); setMenuOpen(false); }}
                 className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon transition-colors flex items-center gap-2.5">
                 {isPinned ? <PinOff className="w-4 h-4" aria-hidden="true" /> : <Pin className="w-4 h-4" aria-hidden="true" />}
@@ -74,7 +74,7 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
                   </button>
                   <div className="my-1 h-px bg-line" />
                   <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
-                    className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors flex items-center gap-2.5">
+                    className="w-full text-left px-3 py-1.5 text-sm text-red-700 hover:bg-red-500/10 transition-colors flex items-center gap-2.5">
                     <Trash2 className="w-4 h-4" aria-hidden="true" /> {tr("削除", "Delete")}
                   </button>
                 </>

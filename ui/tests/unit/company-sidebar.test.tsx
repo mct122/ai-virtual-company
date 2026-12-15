@@ -21,6 +21,8 @@ let statuses: Record<string, unknown> = {};
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   localStorage.clear();
+  // The team list starts folded (see UT-UI-239); these tests look inside it.
+  localStorage.setItem("vc_collapsed", JSON.stringify({ dms: false }));
   statuses = {};
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/channels" && init?.method === "POST") {
@@ -89,6 +91,19 @@ describe("CompanySidebar (smoke)", () => {
     expect(dm).toHaveAttribute("href", "/dm/Morgan");
     expect(await within(dm).findByRole("img", { name: "Needs you" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(c => c[0])).toContain("/api/agent-status");
+  });
+
+  it("UT-UI-239 the team list starts folded; the heading then says how many agents need you", async () => {
+    localStorage.clear();
+    statuses = { Morgan: "needs_you" };
+    render(<CompanySidebar />);
+    const heading = await screen.findByRole("button", { name: /Team · 1 agents/, expanded: false });
+    expect(await screen.findByTestId("team-needs-you")).toHaveTextContent("1 needs you");
+    expect(screen.queryByTestId("status-legend")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Morgan \(Project Manager\)/ })).not.toBeInTheDocument();
+    await userEvent.setup().click(heading);
+    expect(screen.getByTestId("status-legend")).toBeInTheDocument();
+    expect(screen.queryByTestId("team-needs-you")).not.toBeInTheDocument();
   });
 
   it("UT-UI-130 an agent missing from the status map (or a failed status request) shows Idle", async () => {

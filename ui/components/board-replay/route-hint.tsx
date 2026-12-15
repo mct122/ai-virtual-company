@@ -1,4 +1,5 @@
 "use client";
+import { InfoNote } from "@/components/info-note";
 import { useLang } from "@/lib/i18n";
 import { suggestRoute, type RouteReason } from "@/lib/route-suggest";
 
@@ -44,18 +45,15 @@ export function RouteHint({ instruction }: { instruction: string }) {
   return (
     <aside data-testid="route-hint" data-route={s.route} aria-label={tr("進め方の提案", "Suggested route")}
       className="bg-panel border border-line rounded-[22px] p-4 mb-5 text-sm text-soft leading-relaxed">
-      <p className="flex items-center gap-2 mb-1.5">
-        <span className="text-xs font-semibold text-neon">{tr("進め方の提案", "Suggested route")}</span>{" "}
-        <span className="pill border border-line text-dim font-normal">{tr("ルールベース", "Rule-based")}</span>
-      </p>
+      <p className="mb-1.5 text-xs font-semibold text-neon">{tr("進め方の提案", "Suggested route")}</p>
       <p data-testid="route-hint-text">
         <span className="font-semibold text-fg">{s.route === "board" ? tr("おすすめ: 取締役会議", "Suggested: board meeting") : tr("おすすめ: 1 回の回答", "Suggested: single answer")}</span>
         {" — "}{s.reasons.map(reason).join(tr("。", "; "))}{tr("。", ".")}
       </p>
-      <p className="mt-1 text-xs text-dim">{tr(
+      <InfoNote className="mt-1.5" label={tr("判定のしかた", "How this is chosen")}>{tr(
         "キーワードと長さから判定（AI は不使用）。選んだ会議はそのまま再生されます。",
         "From keywords and length, no AI call. Your pick plays either way.",
-      )}</p>
+      )}</InfoNote>
     </aside>
   );
 }

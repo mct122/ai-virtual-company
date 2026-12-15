@@ -44,7 +44,7 @@ export function CreateChannelModal({ agents, onClose, onCreated }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-channel-title">
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-channel-title">
       <div className="bg-panel border border-line rounded-[22px] w-96 max-w-[92vw] p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
         <h2 id="create-channel-title" className="text-fg font-bold text-lg tracking-tight mb-5">{tr("チャンネルを作成", "Create channel")}</h2>
         <div className="space-y-4">
@@ -77,7 +77,7 @@ export function CreateChannelModal({ agents, onClose, onCreated }: {
               ))}
             </div>
           </div>
-          {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[12px] px-3 py-2">{error}</p>}
+          {error && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[12px] px-3 py-2">{error}</p>}
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
               className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink text-sm py-2 rounded-full transition-colors font-semibold">
@@ -121,7 +121,7 @@ export function CreateProjectModal({ onClose, onCreated }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-project-title">
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="create-project-title">
       <div className="bg-panel border border-line rounded-[22px] w-96 max-w-[92vw] p-6 shadow-2xl shadow-black" onClick={e => e.stopPropagation()}>
         <h2 id="create-project-title" className="text-fg font-bold text-lg tracking-tight mb-1">{tr("新しいプロジェクト", "New project")}</h2>
         <p className="text-dim text-xs mb-5">{tr("プロジェクトを作成すると、AIエージェントが自動でアサインされます。", "AI agents are assigned automatically when you create a project.")}</p>
@@ -140,7 +140,7 @@ export function CreateProjectModal({ onClose, onCreated }: {
               rows={3}
               className="w-full bg-ink border border-line text-fg placeholder:text-dim text-sm rounded-[14px] px-3 py-2 focus:outline-none focus:border-neon transition-colors resize-none" />
           </div>
-          {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[12px] px-3 py-2">{error}</p>}
+          {error && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[12px] px-3 py-2">{error}</p>}
           <div className="flex gap-2 pt-2">
             <button onClick={create} disabled={loading || !name.trim()}
               className="flex-1 bg-neon hover:bg-neon-hover disabled:opacity-40 text-ink text-sm py-2 rounded-full transition-colors font-semibold">

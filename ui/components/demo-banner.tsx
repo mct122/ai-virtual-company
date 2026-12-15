@@ -56,7 +56,7 @@ export function DemoWriteNotice({ enabled }: { enabled: boolean }) {
   return (
     <div role="status" aria-live="polite" className="fixed bottom-4 right-4 left-4 md:left-auto z-[55] flex justify-end pointer-events-none">
       {shownAt !== null && (
-        <div data-testid="demo-notice" className="pointer-events-auto max-w-md bg-panel border border-neon text-soft text-sm px-4 py-3 rounded-[16px] shadow-[0_0_24px_rgba(198,255,0,0.25)] flex items-start gap-3">
+        <div data-testid="demo-notice" className="pointer-events-auto max-w-md bg-panel border border-neon text-soft text-sm px-4 py-3 rounded-[16px] shadow-[0_0_24px_rgba(91,95,199,0.18)] flex items-start gap-3">
           <span className="pill bg-neon text-ink mt-0.5 shrink-0">{tr("デモ", "Demo")}</span>
           <span className="flex-1">{tr(
             "読み取り専用のデモのため、保存されていません。",

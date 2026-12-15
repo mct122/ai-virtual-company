@@ -12,8 +12,8 @@ export function ConfirmModal({ message, onConfirm, onCancel }: {
   useEscape(onCancel);
   const { tr } = useLang();
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
-      <div className="bg-panel border border-line rounded-[22px] p-5 w-72 shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
+      <div className="bg-panel border border-line rounded-[22px] p-5 w-72 shadow-2xl shadow-black/15" onClick={e => e.stopPropagation()}>
         <p className="text-fg text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
           <button onClick={onCancel} className="px-3 py-1.5 text-sm text-soft hover:text-fg transition-colors">{tr("キャンセル", "Cancel")}</button>
@@ -50,14 +50,14 @@ export function EditModal({ msg, channelId, onClose, onSaved }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="edit-msg-title">
-      <div className="bg-panel border border-line rounded-[22px] p-5 w-[500px] max-w-[90vw] shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="edit-msg-title">
+      <div className="bg-panel border border-line rounded-[22px] p-5 w-[500px] max-w-[90vw] shadow-2xl shadow-black/15" onClick={e => e.stopPropagation()}>
         <h3 id="edit-msg-title" className="text-fg font-semibold mb-3 text-sm">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-ink border border-line rounded-[14px] px-3 py-2 text-sm text-fg placeholder:text-dim resize-none focus:outline-none focus:border-neon"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
           autoFocus />
-        {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{error}</p>}
+        {error && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-3">
           <button onClick={onClose} className="px-3 py-1.5 text-sm text-soft hover:text-fg transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !text.trim()}
@@ -98,8 +98,8 @@ export function ChannelSettingsModal({ channel, onClose, onSaved }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="ch-settings-title">
-      <div className="bg-panel border border-line rounded-[22px] p-5 w-[480px] max-w-[90vw] shadow-2xl shadow-black/60" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="ch-settings-title">
+      <div className="bg-panel border border-line rounded-[22px] p-5 w-[480px] max-w-[90vw] shadow-2xl shadow-black/15" onClick={e => e.stopPropagation()}>
         <h3 id="ch-settings-title" className="text-fg font-semibold mb-4 text-sm">{tr("チャンネル設定", "Channel settings")}</h3>
         <div className="space-y-3">
           <div>
@@ -115,7 +115,7 @@ export function ChannelSettingsModal({ channel, onClose, onSaved }: {
               className="w-full bg-ink border border-line text-fg text-sm rounded-[14px] px-3 py-2 focus:outline-none focus:border-neon resize-none"
               onKeyDown={e => { if (e.key === "Escape") onClose(); }} />
           </div>
-          {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2">{error}</p>}
+          {error && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2">{error}</p>}
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <button onClick={onClose} className="px-3 py-1.5 text-sm text-soft hover:text-fg transition-colors">{tr("キャンセル", "Cancel")}</button>

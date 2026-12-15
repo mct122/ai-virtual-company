@@ -73,7 +73,7 @@ export default function ProjectsPage() {
           {loading ? (
             <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && projects.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
           ) : projects.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("プロジェクトはまだありません", "No projects yet")}</p>
           ) : (

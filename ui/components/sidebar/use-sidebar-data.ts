@@ -7,13 +7,16 @@ import type { DmSummary, SidebarAgent, SidebarChannel } from "./types";
 const SIDEBAR_POLL_MS = 5_000; // Sidebar polling interval (ms)
 const COLLAPSED_KEY = "vc_collapsed";
 
+// The 21-agent team list starts folded so the sidebar stays short; a visitor's own choice is remembered.
+const DEFAULT_COLLAPSED: Record<string, boolean> = { dms: true };
+
 function loadCollapsed(): Record<string, boolean> {
-  try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "{}"); } catch { return {}; }
+  try { return { ...DEFAULT_COLLAPSED, ...JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "{}") }; } catch { return { ...DEFAULT_COLLAPSED }; }
 }
 
 /** Which sidebar sections are folded, remembered in localStorage. */
 export function useCollapsedSections() {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(DEFAULT_COLLAPSED);
 
   useEffect(() => { setCollapsed(loadCollapsed()); }, []);
 

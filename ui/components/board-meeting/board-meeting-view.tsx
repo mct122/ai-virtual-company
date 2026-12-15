@@ -6,6 +6,7 @@ import type { Meeting } from "@/lib/replay";
 import { BoardReplay } from "@/components/board-replay/board-replay";
 import { AskTheBoard, DEFAULT_SCENARIO, type ScenarioChip } from "@/components/board-replay/ask-the-board";
 import { FullTranscript } from "@/components/board-replay/full-transcript";
+import { InfoNote } from "@/components/info-note";
 import { RecordedNote, type Recorded } from "@/components/board-replay/recorded-note";
 import { RouteHint } from "@/components/board-replay/route-hint";
 
@@ -53,7 +54,7 @@ export function BoardMeetingView({ initial, initialAutoplay = false }: { initial
       <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 min-w-0">
         <header className="mb-8">
           <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
-          <p className="text-dim text-sm mt-3 max-w-3xl leading-relaxed">{pick(current, "_note")}</p>
+          {pick(current, "_note") && <InfoNote label={tr("このデータについて", "About this data")} className="mt-3">{pick(current, "_note")}</InfoNote>}
         </header>
 
         <AskTheBoard scenarios={sample.scenarios ?? []} selected={scenario} onPick={pickScenario} disabled={loading} />

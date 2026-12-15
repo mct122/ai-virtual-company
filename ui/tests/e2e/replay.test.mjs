@@ -99,7 +99,7 @@ test("ST-072 an Ask-the-board chip plays its pre-written answer through the repl
   await openReplay(page);
   assert.equal(await page.locator('[data-testid="ask-the-board"] textarea, [data-testid="ask-the-board"] input').count(), 0);
   assert.equal(await page.locator("main textarea").count(), 0, "no free-text send in the demo board view");
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /takes any question/);
+  assert.match(await page.textContent('[data-testid="ask-hint"]'), /takes any question/);
 
   const chip = page.getByRole("button", { name: "Hire a part-time designer?" });
   await chip.click();
@@ -286,7 +286,7 @@ test("ST-085 the recorded meeting: labelled as a real run, real timing shown, ev
   const page = await newPage(browser);
   await openReplay(page);
   assert.match(await page.innerText(REC), /Real run\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /Real run chips replay recorded model runs, unedited/);
+  assert.match(await page.textContent('[data-testid="ask-hint"]'), /Real run chips replay recorded model runs, unedited/);
   assert.equal(await page.locator('[data-testid="recorded-note"]').count(), 0, "no note on the scripted sample");
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
@@ -353,7 +353,7 @@ test("ST-088 route suggestion: shown for each instruction with its reasons (EN +
   await openReplay(page);
   const hint = '[data-testid="route-hint"]';
   assert.equal(await page.getAttribute(hint, "data-route"), "board");
-  assert.match(await page.innerText(hint), /Suggested route\s*Rule-based[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
+  assert.match(await page.innerText(hint), /Suggested route[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(hint, "data-route"), "single");

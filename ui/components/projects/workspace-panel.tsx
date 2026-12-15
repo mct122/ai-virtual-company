@@ -57,7 +57,7 @@ export function WorkspacePanel({ projectName }: { projectName: string }) {
               <p className="text-xs text-dim mb-1">{tr("登録済みパス", "Registered path")}</p>
               <p className="text-neon text-sm tabular-nums break-all">{current}</p>
             </div>
-            <button onClick={remove} className="tabular-nums text-xs text-dim hover:text-red-400 flex-shrink-0 mt-1 transition-colors">
+            <button onClick={remove} className="tabular-nums text-xs text-dim hover:text-red-700 flex-shrink-0 mt-1 transition-colors">
               {tr("解除", "Remove")}
             </button>
           </div>
@@ -83,7 +83,7 @@ export function WorkspacePanel({ projectName }: { projectName: string }) {
           {saving ? "…" : current ? tr("更新", "Update") : tr("登録", "Register")}
         </button>
       </div>
-      {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
+      {error && <p className="text-red-700 text-xs mt-2">{error}</p>}
     </div>
   );
 }

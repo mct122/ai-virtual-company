@@ -87,7 +87,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
   return (
     <div className="relative">
       {mentionOpen && mentionOptions.length > 0 && (
-        <div className="absolute bottom-full mb-2 left-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/60 w-72 overflow-hidden z-20 max-h-56 overflow-y-auto py-1">
+        <div className="absolute bottom-full mb-2 left-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/15 w-72 overflow-hidden z-20 max-h-56 overflow-y-auto py-1">
           {mentionOptions.map((a, i) => (
             <button key={a.key} onMouseDown={() => insertMention(a)}
               className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-sm transition-colors border-l-2 ${
@@ -145,7 +145,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
       <input ref={fileInputRef} type="file" multiple className="hidden"
         accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.js,.tsx,.jsx"
         onChange={e => e.target.files && addFiles(e.target.files)} />
-      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[16px] px-3 py-2 mt-2">{uploadError}</p>}
+      {uploadError && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[16px] px-3 py-2 mt-2">{uploadError}</p>}
     </div>
   );
 }

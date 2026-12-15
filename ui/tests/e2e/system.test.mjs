@@ -47,6 +47,7 @@ test("ST-002 / opens the 'Start here' page in the demo (a local workspace still 
 test("ST-003 the sidebar links every page and marks the current one", async () => {
   const page = await newPage(browser);
   await open(page, "/channels/general");
+  await page.locator("#app-sidebar button", { hasText: /Team · \d+ agents/ }).click(); // the team list starts folded
   const targets = [
     "/channels/maple-bakery", "/channels/escalations", "/board-meeting", "/roster", "/projects",
     "/escalations", "/inbox", "/chat", "/dm/Morgan", "/channels/general",
@@ -85,6 +86,7 @@ test("ST-004 switching channels swaps header, messages and keeps no stale conten
 test("ST-005 opening a DM from the sidebar shows that employee and the conversation", async () => {
   const page = await newPage(browser);
   await open(page, "/channels/general");
+  await page.locator("#app-sidebar button", { hasText: /Team · \d+ agents/ }).click(); // the team list starts folded
   const link = page.locator('#app-sidebar a[href="/dm/Morgan"]');
   const name = (await link.locator("span.truncate").innerText()).trim();
   await link.click();

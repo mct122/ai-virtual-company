@@ -264,7 +264,7 @@ export default function ChatPage() {
         </div>
         <div className="flex-1 overflow-auto p-3 space-y-2">
           {loading && <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>}
-          {failed && <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("社員一覧を読み込めませんでした。", "Couldn't load employees.")}</p>}
+          {failed && <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("社員一覧を読み込めませんでした。", "Couldn't load employees.")}</p>}
           {!loading && !failed && filtered.length === 0 && (
             <p className="text-dim text-sm p-2">{tr(`「${search}」に一致する社員はいません`, `No employees match "${search}"`)}</p>
           )}

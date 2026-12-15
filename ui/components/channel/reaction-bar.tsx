@@ -59,7 +59,7 @@ export function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
           <SmilePlus className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
         {showPicker && (
-          <div className="absolute bottom-full mb-1 left-0 bg-panel border border-line rounded-[16px] p-2 shadow-2xl shadow-black/60 z-30 grid grid-cols-5 gap-0.5 w-44">
+          <div className="absolute bottom-full mb-1 left-0 bg-panel border border-line rounded-[16px] p-2 shadow-2xl shadow-black/15 z-30 grid grid-cols-5 gap-0.5 w-44">
             {REACTION_EMOJIS.map(e => (
               <button key={e} onClick={() => toggle(e)}
                 className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-neon/10 text-base transition-colors">

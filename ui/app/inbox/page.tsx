@@ -192,7 +192,7 @@ export default function InboxPage() {
           {loading ? (
             <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && items.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
           ) : filtered.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("メッセージはありません", "No messages")}</p>
           ) : (

@@ -9,7 +9,7 @@ function LevelChip({ level, large = false }: { level: Escalation["level"]; large
   const { tr } = useLang();
   const size = large ? "text-xs px-2.5 py-1" : "text-xs px-2 py-0.5";
   return level === "urgent" ? (
-    <span className={`tabular-nums rounded-full border border-red-500 bg-red-500/15 text-red-400 ${size}`}>
+    <span className={`tabular-nums rounded-full border border-red-500 bg-red-500/15 text-red-700 ${size}`}>
       {tr("🚨 緊急", "🚨 Urgent")}
     </span>
   ) : (
@@ -45,7 +45,7 @@ export default function EscalationsPage() {
             <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("エスカレーション", "Escalations")}</h1>
             <p className="text-dim mt-4">{tr("社員が CEO の判断を求めている案件", "Items where employees need a CEO decision")}</p>
             {urgentCount > 0 && (
-              <p className="mt-4 flex items-center gap-2 tabular-nums text-xs text-red-400">
+              <p className="mt-4 flex items-center gap-2 tabular-nums text-xs text-red-700">
                 <AlertTriangle size={14} aria-hidden="true" />
                 {tr(`緊急 ${urgentCount}件`, `${urgentCount} urgent`)}
               </p>
@@ -75,7 +75,7 @@ export default function EscalationsPage() {
           {loading ? (
             <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("エスカレーションを読み込めませんでした。", "Couldn't load escalations.")}</p>
+            <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("エスカレーションを読み込めませんでした。", "Couldn't load escalations.")}</p>
           ) : filtered.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("エスカレーションはありません", "No escalations")}</p>
           ) : (
