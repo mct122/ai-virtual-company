@@ -6,7 +6,7 @@
 
 **ライブデモ：** https://ai-virtual-company-kappa.vercel.app（デモモード：架空データ・読み取り専用・AI 呼び出しなし）
 
-![プロジェクトチャンネル：CEOの質問をPMエージェントが整理して担当に振る](docs/images/channel.png)
+![デモ（架空データ・早送り）：「Start here」から役員会議のリプレイを再生し、CTO・CMO・CFO が並列で回答、COO が最終方針にまとめた後、PM が担当に振り分ける maple-bakery チャンネルを開く](docs/images/demo.webp)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-1021%20passing-brightgreen)
