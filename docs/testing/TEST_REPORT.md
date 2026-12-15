@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1017 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 1007 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1021 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 1011 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,7 +16,7 @@
 | Unit | Python `UT-PY` | 156 | 219 | 219 | 0 |
 | Integration | Python `IT-PY` (fake model) | 64 | 72 | 72 | 0 |
 | Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 194 | 239 | 239 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 198 | 243 | 243 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 34 | 34 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1017** | **1017** | **0** |
+| **Total** | | | **1021** | **1021** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -94,6 +94,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **Finance evaluation on 8 expense sets, and the staff run in the demo (round 11).** `docs/finance-eval-rules.md` (+ `ja/`) defines the category rules; `eval/finance-sets/sets.json` holds 8 fictional sets (113 expenses) and `labels.json` the reference labels, committed before any run. `scripts/eval_finance_sets.py` runs `run_expense_check` per set, then scores category accuracy, uncategorized items and over/not-over calls. `finance_calc` now accepts refunds (negative amounts) and shows the vendor in the prompt. Tested by UT-PY-146…149 and IT-PY-064 (fake server; the labels are read only after the model calls). The board-meeting page shows the round-10 Finance run under the replay ("Staff task · Finance expense check · REAL RUN", qwen2.5:7b-instruct, local, not Claude, 98.8 s), built by `scripts/build_demo_data.py` into `board/staff-runs.json` and served by `GET /api/board-meeting?staff=finance-expense-check`. Tested by UT-UI-231…233, IT-API-118/119, the demo smoke test, ST-089/090 and NF-024 (axe, EN + JA). It sits below the replay, so the visual baselines are unchanged. Real runs on `qwen2.5:7b-instruct` (n = 1 per set): 89/113 categories, 19/32 calls right before; 103/113, 27/32 after adding the rules to the prompt (tuned on the same sets). Those are model results, not test results.
 
 **Holdout sets and "needs review" flags for the Finance expense check (round 12).** `eval/finance-sets/holdout-sets.json` / `holdout-labels.json` add 4 new fictional sets (H1–H4, 56 expenses, new vendors and items), committed before any run. `finance_calc.review_flags` flags categories within ±5% of the budget (`abs(spent - budget) * 100 <= 5 * budget`; exactly 5% and exactly at budget included, a ¥0 budget never), every uncategorized expense, and labels the model marks `"confidence": "low"` (a new optional schema field; missing = not flagged; other values are schema errors). The report lists them under "Needs review"; the scoring script counts which wrong labels and wrong over/not-over calls the flags point at, and `--rescore` re-scores an older recording without a model call. The demo staff run shows the flags recomputed from its recording ("Needs review (flagged by code)", EN/JA). Tested by UT-PY-150…156 (incl. the exact 5% edge, schema with and without confidence, demo build), UT-UI-234/235, IT-API-120, ST-091 and NF-024 (axe now waits for the box). Real runs on `qwen2.5:7b-instruct` (n = 1 per set): holdout with the round-11 configuration, untuned, 45/56 labels and 12/16 calls right; again with the confidence prompt, 50/56 and 14/16; the model marked 2 labels low, both right, none of the 6 wrong ones. Those are model results, not test results.
+
+**Polish: expense table, collapsed reply JSON, escalation colour (round 16).** The demo staff run now lists the 12 expenses in a table (item, amount, the model's category as the code read it from the reply, that category's budget verdict, the code's review flag); `scripts/build_demo_data.py` adds the recorded `calculation.assigned` map to `board/staff-runs.json` (no new numbers). The model's verbatim JSON moved behind a button (`aria-expanded` / `aria-controls`, collapsed at first); on a 375 px phone the table scrolls inside its own focusable box. The sidebar's two escalation links are red with a count badge only while `/api/escalations` lists open items, neutral otherwise. Tested by UT-UI-240…243 (new), UT-PY-156, UT-UI-231/232, ST-089/090 and NF-024 (updated); ST-074 and ST-086 skip the table's own scroll box in their overflow check. The five desktop visual baselines with the sidebar were regenerated (the demo has one open escalation, so the badge shows).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
