@@ -56,7 +56,7 @@ def test_board_personas_switch(monkeypatch):
     """UT-PY-119: board personas switch between the English cast and the Japanese originals."""
     monkeypatch.delenv("COMPANY_LANG", raising=False)
     en = runpy.run_path(str(ROOT / "agents" / "personas.py"))["AGENTS"]
-    assert en["coo"]["name"] == "Seiichi Tanaka (COO)" and en["coo"]["personality"].startswith("You are")
+    assert en["coo"]["name"] == "Graham Whitaker (COO)" and en["coo"]["personality"].startswith("You are")
     monkeypatch.setenv("COMPANY_LANG", "ja")
     ja = runpy.run_path(str(ROOT / "agents" / "personas.py"))["AGENTS"]
     assert ja["coo"]["name"] == "田中 誠一（COO）"

@@ -45,12 +45,12 @@ RECORDED_HARDWARE = ("ノート PC の CPU（Intel i7-1280P、GPU なし）", "a
 
 # Output key -> (role, name JA, name EN, phase JA, phase EN), in meeting order. Names are the personas'.
 RECORDED_STEPS = [
-    ("coo_opening", "COO", "田中 誠一（COO）", "Seiichi Tanaka (COO)", "議題設定", "Agenda"),
-    ("cto_opinion", "CTO", "鈴木 拓也（CTO）", "Takuya Suzuki (CTO)", "意見（並列）", "Opinions (in parallel)"),
-    ("cmo_opinion", "CMO", "佐藤 美咲（CMO）", "Misaki Sato (CMO)", "意見（並列）", "Opinions (in parallel)"),
-    ("cfo_opinion", "CFO", "山田 健一（CFO）", "Kenichi Yamada (CFO)", "意見（並列）", "Opinions (in parallel)"),
-    ("final_plan", "COO", "田中 誠一（COO）", "Seiichi Tanaka (COO)", "最終方針", "Final decision"),
-    ("wbs", "PM", "高橋 大輔（PM）", "Daisuke Takahashi (PM)", "WBS（作業分解）", "WBS (work breakdown)"),
+    ("coo_opening", "COO", "田中 誠一（COO）", "Graham Whitaker (COO)", "議題設定", "Agenda"),
+    ("cto_opinion", "CTO", "鈴木 拓也（CTO）", "Daniel Okafor (CTO)", "意見（並列）", "Opinions (in parallel)"),
+    ("cmo_opinion", "CMO", "佐藤 美咲（CMO）", "Priya Raman (CMO)", "意見（並列）", "Opinions (in parallel)"),
+    ("cfo_opinion", "CFO", "山田 健一（CFO）", "Martin Leclerc (CFO)", "意見（並列）", "Opinions (in parallel)"),
+    ("final_plan", "COO", "田中 誠一（COO）", "Graham Whitaker (COO)", "最終方針", "Final decision"),
+    ("wbs", "PM", "高橋 大輔（PM）", "Ben Lindqvist (PM)", "WBS（作業分解）", "WBS (work breakdown)"),
 ]
 
 
