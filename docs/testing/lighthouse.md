@@ -86,3 +86,36 @@ Calibration page (static HTML, no script): perf 100, LCP 184 ms. CPU load before
 - **/board-meeting mobile 87 → 99**, TBT 192 → 109 ms, LCP 3.7 s → 0.8 s. The page is now a server component that reads the demo data (`ui/lib/board-data.ts`, shared with `/api/board-meeting`) and renders the transcript, the Ask-the-board chips, the route suggestion and the idle replay into the HTML; there is no client fetch before first paint. The staff-run panel below the fold is a lazily loaded client chunk. The motion features still load on idle after the first paint, as before.
 - **Fonts.** A first version used Noto Sans JP via `next/font` (not preloaded, unicode-range slices): Japanese pages then downloaded 17–31 font files, **388–666 KiB** per page (/dm 388, /channel 560, /start 567, /board-meeting 666), and its 128 `@font-face` rules added about 96 KB of render-blocking CSS, which moved mobile LCP on every page by about 300 ms. Requesting only weights 400 and 700 changed nothing (Google serves the same variable-font slices). Japanese now uses the system font stack (Hiragino, Yu Gothic, Meiryo, Noto Sans CJK): **0 KiB** of Japanese fonts, and every page in either language loads exactly one font file (Outfit, 31 KiB; before: Space Grotesk + Space Mono, about 42 KiB). Tradeoff: Japanese glyphs look slightly different per OS.
 - Accessibility, best practices and SEO are 100 on every page before and after. axe (`npm run test:a11y`): 26 / 26, 0 violations.
+
+## Round 16: light theme with one indigo accent (before vs after)
+
+Light grey page, white panels, one indigo accent (after Microsoft Teams), Noto Sans (self-hosted by `next/font`, Latin subset preloaded) instead of Outfit for Latin text, Japanese still on the system font. Fine print folded behind small "i" notes, the sidebar team list folded by default, roster cards without the duplicate name line.
+
+**Method.** Same as round 15: `ui/scripts/lighthouse-mobile.mjs` (Lighthouse 13.8.0), the `main` build (before) and this branch (after), both `DEMO_MODE=true` production builds served side by side and measured round-robin with the calibration page, pinned to the six performance cores (`start /affinity FFF`). Other local processes were running; CPU load before each round is listed.
+
+### Mobile (`node scripts/lighthouse-mobile.mjs teams-mobile2 - 7 <main checkout>`, 7 rounds)
+
+| Page | Perf before (min–max) | Perf after (min–max) | TBT median before → after (ms) | LCP median before → after (ms) | CLS after | Transfer before → after (KiB) | A11y / BP / SEO after |
+|---|---|---|---|---|---|---|---|
+| /start | 100 (93–100) | 100 (91–100) | 55 → 56 | 787 → 787 | 0 | 300 → 293 | 100 / 100 / 100 |
+| /board-meeting | 99 (88–100) | 99 (93–100) | 110 → 136 | 815 → 808 | 0 | 370 → 360 | 100 / 100 / 100 |
+| /channels/maple-bakery | 95 (85–99) | 98 (90–99) | 259 → 173 | 762 → 761 | 0.001 | 364 → 354 | 100 / 100 / 100 |
+| /dm/Morgan | 99 (90–100) | 99 (92–100) | 133 → 112 | 772 → 769 | 0 | 354 → 349 | 100 / 100 / 100 |
+
+Calibration page: perf 100, LCP 680 ms. CPU load before each round: 26.1 %, 24.9 %, 26.4 %, 19.7 %, 8.3 %, 19.2 %, 26.8 %; benchmark index median 2947.5 (range 705–3357 on the calibration page).
+
+A first 5-round run (`teams-mobile`, CPU load 20.3–27.4 %) had /board-meeting at 97 → 94 and /dm/Morgan at 98 → 97, with the after runs of /board-meeting landing on lower benchmark-index rounds (median 2288 vs 2438.5). A layout-cost probe (CDP `Performance.getMetrics`, 4x CPU throttle, 6 alternating loads, with and without the web font) showed no consistent layout or style difference between the builds, so the run was repeated with 7 rounds (above); there every median is equal or higher than `main`. In the first run /start (98 → 99) and /channels/maple-bakery (91 → 94) were higher.
+
+### Desktop (`LH_PRESET=desktop`, 5 rounds)
+
+| Page | Perf before (min–max) | Perf after (min–max) | TBT median before → after (ms) | LCP median before → after (ms) | CLS after | Transfer before → after (KiB) | A11y / BP / SEO after |
+|---|---|---|---|---|---|---|---|
+| /start | 100 (100–100) | 100 (100–100) | 0 → 0 | 212 → 219 | 0 | 307 → 293 | 100 / 100 / 100 |
+| /board-meeting | 100 (100–100) | 100 (100–100) | 0 → 0 | 215 → 214 | 0 | 377 → 360 | 100 / 100 / 100 |
+| /channels/maple-bakery | 99 (99–99) | 99 (99–100) | 0 → 0 | 893 → 870 | 0.001 | 371 → 354 | 100 / 100 / 100 |
+| /dm/Morgan | 100 (100–100) | 100 (100–100) | 0 → 0 | 218 → 227 | 0 | 360 → 349 | 100 / 100 / 100 |
+
+Calibration page: perf 100, LCP 184 ms. CPU load before each round: 25.6 %, 19.1 %, 23.7 %, 18.9 %, 22.6 %; benchmark index median 2390 (range 2027.5–2592.5).
+
+- **Font.** Every page loads one font file: Noto Sans Latin, 36.8 KB transferred (Outfit before: 33.1 KB). Japanese still uses the system font, 0 KiB. The page transfer is 5–17 KiB smaller (less text and markup: folded notes and team list, no duplicate name line on roster cards).
+- **Contrast.** Accent-coloured text uses `#4f52b2` (one step darker than the `#5b5fc7` fill) so it stays at least 4.5:1 on the 10 % accent tint of the active sidebar item and pills; axe (`npm run test:a11y`): 26 / 26, 0 serious or critical violations in EN and JA.
