@@ -40,6 +40,9 @@ export function useSidebarData(pathname: string) {
   const [agents, setAgents] = useState<SidebarAgent[]>([]);
   const [dmSummary, setDmSummary] = useState<DmSummary>({});
   const [statuses, setStatuses] = useState<AgentStatusMap>({});
+  // Open escalations (one file each in escalations/urgent|normal): the sidebar's escalation links are
+  // red with a count only while this is above zero.
+  const [openEscalations, setOpenEscalations] = useState(0);
   // False until the first channel list has arrived: the sidebar shows fixed-height placeholder rows
   // until then, so the sections below do not jump down when the list loads (layout shift).
   const [channelsLoaded, setChannelsLoaded] = useState(false);
@@ -51,16 +54,18 @@ export function useSidebarData(pathname: string) {
   }, []);
 
   const fetchData = useCallback(async () => {
-    const [chs, dmS, st] = await Promise.all([
+    const [chs, dmS, st, esc] = await Promise.all([
       fetch("/api/channels").then(r => r.json()).catch(() => []),
       fetch("/api/dm").then(r => r.json()).catch(() => ({})),
       fetch("/api/agent-status").then(r => r.json()).catch(() => ({})),
+      fetch("/api/escalations").then(r => r.json()).catch(() => null),
     ]);
     // Guard against the API returning an error object or a non-array (prevents TypeError)
     if (Array.isArray(chs)) setChannels(chs);
     setChannelsLoaded(true);
     if (dmS && typeof dmS === "object" && !Array.isArray(dmS)) setDmSummary(dmS);
     if (st && typeof st === "object" && !Array.isArray(st)) setStatuses(st);
+    setOpenEscalations(Array.isArray(esc) ? esc.length : 0);
     refreshLastRead();
   }, [refreshLastRead]);
 
@@ -160,5 +165,5 @@ export function useSidebarData(pathname: string) {
     }
   }, [pathname, channels, dmSummary]);
 
-  return { channels, setChannels, channelsLoaded, agents, dmSummary, statuses };
+  return { channels, setChannels, channelsLoaded, agents, dmSummary, statuses, openEscalations };
 }

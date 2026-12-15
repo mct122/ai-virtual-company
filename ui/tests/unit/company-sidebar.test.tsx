@@ -12,11 +12,13 @@ import { CompanySidebar } from "@/components/company-sidebar";
 
 const channels = [
   { id: "general", name: "general", type: "general", description: "", lastMessageAt: "2026-12-01T00:00:00Z" },
+  { id: "escalations", name: "escalations", type: "escalation", description: "" },
   { id: "maple-bakery", name: "maple-bakery", type: "project", description: "" },
   { id: "random", name: "random", type: "custom", description: "" },
 ];
 const roster = [{ key: "Morgan", full_name: "Morgan（プロジェクトマネージャー）", full_name_en: "Morgan (Project Manager)", emoji: "📋", department: "PM" }];
 let statuses: Record<string, unknown> = {};
+let escalations: unknown[] = [];
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -24,12 +26,13 @@ beforeEach(() => {
   // The team list starts folded (see UT-UI-239); these tests look inside it.
   localStorage.setItem("vc_collapsed", JSON.stringify({ dms: false }));
   statuses = {};
+  escalations = [];
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/channels" && init?.method === "POST") {
       return new Response(JSON.stringify({ ok: true, channel: { id: "new-ch", name: "new-ch", type: "custom", description: "" } }));
     }
     const body = url === "/api/channels" ? channels : url === "/api/dm" ? { Morgan: { lastMessageAt: "2026-12-02T00:00:00Z" } }
-      : url === "/api/roster" ? roster : url === "/api/agent-status" ? statuses : {};
+      : url === "/api/roster" ? roster : url === "/api/agent-status" ? statuses : url === "/api/escalations" ? escalations : {};
     return new Response(JSON.stringify(body));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -142,5 +145,40 @@ describe("CompanySidebar (smoke)", () => {
     render(<CompanySidebar />);
     expect(await screen.findByRole("button", { name: /Team · 1 agents/ })).toBeInTheDocument();
     await vi.waitFor(() => expect(screen.queryAllByTestId("sidebar-skeleton")).toHaveLength(0));
+  });
+
+  // The escalation links (#escalations and Workspace › Escalations) are red with a count only while
+  // /api/escalations lists open items; with none they look like every other link.
+  const escalationLinks = async () => {
+    const nav = screen.getByRole("navigation");
+    await within(nav).findAllByText("maple-bakery");
+    return [within(nav).getByRole("link", { name: /^escalations/ }), within(nav).getByRole("link", { name: /^Escalations/ })];
+  };
+
+  it("UT-UI-240 escalation links are neutral, with no badge, when nothing is open", async () => {
+    render(<CompanySidebar />);
+    const links = await escalationLinks();
+    await vi.waitFor(() => expect(fetchMock.mock.calls.map(c => c[0])).toContain("/api/escalations"));
+    for (const link of links) {
+      expect(link.className).not.toMatch(/red/);
+      expect(link.querySelector("[class*=red]")).toBeNull();
+      expect(within(link).queryByTestId("nav-count")).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/open escalation/)).not.toBeInTheDocument();
+  });
+
+  it("UT-UI-241 escalation links turn red with a count badge while items are open", async () => {
+    escalations = [{ name: "a.txt", level: "urgent" }, { name: "b.txt", level: "normal" }];
+    render(<CompanySidebar />);
+    await vi.waitFor(() => expect(screen.getAllByTestId("nav-count")).toHaveLength(2));
+    for (const link of await escalationLinks()) {
+      expect(link).toHaveClass("text-red-700");
+      const badge = within(link).getByTestId("nav-count");
+      expect(badge).toHaveTextContent("2");
+      expect(badge).toHaveClass("tabular-nums");
+      expect(link).toHaveAccessibleName(/2 open escalations/);
+    }
+    // Other links stay neutral.
+    expect(within(screen.getByRole("navigation")).getByRole("link", { name: /^general/ }).className).not.toMatch(/red/);
   });
 });
