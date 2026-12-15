@@ -11,7 +11,7 @@ export function DmConfirmModal({ message, onConfirm, onCancel }: {
   useEscape(onCancel);
   const { tr } = useLang();
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
+    <div className="fixed inset-0 bg-black/35 flex items-center justify-center z-50" onClick={onCancel} role="dialog" aria-modal="true" aria-label={message}>
       <div className="bg-panel border border-line rounded-[22px] p-5 w-72 shadow-2xl" onClick={e => e.stopPropagation()}>
         <p className="text-fg text-sm mb-4">{message}</p>
         <div className="flex justify-end gap-2">
@@ -48,14 +48,14 @@ export function DmEditModal({ msg, employee, onClose, onSaved }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("メッセージを編集", "Edit message")}>
+    <div className="fixed inset-0 bg-black/35 flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("メッセージを編集", "Edit message")}>
       <div className="bg-panel border border-line rounded-[22px] p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-xs text-neon mb-3">{tr("メッセージを編集", "Edit message")}</h3>
+        <h3 className="text-xs text-neon-text mb-3">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-ink border border-line rounded-[14px] px-3 py-2 text-sm text-fg leading-relaxed resize-none focus:outline-none focus:border-neon"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}
           autoFocus />
-        {error && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{error}</p>}
+        {error && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-3">
           <button onClick={onClose} className="px-3 py-1.5 text-sm text-dim hover:text-fg hover:bg-hover rounded-full transition-colors">{tr("キャンセル", "Cancel")}</button>
           <button onClick={save} disabled={saving || !text.trim()}

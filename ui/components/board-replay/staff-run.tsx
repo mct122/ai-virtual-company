@@ -56,7 +56,7 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
   return (
     <section data-testid="staff-run" aria-labelledby="staff-run-title" className="mt-10 bg-panel border border-line rounded-[22px] p-5 min-w-0">
       <p className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="pill bg-neon/10 text-neon">{tr("実録", "Real run")}</span>{" "}
+        <span className="pill bg-neon/10 text-neon-text">{tr("実録", "Real run")}</span>{" "}
         <span className="text-xs text-dim">{tr("スタッフの作業 · 経費チェック", "Staff task · finance expense check")}</span>
       </p>
       <h2 id="staff-run-title" className="text-xl font-semibold text-fg">{pick(run, "title")}</h2>
@@ -99,7 +99,7 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
                 <th scope="row" className="py-1.5 pr-3 text-left font-normal text-fg">{c.category}</th>
                 <td className="py-1.5 pr-3 text-right tabular-nums">{yen(c.budget)}</td>
                 <td className="py-1.5 pr-3 text-right tabular-nums">{yen(c.spent)}</td>
-                <td className={`py-1.5 pr-3 ${c.status === "over" ? "text-neon font-semibold" : ""}`}>{status(c.status)}</td>
+                <td className={`py-1.5 pr-3 ${c.status === "over" ? "text-neon-text font-semibold" : ""}`}>{status(c.status)}</td>
                 <td className="py-1.5 text-right tabular-nums">{yen(c.difference)}</td>
               </tr>
             ))}
@@ -122,7 +122,7 @@ export function StaffRun({ id = "finance-expense-check" }: { id?: string }) {
       </details>
       {run.source && (
         <p className="mt-3 text-sm">
-          <a href={REPO + run.source} target="_blank" rel="noopener noreferrer" className="text-neon underline underline-offset-2 hover:text-neon-hover">
+          <a href={REPO + run.source} target="_blank" rel="noopener noreferrer" className="text-neon-text underline underline-offset-2 hover:text-neon-hover">
             {tr("生の記録（JSON、GitHub）", "Raw recording (JSON, GitHub)")}
           </a>
         </p>

@@ -8,7 +8,7 @@ import { formatSize, formatTime } from "@/lib/chat-format";
 import type { Agent, Attachment, DmMessage } from "./types";
 
 export function FileIcon({ type, className = "w-4 h-4" }: { type: string; className?: string }) {
-  const cls = `${className} shrink-0 text-neon`;
+  const cls = `${className} shrink-0 text-neon-text`;
   if (type.startsWith("image/")) return <FileImage className={cls} aria-hidden="true" />;
   if (type === "application/pdf" || type.startsWith("text/")) return <FileText className={cls} aria-hidden="true" />;
   if (type.includes("spreadsheet") || type.includes("excel")) return <FileSpreadsheet className={cls} aria-hidden="true" />;
@@ -79,7 +79,7 @@ export function DmMessageBubble({ msg, agentInfo, agents, onEdit, onDelete, sear
         <div className="absolute top-2 right-2">
           <button onClick={() => setMenuOpen(p => !p)}
             aria-label={tr("その他の操作", "More actions")} aria-haspopup="menu" aria-expanded={menuOpen}
-            className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon hover:bg-raised transition-colors">
+            className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon-text hover:bg-raised transition-colors">
             <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
           </button>
           {menuOpen && (
@@ -89,7 +89,7 @@ export function DmMessageBubble({ msg, agentInfo, agents, onEdit, onDelete, sear
                 <Pencil className="w-3.5 h-3.5 text-dim" aria-hidden="true" /> {tr("編集", "Edit")}
               </button>
               <button onClick={() => { onDelete(msg.id); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-hover transition-colors flex items-center gap-2">
+                className="w-full text-left px-3 py-1.5 text-sm text-red-700 hover:bg-hover transition-colors flex items-center gap-2">
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> {tr("削除", "Delete")}
               </button>
             </div>

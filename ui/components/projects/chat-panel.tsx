@@ -62,7 +62,7 @@ export function ChatPanel({ projectName }: { projectName: string }) {
                 </span>
               </div>
               {msg.mentions && msg.mentions.length > 0 && (
-                <p className="tabular-nums text-xs text-neon mt-0.5">
+                <p className="tabular-nums text-xs text-neon-text mt-0.5">
                   {msg.mentions.map(m => `@${m}`).join(" ")}
                 </p>
               )}

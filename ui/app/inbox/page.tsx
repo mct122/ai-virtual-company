@@ -8,7 +8,7 @@ type InboxItem = { name: string; name_en?: string; content: string; content_en?:
 
 const TYPE_COLORS: Record<string, string> = {
   urgent: "bg-neon text-ink border-neon",
-  policy: "bg-transparent text-neon border-neon/60",
+  policy: "bg-transparent text-neon-text border-neon/60",
   task: "bg-raised text-soft border-line-strong",
 };
 
@@ -98,7 +98,7 @@ export default function InboxPage() {
               onClick={runDispatch}
               disabled={dispatching}
               title={tr("社員にタスクを振り分けて実行", "Assign tasks to employees and run them")}
-              className="flex-1 text-xs font-semibold border border-neon text-neon hover:bg-neon hover:text-ink disabled:opacity-50 px-3 py-2 rounded-full transition-colors"
+              className="flex-1 text-xs font-semibold border border-neon text-neon-text hover:bg-neon hover:text-ink disabled:opacity-50 px-3 py-2 rounded-full transition-colors"
             >
               {dispatching ? tr("実行中…", "Running…") : tr("▶ 実行", "▶ Run")}
             </button>
@@ -178,8 +178,8 @@ export default function InboxPage() {
         {dispatchLog && (
           <div className="mx-3 mt-3 bg-panel border border-line rounded-[16px] p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-neon">{tr("実行ログ", "Run log")}</p>
-              <button onClick={() => setDispatchLog(null)} className="text-dim hover:text-neon transition-colors" aria-label={tr("閉じる", "Close")}>
+              <p className="text-xs text-neon-text">{tr("実行ログ", "Run log")}</p>
+              <button onClick={() => setDispatchLog(null)} className="text-dim hover:text-neon-text transition-colors" aria-label={tr("閉じる", "Close")}>
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -192,7 +192,7 @@ export default function InboxPage() {
           {loading ? (
             <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && items.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("受信箱を読み込めませんでした。自動で再試行します…", "Couldn't load the inbox. Retrying automatically…")}</p>
           ) : filtered.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("メッセージはありません", "No messages")}</p>
           ) : (
@@ -224,7 +224,7 @@ export default function InboxPage() {
         {selected ? (
           <div className="max-w-3xl">
             <button type="button" onClick={() => setSelected(null)} data-testid="mobile-back"
-              className="md:hidden mb-4 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon transition-colors">
+              className="md:hidden mb-4 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon-text transition-colors">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
               {tr("一覧に戻る", "Back to list")}
             </button>
@@ -243,7 +243,7 @@ export default function InboxPage() {
           </div>
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-center">
-            <Inbox className="w-12 h-12 text-neon mb-4" aria-hidden="true" />
+            <Inbox className="w-12 h-12 text-neon-text mb-4" aria-hidden="true" />
             <p className="text-dim">{tr("メッセージを選択してください", "Select a message")}</p>
           </div>
         )}

@@ -3,8 +3,8 @@ import { useLang } from "@/lib/i18n";
 import { AGENT_STATUSES, normalizeStatus, type AgentStatus } from "@/lib/agent-status";
 
 const DOT_CLASS: Record<AgentStatus, string> = {
-  working: "bg-neon shadow-[0_0_6px_#c6ff00]",
-  needs_you: "bg-amber shadow-[0_0_6px_#ffb020]",
+  working: "bg-neon shadow-[0_0_6px_rgba(91,95,199,0.5)]",
+  needs_you: "bg-amber shadow-[0_0_6px_rgba(232,162,0,0.5)]",
   idle: "bg-line-strong",
 };
 

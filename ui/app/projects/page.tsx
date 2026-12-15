@@ -73,7 +73,7 @@ export default function ProjectsPage() {
           {loading ? (
             <p role="status" className="text-xs text-dim p-2">{tr("読み込み中...", "Loading...")}</p>
           ) : failed && projects.length === 0 ? (
-            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
+            <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-3 py-2">{tr("プロジェクトを読み込めませんでした。自動で再試行します…", "Couldn't load projects. Retrying automatically…")}</p>
           ) : projects.length === 0 ? (
             <p className="text-dim text-sm p-2">{tr("プロジェクトはまだありません", "No projects yet")}</p>
           ) : (
@@ -116,7 +116,7 @@ export default function ProjectsPage() {
             {/* Header */}
             <div className="px-4 md:px-6 py-4 md:py-5 border-b border-line flex-shrink-0">
               <button type="button" onClick={() => setSelected(null)} data-testid="mobile-back"
-                className="md:hidden mb-3 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon transition-colors">
+                className="md:hidden mb-3 inline-flex items-center gap-1.5 text-sm text-soft hover:text-neon-text transition-colors">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
                 {tr("プロジェクト一覧に戻る", "Back to projects")}
               </button>
@@ -131,7 +131,7 @@ export default function ProjectsPage() {
                 <div className="mt-4 max-w-2xl">
                   <div className="flex justify-between tabular-nums text-xs text-dim mb-1.5">
                     <span>{tr("進捗", "Progress")}</span>
-                    <span className="text-neon">{selected.doneTasks}/{selected.totalTasks}</span>
+                    <span className="text-neon-text">{selected.doneTasks}/{selected.totalTasks}</span>
                   </div>
                   <div className="h-1.5 bg-line rounded-full overflow-hidden">
                     <div
@@ -152,7 +152,7 @@ export default function ProjectsPage() {
                   >
                     {t.label}
                     {t.count !== undefined && t.count > 0 && (
-                      <span className={`text-xs px-1.5 rounded-full ${tab === t.key ? "bg-ink text-neon" : "bg-raised text-dim"}`}>
+                      <span className={`text-xs px-1.5 rounded-full ${tab === t.key ? "bg-ink text-neon-text" : "bg-raised text-dim"}`}>
                         {t.count}
                       </span>
                     )}
@@ -207,8 +207,8 @@ export default function ProjectsPage() {
                         >
                           <div className="flex items-center gap-2 mb-2">
                             {f.name.endsWith(".md")
-                              ? <FileText size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />
-                              : <NotebookPen size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />}
+                              ? <FileText size={16} className="text-dim group-hover:text-neon-text shrink-0" aria-hidden="true" />
+                              : <NotebookPen size={16} className="text-dim group-hover:text-neon-text shrink-0" aria-hidden="true" />}
                             <span className="font-sans text-fg text-sm font-semibold truncate">{f.name}</span>
                           </div>
                           <p className="text-dim text-xs line-clamp-2 leading-relaxed">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 100)}</p>
@@ -233,7 +233,7 @@ export default function ProjectsPage() {
                         className="group card-glow text-left rounded-[22px] border border-line bg-panel p-4"
                       >
                         <div className="flex items-center gap-2 mb-2">
-                          <ClipboardList size={16} className="text-dim group-hover:text-neon shrink-0" aria-hidden="true" />
+                          <ClipboardList size={16} className="text-dim group-hover:text-neon-text shrink-0" aria-hidden="true" />
                           <span className="font-sans text-fg text-sm font-semibold">{f.name}</span>
                         </div>
                         <p className="text-dim text-xs line-clamp-2 leading-relaxed">{pick(f, "content").replace(/^#+\s*/gm, "").slice(0, 80)}</p>
@@ -250,7 +250,7 @@ export default function ProjectsPage() {
             <div className="w-96 flex-shrink-0 border-l border-line bg-panel flex flex-col max-md:absolute max-md:inset-0 max-md:w-full max-md:z-20 max-md:border-l-0">
               <div className="px-4 py-3 border-b border-line flex items-center justify-between flex-shrink-0">
                 <p className="tabular-nums text-xs text-fg truncate">{selectedFile.name}</p>
-                <button onClick={() => setSelectedFile(null)} className="text-dim hover:text-neon ml-2 transition-colors" aria-label={tr("閉じる", "Close")}>
+                <button onClick={() => setSelectedFile(null)} className="text-dim hover:text-neon-text ml-2 transition-colors" aria-label={tr("閉じる", "Close")}>
                   <X size={16} aria-hidden="true" />
                 </button>
               </div>

@@ -42,7 +42,7 @@ export function ChannelMessages({ id, channel, agents, loading, messages, search
       <div className="flex flex-col items-center justify-center h-full text-center text-dim">
         {searchQuery
           ? <><Search className="w-10 h-10 mb-4 text-dim" aria-hidden="true" /><p className="text-soft">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
-          : <><span className="w-16 h-16 mb-5 rounded-[16px] border border-line bg-panel flex items-center justify-center text-neon shadow-[0_0_32px_rgba(198,255,0,0.15)]">
+          : <><span className="w-16 h-16 mb-5 rounded-[16px] border border-line bg-panel flex items-center justify-center text-neon-text shadow-[0_0_32px_rgba(91,95,199,0.18)]">
                 <ChannelGlyph channel={channel} className="w-7 h-7" />
               </span>
               <p className="font-sans font-bold tracking-tight text-fg text-2xl">{tr(`# ${channel?.name ?? id} へようこそ`, `Welcome to # ${channel?.name ?? id}`)}</p>

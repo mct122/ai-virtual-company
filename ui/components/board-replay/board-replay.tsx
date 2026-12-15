@@ -29,7 +29,7 @@ function PhaseChip({ phase }: { phase: CardView["phase"] }) {
     done: tr("完了", "Done"),
   }[phase];
   const tone = phase === "done" ? "bg-neon text-ink border-neon"
-    : phase === "waiting" ? "text-dim border-line" : "text-neon border-neon";
+    : phase === "waiting" ? "text-dim border-line" : "text-neon-text border-neon";
   return (
     <span data-testid="phase-chip"
       className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-200 ${tone}`}>
@@ -83,7 +83,7 @@ function AgentCard({ step, view, testId = "agent-card", handoff, children }: {
           initial={still || view.phase === "waiting" ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }} transition={tween(MOTION.enterMs, still)}>
           {view.text}
-          {view.phase === "writing" && <span aria-hidden="true" className="text-neon motion-safe:animate-pulse">▍</span>}
+          {view.phase === "writing" && <span aria-hidden="true" className="text-neon-text motion-safe:animate-pulse">▍</span>}
         </m.p>
       )}
     </article>
@@ -107,7 +107,7 @@ function Handoff({ roles, states, flowing }: { roles: string[]; states: HandoffS
       <ul className="flex gap-1.5" aria-label={tr("COO への引き継ぎ", "Hand-off to the COO")}>
         {roles.map((role, i) => {
           const st = states[i];
-          const tone = st === "sent" ? "bg-neon text-ink border-neon" : st === "ready" ? "text-neon border-neon" : "text-dim border-line";
+          const tone = st === "sent" ? "bg-neon text-ink border-neon" : st === "ready" ? "text-neon-text border-neon" : "text-dim border-line";
           const label = st === "pending" ? tr("作業中", "working") : st === "ready" ? tr("回答済み", "answered") : tr("COO へ引き継ぎ済み", "handed to the COO");
           return (
             // Remounting on a state change replays the short pop; opacity / transform only.
@@ -136,7 +136,7 @@ function MergedFrom({ roles }: { roles: string[] }) {
         <m.span key={role} data-testid="merged-chip"
           initial={still ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
           transition={tween(MOTION.chipMs, still, chipDelayMs(i, still))}
-          className="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-neon text-neon">
+          className="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-neon text-neon-text">
           {role}
         </m.span>
       ))}
@@ -245,7 +245,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
         <div className="flex flex-wrap gap-2">
           <button type="button" data-testid="replay-toggle" onClick={() => dispatch({ type: "TOGGLE" })}
             aria-label={playing ? tr("リプレイを一時停止", "Pause replay") : tr("リプレイを再生", "Play replay")}
-            className={`${btn} ${playing ? "border-neon text-neon" : "bg-neon text-ink border-neon hover:bg-neon-hover"}`}>
+            className={`${btn} ${playing ? "border-neon text-neon-text" : "bg-neon text-ink border-neon hover:bg-neon-hover"}`}>
             {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
             {playing ? tr("一時停止", "Pause") : tr("再生", "Play")}
           </button>
@@ -313,7 +313,7 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
         </div>
 
         <aside data-testid="why-parallel" className="border border-line rounded-[22px] p-4 text-sm text-soft leading-relaxed">
-          <p className="text-xs font-semibold text-neon mb-1">{tr("なぜ並列？", "Why parallel?")}</p>
+          <p className="text-xs font-semibold text-neon-text mb-1">{tr("なぜ並列？", "Why parallel?")}</p>
           <p>{tr(
             "3人は他の回答を見ずに答えるので、最初の意見に引きずられず、しかも速く終わります。",
             "Each answers without seeing the others, so nobody anchors on the first view, and it's faster.",

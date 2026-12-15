@@ -73,6 +73,7 @@ describe("sidebar unread helpers", () => {
 describe("CompanySidebar (interactions)", () => {
   it("UT-UI-194 project channels are newest first; collapsing a section hides it and is remembered", async () => {
     const user = userEvent.setup();
+    localStorage.setItem("vc_collapsed", JSON.stringify({ dms: false }));
     render(<CompanySidebar />);
     await screen.findByText("new-proj");
     const nav_ = screen.getByRole("navigation");
@@ -83,7 +84,7 @@ describe("CompanySidebar (interactions)", () => {
     const projects = screen.getByRole("button", { name: /Projects/, expanded: true });
     await user.click(projects);
     expect(screen.queryByText("new-proj")).not.toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem("vc_collapsed")!)).toEqual({ projects: true });
+    expect(JSON.parse(localStorage.getItem("vc_collapsed")!)).toEqual({ dms: false, projects: true });
     await user.click(screen.getByRole("button", { name: /Projects/, expanded: false }));
     expect(screen.getByText("new-proj")).toBeInTheDocument();
   });

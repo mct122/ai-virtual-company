@@ -248,6 +248,7 @@ Unit = `ui/tests/unit` (UT-UI-###), Integration = `ui/tests/integration` (IT-API
 | UT-UI-236 | Unit | BoardMeetingView | The sample meeting passed from the server renders at once (heading, note, Ask the board, route hint, idle replay, full transcript) without fetching /api/board-meeting | ui/tests/unit/board-meeting-view.test.tsx |
 | UT-UI-237 | Unit | BoardMeetingView | Picking a scenario fetches and shows it; a failed fetch shows an alert; the sample chip returns to the server-provided meeting without a fetch | ui/tests/unit/board-meeting-view.test.tsx |
 | UT-UI-238 | Unit | BoardMeetingView | No sample from the server shows the reload message; `?autoplay=1` (initialAutoplay) starts the replay playing | ui/tests/unit/board-meeting-view.test.tsx |
+| UT-UI-239 | Unit | CompanySidebar | The Team list starts folded; when folded, the heading shows a pill with how many agents need you (EN / JA) | ui/tests/unit/company-sidebar.test.tsx |
 | IT-API-090 | integration | app/api/upload | non-multipart body returns 400 instead of 500 | tests/integration/api-local.test.ts |
 | IT-API-110 | Integration | API in demo mode — board meeting | GET /api/board-meeting lists the Ask-the-board scenarios and flags demo mode | ui/tests/integration/api-demo.test.ts |
 | IT-API-111 | Integration | API in demo mode — board meeting | GET /api/board-meeting?scenario=hire-designer returns that transcript (200, JA + EN) [3 variants] | ui/tests/integration/api-demo.test.ts |

@@ -15,13 +15,13 @@ export function SidebarNavLink({ href, icon, label, active, danger, unread, dele
     <div className="group relative mx-2">
       <Link href={href} aria-current={active ? "page" : undefined}
         className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-[10px] text-sm transition-colors ${
-        active ? "bg-neon/10 text-neon font-medium"
-        : danger ? "text-red-400 hover:bg-hover hover:text-red-300"
+        active ? "bg-neon/10 text-neon-text font-medium"
+        : danger ? "text-red-700 hover:bg-hover hover:text-red-600"
         : unread ? "text-fg font-semibold hover:bg-hover"
         : "text-soft hover:bg-hover hover:text-fg"
       }`}>
         <span className={`w-7 flex justify-center text-xs shrink-0 ${
-          active ? "text-neon" : danger ? "text-red-400" : "text-dim"
+          active ? "text-neon-text" : danger ? "text-red-700" : "text-dim"
         }`}>{icon}</span>
         <span className="truncate flex-1">{label}</span>
         {/* Status light on the avatar's corner (after the name in reading order). */}
@@ -29,13 +29,13 @@ export function SidebarNavLink({ href, icon, label, active, danger, unread, dele
           <StatusDot status={status} className="absolute left-[1.825rem] top-[1.45rem] ring-2 ring-rail" />
         )}
         {unread && (
-          <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_#c6ff00]" role="img" aria-label={tr("未読", "Unread")} />
+          <span className="w-1.5 h-1.5 rounded-full bg-neon flex-shrink-0 shadow-[0_0_6px_rgba(91,95,199,0.5)]" role="img" aria-label={tr("未読", "Unread")} />
         )}
       </Link>
       {deletable && (
         <button
           onClick={(e) => onDelete?.(deletable, e)}
-          className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex group-focus-within:flex items-center justify-center w-5 h-5 rounded-full text-dim hover:text-red-400 hover:bg-red-500/10 text-xs transition-colors"
+          className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex group-focus-within:flex items-center justify-center w-5 h-5 rounded-full text-dim hover:text-red-700 hover:bg-red-500/10 text-xs transition-colors"
           title={tr("削除", "Delete")} aria-label={tr("削除", "Delete")}
         >×</button>
       )}
@@ -80,6 +80,6 @@ export function SectionLabel({ label, action, sectionKey, collapsed, onToggle }:
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button onClick={onClick}
-      className="w-5 h-5 flex items-center justify-center rounded-full text-dim hover:text-neon hover:bg-hover text-sm leading-none transition-colors" title={label} aria-label={label}>+</button>
+      className="w-5 h-5 flex items-center justify-center rounded-full text-dim hover:text-neon-text hover:bg-hover text-sm leading-none transition-colors" title={label} aria-label={label}>+</button>
   );
 }

@@ -58,7 +58,7 @@ export default function DmPage() {
     return (
       <div className="h-full overflow-auto" data-testid="dm-not-found">
         <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
-          <p className="pill bg-neon/10 text-neon mb-4">404</p>
+          <p className="pill bg-neon/10 text-neon-text mb-4">404</p>
           <h1 className="page-title text-[32px] md:text-[44px] text-fg break-words">{tr("社員が見つかりません", "Employee not found")}</h1>
           <p className="text-soft mt-5">{tr(`「${employee}」という社員はいません。`, `There is no employee called "${employee}".`)}</p>
           <Link href="/roster" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-full transition-colors">
@@ -80,13 +80,13 @@ export default function DmPage() {
           <p data-testid="dm-department" className="text-xs text-dim mt-0.5 min-h-[1lh]">{agentInfo?.department ? dept(agentInfo.department) : "\u00a0"}</p>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden sm:flex items-center gap-1.5 text-xs text-neon">
+          <span className="hidden sm:flex items-center gap-1.5 text-xs text-neon-text">
             <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse" />
             {tr("オンライン", "Online")}
           </span>
           <button onClick={() => { setSearchOpen(p => !p); if (searchOpen) setSearchQuery(""); }}
             className={`w-8 h-8 flex items-center justify-center rounded-full border transition-colors ${
-              searchOpen ? "border-neon text-neon bg-hover" : "border-transparent text-dim hover:text-neon hover:bg-hover"
+              searchOpen ? "border-neon text-neon-text bg-hover" : "border-transparent text-dim hover:text-neon-text hover:bg-hover"
             }`}
             title={tr("メッセージを検索", "Search messages")} aria-label={tr("メッセージを検索", "Search messages")} aria-expanded={searchOpen}>
             <Search className="w-4 h-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function DmPage() {
             />
             {searchQuery && <span className="bg-neon text-ink tabular-nums text-xs font-bold px-2 py-0.5 rounded-full">{tr(`${displayMessages.length}件`, `${displayMessages.length} results`)}</span>}
             {searchQuery && (
-              <button onClick={() => setSearchQuery("")} className="text-dim hover:text-neon transition-colors" aria-label={tr("閉じる", "Close")}>
+              <button onClick={() => setSearchQuery("")} className="text-dim hover:text-neon-text transition-colors" aria-label={tr("閉じる", "Close")}>
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
@@ -132,7 +132,7 @@ export default function DmPage() {
         ) : displayMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-dim">
             {searchQuery
-              ? <><Search className="w-10 h-10 text-neon mb-4" aria-hidden="true" /><p className="text-soft">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
+              ? <><Search className="w-10 h-10 text-neon-text mb-4" aria-hidden="true" /><p className="text-soft">{tr(`「${searchQuery}」に一致するメッセージはありません`, `No messages match "${searchQuery}"`)}</p></>
               : <><Avatar name={displayName} size="lg" className="mb-4" />
                   <p className="font-semibold text-fg">{tr(`${displayName} へのDM`, `DM with ${displayName}`)}</p>
                   <p className="text-sm mt-1 text-dim">{tr("メッセージを送って直接やり取りしましょう", "Send a message to start a direct conversation")}</p></>

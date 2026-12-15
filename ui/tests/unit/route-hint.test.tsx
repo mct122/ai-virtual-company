@@ -11,7 +11,7 @@ describe("RouteHint", () => {
     render(<RouteHint instruction="Next month we want to start selling a reservation-site package for small local shops. Please decide on a plan." />);
     const hint = screen.getByRole("complementary", { name: "Suggested route" });
     expect(hint).toHaveAttribute("data-route", "board");
-    expect(hint).toHaveTextContent("Suggested route Rule-based");
+    expect(hint).toHaveTextContent(/^Suggested route/);
     expect(screen.getByTestId("route-hint-text")).toHaveTextContent(
       "Suggested: board meeting — mentions engineering and marketing / sales; client (shops); launch (start selling).");
     expect(hint).toHaveTextContent(/no AI call\. Your pick plays either way/);

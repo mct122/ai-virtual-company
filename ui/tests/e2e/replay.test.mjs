@@ -99,7 +99,7 @@ test("ST-072 an Ask-the-board chip plays its pre-written answer through the repl
   await openReplay(page);
   assert.equal(await page.locator('[data-testid="ask-the-board"] textarea, [data-testid="ask-the-board"] input').count(), 0);
   assert.equal(await page.locator("main textarea").count(), 0, "no free-text send in the demo board view");
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /takes any question/);
+  assert.match(await page.textContent('[data-testid="ask-hint"]'), /takes any question/);
 
   const chip = page.getByRole("button", { name: "Hire a part-time designer?" });
   await chip.click();
@@ -286,11 +286,12 @@ test("ST-085 the recorded meeting: labelled as a real run, real timing shown, ev
   const page = await newPage(browser);
   await openReplay(page);
   assert.match(await page.innerText(REC), /Real run\s*Cut SaaS costs by 20% \(recorded · qwen2\.5 7B\)/);
-  assert.match(await page.innerText('[data-testid="ask-hint"]'), /Real run chips replay recorded model runs, unedited/);
+  assert.match(await page.textContent('[data-testid="ask-hint"]'), /Real run chips replay recorded model runs, unedited/);
   assert.equal(await page.locator('[data-testid="recorded-note"]').count(), 0, "no note on the scripted sample");
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(REC, "aria-pressed"), "true");
+  await page.getByText("About this data").click(); // the data note is folded behind an "i" line
   assert.ok(await page.getByText("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.").isVisible());
   assert.equal(await page.innerText('[data-testid="recorded-timing"]'),
     "The meeting took 21 min 32 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 13,094 tokens. The replay is sped up to 1 minute.");
@@ -316,6 +317,7 @@ test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels
   assert.match(await page.innerText(REC), /実録\s*SaaS の費用を 20% 削る/);
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
+  await page.getByText("このデータについて").click();
   assert.ok(await page.getByText("qwen2.5:7b-instruct（ローカル、2026-12-14）による実際の実行の記録です。無編集。").isVisible());
   assert.match(await page.innerText('[data-testid="recorded-note"]'), /21 分 32 秒.*1 分に早送り[\s\S]*英語の原文[\s\S]*1,500 トークン/);
   await page.getByRole("button", { name: "最後へ飛ばす" }).click();
@@ -353,12 +355,12 @@ test("ST-088 route suggestion: shown for each instruction with its reasons (EN +
   await openReplay(page);
   const hint = '[data-testid="route-hint"]';
   assert.equal(await page.getAttribute(hint, "data-route"), "board");
-  assert.match(await page.innerText(hint), /Suggested route\s*Rule-based[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
+  assert.match(await page.innerText(hint), /Suggested route[\s\S]*Suggested: board meeting — mentions engineering and marketing \/ sales/);
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(hint, "data-route"), "single");
   assert.equal(await page.innerText('[data-testid="route-hint-text"]'), "Suggested: single answer — mentions finance; money (costs).");
-  assert.match(await page.innerText(hint), /Your pick plays either way/);
+  assert.match(await page.textContent(hint), /Your pick plays either way/); // folded "How this is chosen" note
   await page.waitForFunction(() => ["playing", "done"].includes(document.querySelector('[data-testid="board-replay"]')?.dataset.status));
   await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
   await page.waitForFunction(() => document.querySelector('[data-testid="route-hint-text"]')?.textContent?.startsWith("おすすめ: 1 回の回答"));

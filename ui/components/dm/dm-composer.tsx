@@ -113,7 +113,7 @@ export function DmComposer({ employee, displayName, onSent }: {
 
       <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 text-dim hover:text-neon transition-colors pb-1.5 disabled:opacity-40"
+          className="flex-shrink-0 text-dim hover:text-neon-text transition-colors pb-1.5 disabled:opacity-40"
           title={tr("ファイルを添付", "Attach file")} aria-label={tr("ファイルを添付", "Attach file")}>
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -137,7 +137,7 @@ export function DmComposer({ employee, displayName, onSent }: {
         accept="image/*,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.py,.ts,.tsx,.js,.jsx"
         onChange={e => e.target.files && addFiles(e.target.files)} />
 
-      {uploadError && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
+      {uploadError && <p className="text-red-700 text-xs bg-red-500/10 border border-red-500/20 rounded-[14px] px-3 py-2 mt-2">{uploadError}</p>}
       {sending && <p className="text-xs text-dim mt-1.5 text-center">{tr("送信中...", "Sending...")}</p>}
     </div>
   );

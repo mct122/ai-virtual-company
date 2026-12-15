@@ -114,17 +114,17 @@ test("NF-007 structure: one <h1> per page, a unique <title>, a <main> landmark a
   await closeAll(page);
 });
 
-test("NF-008 text contrast of the theme tokens is at least 4.5:1 on black and panel backgrounds", () => {
-  // Neon lime theme tokens (app/globals.css).
+test("NF-008 text contrast of the theme tokens is at least 4.5:1 on the page, panel and rail backgrounds", () => {
+  // Light indigo theme tokens (app/globals.css).
   const lum = hex => {
     const c = hex.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-  for (const fg of ["#f2f2f2", "#b8b8b8", "#8f8f8f", "#c6ff00"]) {
-    for (const bg of ["#000000", "#0d0d0d", "#151515"]) {
+  for (const fg of ["#242424", "#424242", "#616161", "#5b5fc7", "#8a5a00"]) {
+    for (const bg of ["#ffffff", "#f5f5f5", "#ebebeb"]) {
       assert.ok(ratio(fg, bg) >= 4.5, `${fg} on ${bg}: ${ratio(fg, bg).toFixed(2)}`);
     }
   }
-  assert.ok(ratio("#000000", "#c6ff00") >= 4.5, "ink on neon");
+  assert.ok(ratio("#ffffff", "#5b5fc7") >= 4.5, "ink (white) on the accent");
 });

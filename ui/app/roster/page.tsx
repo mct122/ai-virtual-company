@@ -10,7 +10,7 @@ type Project = { id: string; name: string; name_en?: string; tasks: Task[] };
 
 const DEPT_ORDER = ["秘書", "PM", "開発", "インフラ", "リサーチ", "マーケ", "データ分析", "経理", "法務", "個人サポート", "QA"]; // i18n-ignore
 const STATUS_COLORS: Record<string, string> = {
-  in_progress: "border-neon text-neon",
+  in_progress: "border-neon text-neon-text",
   pending:     "border-line text-dim",
   done:        "bg-neon text-ink border-neon",
 };
@@ -87,7 +87,7 @@ export default function RosterPage() {
             <p className="text-dim mt-4">
               {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
               {activeCount > 0 && (
-                <span className="ml-3 tabular-nums text-xs text-neon">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
+                <span className="ml-3 tabular-nums text-xs text-neon-text">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
               )}
             </p>
           </div>
@@ -107,7 +107,7 @@ export default function RosterPage() {
         {loading ? (
           <p role="status" className="text-xs text-dim">{tr("読み込み中...", "Loading...")}</p>
         ) : failed ? (
-          <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-[12px] px-4 py-3">{tr("社員名簿を読み込めませんでした。再読み込みしてください。", "Couldn't load the roster. Please reload the page.")}</p>
+          <p role="alert" className="text-sm text-red-600 bg-red-500/10 border border-red-500/30 rounded-[12px] px-4 py-3">{tr("社員名簿を読み込めませんでした。再読み込みしてください。", "Couldn't load the roster. Please reload the page.")}</p>
         ) : Object.keys(byDept).length === 0 ? (
           <p className="text-dim text-sm" data-testid="empty-state">{search ? tr(`「${search}」に一致する社員はいません`, `No employees match "${search}"`) : tr("社員がまだ登録されていません", "No employees registered yet")}</p>
         ) : (
@@ -130,20 +130,19 @@ export default function RosterPage() {
                         className="card-glow bg-panel border border-line rounded-[22px] p-5"
                       >
                         {/* Employee info */}
-                        <div className="flex items-center gap-3 mb-4">
+                        <div className={`flex items-center gap-3 ${task ? "mb-4" : ""}`}>
                           <Avatar name={pick(agent, "full_name")} highlight={running} />
                           <div className="min-w-0">
                             <p className="font-sans font-semibold text-fg text-sm truncate">{pick(agent, "full_name")}</p>
-                            <p className="tabular-nums text-xs text-dim truncate">{agent.key} · {dept(agent.department)}</p>
                           </div>
                           <span
-                            className={`ml-auto w-2 h-2 rounded-full flex-shrink-0 ${running ? "bg-neon animate-pulse shadow-[0_0_8px_rgba(198,255,0,0.8)]" : "bg-line-strong"}`}
+                            className={`ml-auto w-2 h-2 rounded-full flex-shrink-0 ${running ? "bg-neon animate-pulse shadow-[0_0_8px_rgba(91,95,199,0.18)]" : "bg-line-strong"}`}
                             aria-hidden="true"
                           />
                         </div>
 
                         {/* Task display */}
-                        {task ? (
+                        {task && (
                           <div className="rounded-[14px] border border-line bg-raised px-3 py-2.5">
                             <div className="flex items-center gap-2 mb-1.5">
                               <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[task.priority] || "bg-line-strong"}`} aria-hidden="true" />
@@ -151,10 +150,6 @@ export default function RosterPage() {
                               <span className="tabular-nums text-xs text-dim ml-auto truncate">{pick(task, "projectName")}</span>
                             </div>
                             <p className="text-xs text-soft line-clamp-2 leading-relaxed">{pick(task, "description")}</p>
-                          </div>
-                        ) : (
-                          <div className="rounded-[14px] border border-dashed border-line px-3 py-2.5">
-                            <p className="tabular-nums text-xs text-dim">{tr("タスクなし", "No task")}</p>
                           </div>
                         )}
                       </div>

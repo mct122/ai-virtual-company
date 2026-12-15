@@ -117,7 +117,7 @@ describe("ST-06x Start here page", () => {
     const stat = id => page.getByTestId(id).locator("dd").innerText();
     assert.equal(await stat("stat-agents"), String(roster.length));
     assert.equal(await stat("stat-departments"), String(depts));
-    assert.equal(await stat("stat-tests"), "1016");
+    assert.equal(await stat("stat-tests"), "1017");
     assert.equal(await stat("stat-coverage"), "98.9%");
     await closeAll(page);
   });
@@ -153,6 +153,10 @@ describe("ST-06x Start here page", () => {
     assert.equal(Object.keys(statuses).length, roster.length);
     const heading = page.locator("#app-sidebar button", { hasText: /Team · \d+ agents/ });
     assert.match(await heading.innerText(), new RegExp(`Team · ${roster.length} agents$`));
+    // Folded by default: the heading row says how many agents are waiting for the CEO.
+    assert.equal(await heading.getAttribute("aria-expanded"), "false");
+    assert.equal(await page.getByTestId("team-needs-you").innerText(), "1 needs you");
+    await heading.click();
     assert.deepEqual(await page.getByTestId("status-legend").locator("li").allInnerTexts(), ["Working", "Needs you", "Idle"]);
     const label = { working: "Working", needs_you: "Needs you", idle: "Idle" };
     for (const a of roster) {
