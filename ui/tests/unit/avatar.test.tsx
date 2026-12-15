@@ -5,7 +5,7 @@ import { Avatar, initials } from "@/components/avatar";
 
 describe("initials", () => {
   it("UT-UI-045 uses the first two letters of a single name", () => expect(initials("Morgan")).toBe("MO"));
-  it("UT-UI-046 uses the first letters of two words", () => expect(initials("Seiichi Tanaka (COO)")).toBe("ST"));
+  it("UT-UI-046 uses the first letters of two words", () => expect(initials("Graham Whitaker (COO)")).toBe("GW"));
   it("UT-UI-047 ignores a Japanese title in brackets and splits on _ and -", () => {
     expect(initials("Kai（インフラリード）")).toBe("KA");
     expect(initials("data_bot")).toBe("DB");

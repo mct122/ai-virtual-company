@@ -12,7 +12,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "議題設定",
           "phase_en": "Agenda",
           "content": "論点は2つです。\n1. 今のデザイン作業は誰がどれだけ抱えているか\n2. 雇う場合、正社員ではなくパートで足りるか\nCTOは開発への影響、CMOは見た目の品質、CFOは費用の考え方をお願いします。",
@@ -21,7 +21,7 @@
         {
           "role": "CTO",
           "name": "鈴木 拓也（CTO）",
-          "name_en": "Takuya Suzuki (CTO)",
+          "name_en": "Daniel Okafor (CTO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "今はエンジニアが画面デザインまで兼ねていて、実装が後ろにずれがちです。\n・デザイナーがいれば、Figma で画面を先に固めてから実装できる\n・ただしデザインシステムを守ってもらうルールは最初に決めたい",
@@ -30,7 +30,7 @@
         {
           "role": "CMO",
           "name": "佐藤 美咲（CMO）",
-          "name_en": "Misaki Sato (CMO)",
+          "name_en": "Priya Raman (CMO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "事例ページや提案資料の見た目は、受注に直結します。\n・小さな店舗のお客様は「見た目が良いか」で判断しがち\n・まずはマーケ素材と新規案件のトップ画面に絞って頼みたい",
@@ -39,7 +39,7 @@
         {
           "role": "CFO",
           "name": "山田 健一（CFO）",
-          "name_en": "Kenichi Yamada (CFO)",
+          "name_en": "Martin Leclerc (CFO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "固定費を増やす前に、試用期間を設けるべきです。\n・最初は期間を区切った業務委託にする\n・期間の終わりに、エンジニアの手戻りが減ったかを見て継続を決める",
@@ -48,7 +48,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "最終方針",
           "phase_en": "Final decision",
           "content": "【方針】パートのデザイナーを、期間を区切った業務委託で試す。\n1. 担当：マーケ素材と新規案件のトップ画面（CMO）\n2. ルール：デザインシステムに沿って Figma で作る（CTO）\n3. 判断：期間の終わりに手戻りの変化を見て継続を決める（CFO）\n各部署への指示：人事＝募集文の作成、開発＝デザインルールの文書化。",
@@ -66,7 +66,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "議題設定",
           "phase_en": "Agenda",
           "content": "削るべきでないものを先に決めます。\n1. お客様の品質に関わる費用は守る\n2. それ以外で、使われていない・重複している費用を洗い出す\nCTOはツールとインフラ、CMOは広告、CFOは全体の配分をお願いします。",
@@ -75,7 +75,7 @@
         {
           "role": "CTO",
           "name": "鈴木 拓也（CTO）",
-          "name_en": "Takuya Suzuki (CTO)",
+          "name_en": "Daniel Okafor (CTO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "SaaS の契約を棚卸しします。\n・同じ用途のツールが重なっているものは1つにまとめる\n・検証用に立てたまま放置されたサーバーを止める\n本番環境と監視は削りません。",
@@ -84,7 +84,7 @@
         {
           "role": "CMO",
           "name": "佐藤 美咲（CMO）",
-          "name_en": "Misaki Sato (CMO)",
+          "name_en": "Priya Raman (CMO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "広告は、問い合わせにつながっていない出稿から止めます。\n・紹介と事例ページ経由の問い合わせは残す\n・止めた分は、事例記事づくりなどお金のかからない施策に置き換える",
@@ -93,7 +93,7 @@
         {
           "role": "CFO",
           "name": "山田 健一（CFO）",
-          "name_en": "Kenichi Yamada (CFO)",
+          "name_en": "Martin Leclerc (CFO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "一律に削るのではなく、項目ごとに目標を置きます。\n・ツールとインフラ、広告、その他の3つに分けて、毎月の進み具合を確認する\n・人件費は今回の対象外にして、チームの不安を避ける",
@@ -102,7 +102,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "最終方針",
           "phase_en": "Final decision",
           "content": "【方針】品質と人件費は守り、使われていない費用から10%削減を目指す。\n1. ツール：重複するSaaSの統合と、放置サーバーの停止（CTO）\n2. 広告：問い合わせにつながらない出稿を停止（CMO）\n3. 管理：3つの項目ごとに目標を置き、月次で確認（CFO）\n各部署への指示：開発＝契約一覧の作成、マーケ＝出稿の見直し、経理＝月次レポートの追加。",
@@ -120,7 +120,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "議題設定",
           "phase_en": "Agenda",
           "content": "いきなり本格進出はせず、小さく試す前提で議論します。\n1. 英語対応で製品に何が必要か\n2. 最初のお客様をどう見つけるか\n3. 時差と通貨のリスク\nCTOは1、CMOは2、CFOは3をお願いします。",
@@ -129,7 +129,7 @@
         {
           "role": "CTO",
           "name": "鈴木 拓也（CTO）",
-          "name_en": "Takuya Suzuki (CTO)",
+          "name_en": "Daniel Okafor (CTO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "画面の文言はすでに日英の切り替えに対応しています。\n・残りは日付・通貨の表示と、英語のメール通知\n・サポートの時差を考えて、管理画面にヘルプ記事を足したい",
@@ -138,7 +138,7 @@
         {
           "role": "CMO",
           "name": "佐藤 美咲（CMO）",
-          "name_en": "Misaki Sato (CMO)",
+          "name_en": "Priya Raman (CMO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "現地のつながりがないので、まずは日系のお店から当たります。\n・Maple Bakery の事例を英語にして紹介に使う\n・現地のビジネス団体のイベントに、オンラインで参加して反応を見る",
@@ -147,7 +147,7 @@
         {
           "role": "CFO",
           "name": "山田 健一（CFO）",
-          "name_en": "Kenichi Yamada (CFO)",
+          "name_en": "Martin Leclerc (CFO)",
           "phase": "意見（並列）",
           "phase_en": "Opinions (in parallel)",
           "content": "試す期間と上限額を先に決めておくべきです。\n・請求はカナダドル建てにして、お客様の手間を減らす\n・為替と現地の税金の扱いは、契約前に専門家に確認する",
@@ -156,7 +156,7 @@
         {
           "role": "COO",
           "name": "田中 誠一（COO）",
-          "name_en": "Seiichi Tanaka (COO)",
+          "name_en": "Graham Whitaker (COO)",
           "phase": "最終方針",
           "phase_en": "Final decision",
           "content": "【方針】バンクーバーは、期間と上限額を決めた小さな試験販売から始める。\n1. 製品：日付・通貨・メールの英語対応とヘルプ記事（CTO）\n2. 獲得：英語の事例ページで日系店舗から紹介を得る（CMO）\n3. お金：カナダドル請求、税金は契約前に専門家へ確認（CFO）\n各部署への指示：開発＝英語対応の残作業、マーケ＝事例の英訳、経理＝専門家への相談。",

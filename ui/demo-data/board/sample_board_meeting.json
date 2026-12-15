@@ -7,7 +7,7 @@
     {
       "role": "COO",
       "name": "田中 誠一（COO）",
-      "name_en": "Seiichi Tanaka (COO)",
+      "name_en": "Graham Whitaker (COO)",
       "phase": "議題設定",
       "phase_en": "Agenda",
       "content": "議題を3つに絞ります。\n1. パッケージの範囲と価格（何を標準にして、何をオプションにするか）\n2. 最初の3社をどう獲得するか\n3. 1案件あたりの工数とリスク\nCTOは1と3、CMOは2、CFOは1の価格を中心に意見をください。",
@@ -16,7 +16,7 @@
     {
       "role": "CTO",
       "name": "鈴木 拓也（CTO）",
-      "name_en": "Takuya Suzuki (CTO)",
+      "name_en": "Daniel Okafor (CTO)",
       "phase": "意見（並列）",
       "phase_en": "Opinions (in parallel)",
       "content": "Maple Bakery の実装を土台にすれば、標準機能（商品一覧・受け取り枠予約・スタッフ用一覧）は再利用できます。\n・標準：上記3機能、メール通知、管理画面\n・オプション：オンライン決済、LINE通知、多店舗\n工数は標準で約40h。決済を入れると審査対応で+15h、リスクも上がるので標準からは外すべきです。",
@@ -25,7 +25,7 @@
     {
       "role": "CMO",
       "name": "佐藤 美咲（CMO）",
-      "name_en": "Misaki Sato (CMO)",
+      "name_en": "Priya Raman (CMO)",
       "phase": "意見（並列）",
       "phase_en": "Opinions (in parallel)",
       "content": "最初の3社は「売り切れで機会損失している店」に絞ります。\n・Maple Bakery の事例を1ページのケーススタディにする（導入前後の電話予約数）\n・商店街の組合経由で紹介を依頼\n・訴求は「電話対応が減る」。技術の話はしない。",
@@ -34,20 +34,20 @@
     {
       "role": "CFO",
       "name": "山田 健一（CFO）",
-      "name_en": "Kenichi Yamada (CFO)",
+      "name_en": "Martin Leclerc (CFO)",
       "phase": "意見（並列）",
       "phase_en": "Opinions (in parallel)",
       "content": "標準40h・目標利益率40%なら、初期費用 ¥350,000 前後が下限です。\n・保守を月額 ¥8,000 にすると、3社で年 ¥288,000 の固定収入\n・決済オプションは +¥120,000（審査工数込み）\n値引きは最初の1社だけ、事例掲載を条件にします。",
-      "content_en": "At 40 standard hours and a 40% target margin, the setup fee floor is around ¥350,000.\n- With maintenance at ¥8,000/month, three clients bring in ¥288,000 a year in recurring revenue\n- The payment add-on is +¥120,000 (including review work)\nDiscounts go only to the first client, on the condition that we can publish their case study."
+      "content_en": "At 40 standard hours and a 40% target margin, the setup fee floor is around CA$3,500.\n- With maintenance at CA$80/month, three clients bring in CA$2,880 a year in recurring revenue\n- The payment add-on is +CA$1,200 (including review work)\nDiscounts go only to the first client, on the condition that we can publish their case study."
     },
     {
       "role": "COO",
       "name": "田中 誠一（COO）",
-      "name_en": "Seiichi Tanaka (COO)",
+      "name_en": "Graham Whitaker (COO)",
       "phase": "最終方針",
       "phase_en": "Final decision",
       "content": "【方針】小規模店舗向け「取り置き予約パッケージ」を来月から販売する。\n1. 範囲：標準3機能＋メール通知。決済はオプション（CTO・CFO合意）\n2. 価格：初期 ¥350,000、保守 月 ¥8,000、決済オプション ¥120,000\n3. 獲得：Maple Bakery の事例ページを作り、商店街経由で3社に提案（CMO）\n4. リスク：決済は審査期間をスケジュールに必ず入れる\n各部署への指示：開発＝テンプレート化、マーケ＝事例ページ、経理＝見積もりテンプレート、QA＝標準テストケース作成。",
-      "content_en": "[Decision] Starting next month, we will sell a \"pickup reservation package\" for small shops.\n1. Scope: the three standard features plus email notifications. Payments are an add-on (agreed by CTO and CFO)\n2. Pricing: ¥350,000 setup, ¥8,000/month maintenance, ¥120,000 payment add-on\n3. Sales: build a Maple Bakery case study page and pitch three shops through the shopping street association (CMO)\n4. Risk: always build the payment review period into the schedule\nAssignments: Engineering - turn it into a template; Marketing - case study page; Finance - quote template; QA - standard test cases."
+      "content_en": "[Decision] Starting next month, we will sell a \"pickup reservation package\" for small shops.\n1. Scope: the three standard features plus email notifications. Payments are an add-on (agreed by CTO and CFO)\n2. Pricing (CAD): CA$3,500 setup, CA$80/month maintenance, CA$1,200 payment add-on\n3. Sales: build a Maple Bakery case study page and pitch three shops through the shopping street association (CMO)\n4. Risk: always build the payment review period into the schedule\nAssignments: Engineering - turn it into a template; Marketing - case study page; Finance - quote template; QA - standard test cases."
     }
   ]
 }

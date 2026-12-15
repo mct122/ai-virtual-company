@@ -306,7 +306,7 @@ test("ST-085 the recorded meeting: labelled as a real run, real timing shown, ev
   assert.match(steps[4], /^### Final Execution Plan for Cost Reduction of SaaS Tools/);
   const transcript = await page.textContent('[data-testid="full-transcript"]');
   for (const s of steps) assert.ok(transcript.includes(s), "every step, the PM's WBS included, is in the full transcript");
-  assert.match(transcript, /Daisuke Takahashi \(PM\)/);
+  assert.match(transcript, /Ben Lindqvist \(PM\)/);
   assert.deepEqual(page.problems(), []);
   await closeAll(page);
 });
