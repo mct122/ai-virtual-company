@@ -44,7 +44,7 @@ export function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
         <button key={r.emoji} onClick={() => toggle(r.emoji)}
           className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
             r.users.includes("ceo")
-              ? "bg-neon/10 border-neon text-neon"
+              ? "bg-neon/10 border-neon text-neon-text"
               : "bg-panel border-line text-soft hover:border-neon"
           }`}>
           <span>{r.emoji}</span>
@@ -54,7 +54,7 @@ export function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
       <div className="relative" ref={pickerRef}>
         <button onClick={() => setShowPicker(p => !p)} title={tr("リアクションを追加", "Add reaction")} aria-label={tr("リアクションを追加", "Add reaction")}
           className={`w-6 h-6 flex items-center justify-center rounded-full transition-colors ${
-            showPicker ? "text-neon bg-neon/10" : "text-dim hover:text-neon hover:bg-raised"
+            showPicker ? "text-neon-text bg-neon/10" : "text-dim hover:text-neon-text hover:bg-raised"
           }`}>
           <SmilePlus className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

@@ -50,7 +50,7 @@ export function DmEditModal({ msg, employee, onClose, onSaved }: {
   return (
     <div className="fixed inset-0 bg-black/35 flex items-center justify-center z-50" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("メッセージを編集", "Edit message")}>
       <div className="bg-panel border border-line rounded-[22px] p-5 w-[500px] max-w-[90vw] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-xs text-neon mb-3">{tr("メッセージを編集", "Edit message")}</h3>
+        <h3 className="text-xs text-neon-text mb-3">{tr("メッセージを編集", "Edit message")}</h3>
         <textarea value={text} onChange={e => { setText(e.target.value); setError(""); }} rows={4}
           className="w-full bg-ink border border-line rounded-[14px] px-3 py-2 text-sm text-fg leading-relaxed resize-none focus:outline-none focus:border-neon"
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); }}

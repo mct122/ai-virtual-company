@@ -31,7 +31,7 @@ export function RecordedNote({ recorded }: { recorded: Recorded }) {
   return (
     <aside data-testid="recorded-note" aria-label={tr("実際の実行の記録", "Recorded from a real run")}
       className="bg-panel border border-neon/50 rounded-[22px] p-4 mb-5 text-sm text-soft leading-relaxed">
-      <p className="pill bg-neon/10 text-neon mb-2">{tr("実録 · 無編集", "Real run · unedited")}</p>
+      <p className="pill bg-neon/10 text-neon-text mb-2">{tr("実録 · 無編集", "Real run · unedited")}</p>
       <p data-testid="recorded-timing">{tr(
         `この会議は${on} ${m} 分 ${s} 秒かかりました。モデル呼び出し ${recorded.calls} 回、${tokens} トークン。リプレイは 1 分に早送りしています。`,
         `The meeting took ${m} min ${s} s${on}: ${recorded.calls} model calls, ${tokens} tokens. The replay is sped up to 1 minute.`,
@@ -45,7 +45,7 @@ export function RecordedNote({ recorded }: { recorded: Recorded }) {
       ) : ""}{tr(" PM の WBS は「会議の全文」にあります。", " The PM's WBS is in the full transcript.")}</p>
       {recorded.source && (
         <p className="mt-1">
-          <a href={REPO + recorded.source} target="_blank" rel="noopener noreferrer" className="text-neon underline underline-offset-2 hover:text-neon-hover">
+          <a href={REPO + recorded.source} target="_blank" rel="noopener noreferrer" className="text-neon-text underline underline-offset-2 hover:text-neon-hover">
             {tr("生の出力（JSON、GitHub）", "Raw output (JSON, GitHub)")}
           </a>
         </p>

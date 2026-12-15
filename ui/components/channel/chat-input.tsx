@@ -91,10 +91,10 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
           {mentionOptions.map((a, i) => (
             <button key={a.key} onMouseDown={() => insertMention(a)}
               className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-sm transition-colors border-l-2 ${
-                i === mentionIdx ? "bg-neon/10 text-neon border-neon" : "text-soft border-transparent hover:bg-hover"
+                i === mentionIdx ? "bg-neon/10 text-neon-text border-neon" : "text-soft border-transparent hover:bg-hover"
               }`}>
               {a.key === "all"
-                ? <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon" aria-hidden="true"><AtSign className="w-3.5 h-3.5" /></span>
+                ? <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon-text" aria-hidden="true"><AtSign className="w-3.5 h-3.5" /></span>
                 : <Avatar name={a.full_name} size="sm" highlight={i === mentionIdx} />}
               <span className="font-medium truncate">{a.key === "all" ? "@all" : pick(a, "full_name")}</span>
               {a.department && <span className="tabular-nums text-xs text-dim ml-auto shrink-0">{dept(a.department)}</span>}
@@ -125,7 +125,7 @@ export function ChatInput({ agents, onSubmit, disabled, channelMembers }: {
 
       <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")} aria-label={tr("ファイルを添付", "Attach files")}>
+          className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon-text transition-colors disabled:opacity-40" title={tr("ファイルを添付", "Attach files")} aria-label={tr("ファイルを添付", "Attach files")}>
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>
         <textarea

@@ -33,8 +33,8 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
           {msg.department && <span className="tabular-nums text-xs text-dim">{dept(msg.department)}</span>}
           <span className="tabular-nums text-xs text-dim">{formatTime(msg.createdAt, locale)}</span>
           {msg.editedAt && <span className="tabular-nums text-xs text-dim italic">{tr("（編集済み）", "(edited)")}</span>}
-          {isPinned && <Pin className="w-3 h-3 text-neon self-center" aria-hidden="true" />}
-          {isBookmarked && <Star className="w-3 h-3 text-neon fill-neon self-center" aria-hidden="true" />}
+          {isPinned && <Pin className="w-3 h-3 text-neon-text self-center" aria-hidden="true" />}
+          {isBookmarked && <Star className="w-3 h-3 text-neon-text fill-neon self-center" aria-hidden="true" />}
         </div>
         {msg.content && (
           <div className="text-sm text-fg/90 leading-relaxed">
@@ -50,26 +50,26 @@ export function MessageBubble({ msg, channelId, agents, onReactionUpdate, onEdit
         <div className="absolute top-1.5 right-2">
           <button onClick={() => setMenuOpen(p => !p)} aria-label={tr("メッセージの操作", "Message actions")}
             className={`w-7 h-7 flex items-center justify-center rounded-full border transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${
-              menuOpen ? "bg-neon/10 border-neon text-neon" : "bg-panel border-line text-dim hover:text-neon hover:border-neon"
+              menuOpen ? "bg-neon/10 border-neon text-neon-text" : "bg-panel border-line text-dim hover:text-neon-text hover:border-neon"
             }`}>
             <Ellipsis className="w-4 h-4" aria-hidden="true" />
           </button>
           {menuOpen && (
             <div className="absolute top-8 right-0 bg-panel border border-line rounded-[16px] shadow-2xl shadow-black/15 z-40 min-w-[180px] py-1.5">
               <button onClick={() => { onPin(msg.id, isPinned); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon transition-colors flex items-center gap-2.5">
+                className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon-text transition-colors flex items-center gap-2.5">
                 {isPinned ? <PinOff className="w-4 h-4" aria-hidden="true" /> : <Pin className="w-4 h-4" aria-hidden="true" />}
                 {isPinned ? tr("ピン解除", "Unpin") : tr("ピン留め", "Pin")}
               </button>
               <button onClick={() => { onBookmark(msg.id); setMenuOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon transition-colors flex items-center gap-2.5">
-                <Star className={`w-4 h-4 ${isBookmarked ? "fill-neon text-neon" : ""}`} aria-hidden="true" />
+                className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon-text transition-colors flex items-center gap-2.5">
+                <Star className={`w-4 h-4 ${isBookmarked ? "fill-neon text-neon-text" : ""}`} aria-hidden="true" />
                 {isBookmarked ? tr("ブックマーク解除", "Remove bookmark") : tr("ブックマーク", "Bookmark")}
               </button>
               {isCeo && (
                 <>
                   <button onClick={() => { onEdit(msg); setMenuOpen(false); }}
-                    className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon transition-colors flex items-center gap-2.5">
+                    className="w-full text-left px-3 py-1.5 text-sm text-soft hover:bg-neon/10 hover:text-neon-text transition-colors flex items-center gap-2.5">
                     <Pencil className="w-4 h-4" aria-hidden="true" /> {tr("編集", "Edit")}
                   </button>
                   <div className="my-1 h-px bg-line" />

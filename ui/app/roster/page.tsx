@@ -10,7 +10,7 @@ type Project = { id: string; name: string; name_en?: string; tasks: Task[] };
 
 const DEPT_ORDER = ["秘書", "PM", "開発", "インフラ", "リサーチ", "マーケ", "データ分析", "経理", "法務", "個人サポート", "QA"]; // i18n-ignore
 const STATUS_COLORS: Record<string, string> = {
-  in_progress: "border-neon text-neon",
+  in_progress: "border-neon text-neon-text",
   pending:     "border-line text-dim",
   done:        "bg-neon text-ink border-neon",
 };
@@ -87,7 +87,7 @@ export default function RosterPage() {
             <p className="text-dim mt-4">
               {tr(`登録済みAI社員 ${agents.length}名`, `${agents.length} AI employees registered`)}
               {activeCount > 0 && (
-                <span className="ml-3 tabular-nums text-xs text-neon">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
+                <span className="ml-3 tabular-nums text-xs text-neon-text">● {tr(`${activeCount}名が実行中`, `${activeCount} running`)}</span>
               )}
             </p>
           </div>

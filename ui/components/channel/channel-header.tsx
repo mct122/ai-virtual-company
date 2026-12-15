@@ -14,7 +14,7 @@ export function ChannelGlyph({ channel, className }: { channel: Channel | null; 
 
 const iconBtn = (active: boolean) =>
   `relative w-8 h-8 flex items-center justify-center rounded-full border transition-colors ${
-    active ? "bg-neon/10 text-neon border-neon" : "text-dim border-transparent hover:text-neon hover:bg-raised"
+    active ? "bg-neon/10 text-neon-text border-neon" : "text-dim border-transparent hover:text-neon-text hover:bg-raised"
   }`;
 
 export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, pinsOpen, searchOpen, onToggleMembers, onTogglePins, onToggleSearch, onOpenSettings }: {
@@ -27,7 +27,7 @@ export function ChannelHeader({ id, channel, agents, pinnedCount, membersOpen, p
 
   return (
     <div className="flex-shrink-0 h-16 px-4 md:px-6 border-b border-line flex items-center gap-3">
-      <span className="w-9 h-9 shrink-0 rounded-[14px] border border-line bg-panel flex items-center justify-center text-neon">
+      <span className="w-9 h-9 shrink-0 rounded-[14px] border border-line bg-panel flex items-center justify-center text-neon-text">
         <ChannelGlyph channel={channel} className="w-4 h-4" />
       </span>
       <div className="min-w-0">
@@ -118,11 +118,11 @@ export function ChannelSearchBar({ inputRef, query, resultCount, onChange, onClo
           onKeyDown={e => { if (e.key === "Escape") onClose(); }}
         />
         {query && (
-          <span className="tabular-nums text-xs text-neon">{tr(`${resultCount}件`, `${resultCount} results`)}</span>
+          <span className="tabular-nums text-xs text-neon-text">{tr(`${resultCount}件`, `${resultCount} results`)}</span>
         )}
         {query && (
           <button onClick={() => onChange("")} aria-label={tr("検索をクリア", "Clear search")}
-            className="w-6 h-6 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
+            className="w-6 h-6 flex items-center justify-center rounded-full text-dim hover:text-neon-text transition-colors">
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}

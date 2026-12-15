@@ -95,7 +95,7 @@ function MentionInput({
               }`}
             >
               {s.key === "all" ? (
-                <span aria-hidden="true" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon">
+                <span aria-hidden="true" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center border border-line-strong bg-raised text-neon-text">
                   <AtSign className="w-3.5 h-3.5" />
                 </span>
               ) : (
@@ -158,7 +158,7 @@ function DmPanel({ agent, allAgents, onBack }: { agent: Agent; allAgents: Agent[
     <div className="flex flex-col h-full">
       <div className="px-4 md:px-6 py-4 md:py-5 border-b border-line flex items-center gap-3 md:gap-4 flex-shrink-0">
         <button type="button" onClick={onBack} aria-label={tr("社員一覧に戻る", "Back to employees")} data-testid="mobile-back"
-          className="md:hidden w-8 h-8 -ml-1 flex items-center justify-center rounded-[12px] text-soft hover:text-neon transition-colors">
+          className="md:hidden w-8 h-8 -ml-1 flex items-center justify-center rounded-[12px] text-soft hover:text-neon-text transition-colors">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
         <Avatar name={agent.full_name} size="lg" />
@@ -291,7 +291,7 @@ export default function ChatPage() {
           <DmPanel agent={selected} allAgents={agents} onBack={() => setSelected(null)} />
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
-            <MessageSquare className="w-12 h-12 text-neon mb-4" aria-hidden="true" />
+            <MessageSquare className="w-12 h-12 text-neon-text mb-4" aria-hidden="true" />
             <p className="text-soft">{tr("社員を選んでメッセージを送ってください", "Pick an employee to send a message")}</p>
             <p className="text-dim text-sm mt-2">{tr("@メンションで複数人に通知、@all で全員に", "@mention to notify several people, @all for everyone")}</p>
           </div>

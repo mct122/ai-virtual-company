@@ -64,7 +64,7 @@ export default function ChannelPage() {
     return (
       <div className="h-full overflow-auto" data-testid="channel-not-found">
         <div className="max-w-3xl mx-auto px-5 md:px-10 py-16">
-          <p className="pill bg-neon/10 text-neon mb-4">404</p>
+          <p className="pill bg-neon/10 text-neon-text mb-4">404</p>
           <h1 className="page-title text-[32px] md:text-[44px] text-fg break-words">{tr("チャンネルが見つかりません", "Channel not found")}</h1>
           <p className="text-soft mt-5">{tr(`「#${id}」というチャンネルはありません。`, `There is no channel called "#${id}".`)}</p>
           <Link href="/channels/general" className="inline-block mt-8 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-4 py-2 rounded-full transition-colors">

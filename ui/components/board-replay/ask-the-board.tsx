@@ -36,7 +36,7 @@ export function AskTheBoard({ scenarios, selected, onPick, disabled = false }: {
           <button key={s.id} type="button" data-testid="scenario-chip" data-scenario={s.id} data-recorded={s.recorded ? "true" : undefined}
             aria-pressed={selected === s.id} disabled={disabled} onClick={() => onPick(s.id)} className={chip(selected === s.id)}>
             {s.recorded && (
-              <span className={`pill mr-1.5 ${selected === s.id ? "bg-ink/15" : "bg-neon/10 text-neon"}`}>
+              <span className={`pill mr-1.5 ${selected === s.id ? "bg-black/20" : "bg-neon/10 text-neon-text"}`}>
                 {tr("実録", "Real run")}
               </span>
             )}

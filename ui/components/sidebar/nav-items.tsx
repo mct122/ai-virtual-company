@@ -15,13 +15,13 @@ export function SidebarNavLink({ href, icon, label, active, danger, unread, dele
     <div className="group relative mx-2">
       <Link href={href} aria-current={active ? "page" : undefined}
         className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-[10px] text-sm transition-colors ${
-        active ? "bg-neon/10 text-neon font-medium"
+        active ? "bg-neon/10 text-neon-text font-medium"
         : danger ? "text-red-700 hover:bg-hover hover:text-red-600"
         : unread ? "text-fg font-semibold hover:bg-hover"
         : "text-soft hover:bg-hover hover:text-fg"
       }`}>
         <span className={`w-7 flex justify-center text-xs shrink-0 ${
-          active ? "text-neon" : danger ? "text-red-700" : "text-dim"
+          active ? "text-neon-text" : danger ? "text-red-700" : "text-dim"
         }`}>{icon}</span>
         <span className="truncate flex-1">{label}</span>
         {/* Status light on the avatar's corner (after the name in reading order). */}
@@ -80,6 +80,6 @@ export function SectionLabel({ label, action, sectionKey, collapsed, onToggle }:
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button onClick={onClick}
-      className="w-5 h-5 flex items-center justify-center rounded-full text-dim hover:text-neon hover:bg-hover text-sm leading-none transition-colors" title={label} aria-label={label}>+</button>
+      className="w-5 h-5 flex items-center justify-center rounded-full text-dim hover:text-neon-text hover:bg-hover text-sm leading-none transition-colors" title={label} aria-label={label}>+</button>
   );
 }

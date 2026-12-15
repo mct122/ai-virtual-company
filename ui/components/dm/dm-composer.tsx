@@ -113,7 +113,7 @@ export function DmComposer({ employee, displayName, onSent }: {
 
       <div className="flex items-end gap-2 bg-panel border border-line rounded-[14px] px-3 py-2 focus-within:border-neon transition-colors">
         <button onClick={() => fileInputRef.current?.click()} disabled={busy}
-          className="flex-shrink-0 text-dim hover:text-neon transition-colors pb-1.5 disabled:opacity-40"
+          className="flex-shrink-0 text-dim hover:text-neon-text transition-colors pb-1.5 disabled:opacity-40"
           title={tr("ファイルを添付", "Attach file")} aria-label={tr("ファイルを添付", "Attach file")}>
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>

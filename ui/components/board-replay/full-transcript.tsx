@@ -13,7 +13,7 @@ export function FullTranscript({ meeting }: { meeting: Meeting }) {
       </summary>
       <div className="px-5 pb-5 space-y-5">
         <div>
-          <p className="text-xs font-semibold text-neon mb-1">{tr("CEO の指示", "CEO instruction")}</p>
+          <p className="text-xs font-semibold text-neon-text mb-1">{tr("CEO の指示", "CEO instruction")}</p>
           <p className="text-sm text-fg whitespace-pre-wrap break-words leading-relaxed">{pick(meeting, "instruction")}</p>
         </div>
         {meeting.steps.map((s, i) => (

@@ -291,6 +291,7 @@ test("ST-085 the recorded meeting: labelled as a real run, real timing shown, ev
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(REC, "aria-pressed"), "true");
+  await page.getByText("About this data").click(); // the data note is folded behind an "i" line
   assert.ok(await page.getByText("Recorded from a real run on qwen2.5:7b-instruct (local, 2026-12-14) — unedited.").isVisible());
   assert.equal(await page.innerText('[data-testid="recorded-timing"]'),
     "The meeting took 21 min 32 s on a laptop CPU (Intel i7-1280P, no GPU): 6 model calls, 13,094 tokens. The replay is sped up to 1 minute.");
@@ -316,6 +317,7 @@ test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels
   assert.match(await page.innerText(REC), /実録\s*SaaS の費用を 20% 削る/);
   await page.click(REC);
   await page.waitForSelector('[data-testid="recorded-note"]');
+  await page.getByText("このデータについて").click();
   assert.ok(await page.getByText("qwen2.5:7b-instruct（ローカル、2026-12-14）による実際の実行の記録です。無編集。").isVisible());
   assert.match(await page.innerText('[data-testid="recorded-note"]'), /21 分 32 秒.*1 分に早送り[\s\S]*英語の原文[\s\S]*1,500 トークン/);
   await page.getByRole("button", { name: "最後へ飛ばす" }).click();
@@ -358,7 +360,7 @@ test("ST-088 route suggestion: shown for each instruction with its reasons (EN +
   await page.waitForSelector('[data-testid="recorded-note"]');
   assert.equal(await page.getAttribute(hint, "data-route"), "single");
   assert.equal(await page.innerText('[data-testid="route-hint-text"]'), "Suggested: single answer — mentions finance; money (costs).");
-  assert.match(await page.innerText(hint), /Your pick plays either way/);
+  assert.match(await page.textContent(hint), /Your pick plays either way/); // folded "How this is chosen" note
   await page.waitForFunction(() => ["playing", "done"].includes(document.querySelector('[data-testid="board-replay"]')?.dataset.status));
   await page.click('[data-testid="language-toggle"] [data-lang="ja"]');
   await page.waitForFunction(() => document.querySelector('[data-testid="route-hint-text"]')?.textContent?.startsWith("おすすめ: 1 回の回答"));

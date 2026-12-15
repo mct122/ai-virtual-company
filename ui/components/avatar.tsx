@@ -14,7 +14,7 @@ export function Avatar({ name, size = "md", highlight = false, className = "" }:
   return (
     <div aria-hidden="true"
       className={`${SIZES[size]} shrink-0 rounded-full flex items-center justify-center font-semibold border ${
-        highlight ? "bg-neon text-ink border-neon" : "bg-raised text-neon border-line-strong"
+        highlight ? "bg-neon text-ink border-neon" : "bg-raised text-neon-text border-line-strong"
       } ${className}`}>
       {initials(name)}
     </div>

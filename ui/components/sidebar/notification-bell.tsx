@@ -27,7 +27,7 @@ export function NotificationBell() {
       className={`w-7 h-7 flex items-center justify-center rounded-full border transition-colors ${
         permission === "denied"
           ? "text-dim border-line cursor-not-allowed"
-          : "text-dim border-line hover:text-neon hover:border-neon"
+          : "text-dim border-line hover:text-neon-text hover:border-neon"
       }`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

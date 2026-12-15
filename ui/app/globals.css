@@ -16,6 +16,8 @@
      are kept from the first theme: neon = the accent, ink = the text on the accent and the input fields. */
   --color-neon: #5b5fc7;
   --color-neon-hover: #4f52b2;
+  /* Accent as text (links, active items, chips on a 10 % accent tint): one step darker, AA on every background. */
+  --color-neon-text: #4f52b2;
   --color-ink: #ffffff;
   --color-rail: #ebebeb;
   --color-panel: #ffffff;

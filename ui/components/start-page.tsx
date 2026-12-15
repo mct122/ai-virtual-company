@@ -49,7 +49,7 @@ export function StartContent({ agents, departments, demo }: { agents: number; de
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" data-testid="start-page">
       <div className="max-w-5xl mx-auto px-5 md:px-10 py-8 md:py-14">
         <p className="flex flex-wrap items-center gap-2 mb-5">
-          <span className="pill bg-neon/10 text-neon">{tr("ここから始める", "Start here")}</span>{" "}
+          <span className="pill bg-neon/10 text-neon-text">{tr("ここから始める", "Start here")}</span>{" "}
           {demo && (
             <span data-testid="start-demo-note" className="pill border border-line text-soft font-normal">
               {tr("架空のデータ・読み取り専用・APIキー不要", "Fictional data · read-only · no API key needed")}
@@ -73,11 +73,11 @@ export function StartContent({ agents, departments, demo }: { agents: number; de
             {tr("役員会議を見る · 60秒", "Watch a board meeting · 60s")}
           </Link>
           <Link href="/roster" data-testid="cta-team"
-            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon text-sm px-5 py-3 rounded-full transition-colors">
+            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
             {tr("チームを見る", "Meet the team")}
           </Link>
           <a href="#how-it-works" data-testid="cta-how"
-            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon text-sm px-5 py-3 rounded-full transition-colors">
+            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
             {tr("仕組み", "How it works")}
           </a>
         </div>
@@ -89,10 +89,10 @@ export function StartContent({ agents, departments, demo }: { agents: number; de
               <li key={c.n} className="min-w-0">
                 <Link href={c.href} data-testid={c.testid}
                   className="card-glow group flex flex-col h-full bg-panel border border-line rounded-[22px] p-5 hover:no-underline">
-                  <span className="pill self-start bg-neon/10 text-neon">{c.tag}</span>
+                  <span className="pill self-start bg-neon/10 text-neon-text">{c.tag}</span>
                   <span className="text-fg font-semibold text-lg leading-snug mt-3">{c.title}</span>
                   <span className="text-dim text-sm mt-1.5 flex-1">{c.body}</span>
-                  <ArrowRight aria-hidden="true" className="w-4 h-4 text-neon mt-4 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0 transition-transform" />
+                  <ArrowRight aria-hidden="true" className="w-4 h-4 text-neon-text mt-4 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0 transition-transform" />
                 </Link>
               </li>
             ))}
@@ -116,7 +116,7 @@ export function StartContent({ agents, departments, demo }: { agents: number; de
           <ol className="grid gap-4 md:grid-cols-4">
             {steps.map((s, i) => (
               <li key={i} className="bg-panel border border-line rounded-[22px] p-5 min-w-0">
-                <span className="w-7 h-7 rounded-full bg-neon/10 text-neon text-sm font-semibold tabular-nums flex items-center justify-center" aria-hidden="true">{i + 1}</span>
+                <span className="w-7 h-7 rounded-full bg-neon/10 text-neon-text text-sm font-semibold tabular-nums flex items-center justify-center" aria-hidden="true">{i + 1}</span>
                 <p className="text-fg font-semibold mt-3">{s.title}</p>
                 <p className="text-dim text-sm mt-1">{s.body}</p>
               </li>

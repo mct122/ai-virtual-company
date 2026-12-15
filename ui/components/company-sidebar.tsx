@@ -102,7 +102,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
       <div className="md:hidden flex items-center gap-3 px-3 h-12 border-b border-line bg-rail flex-shrink-0">
         <button ref={navToggleRef} type="button" onClick={() => setNavOpen(true)} data-testid="nav-toggle"
           aria-label={tr("メニューを開く", "Open menu")} aria-expanded={navOpen} aria-controls="app-sidebar"
-          className="w-9 h-9 flex items-center justify-center rounded-full border border-line text-soft hover:text-neon hover:border-neon transition-colors">
+          className="w-9 h-9 flex items-center justify-center rounded-full border border-line text-soft hover:text-neon-text hover:border-neon transition-colors">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
@@ -130,7 +130,7 @@ export function CompanySidebar({ demo = false }: { demo?: boolean }) {
             </div>
             <button ref={navCloseRef} type="button" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }}
               aria-label={tr("メニューを閉じる", "Close menu")} data-testid="nav-close"
-              className="md:hidden w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon hover:bg-hover text-lg leading-none transition-colors">×</button>
+              className="md:hidden w-8 h-8 flex items-center justify-center rounded-full text-dim hover:text-neon-text hover:bg-hover text-lg leading-none transition-colors">×</button>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <LanguageToggle />

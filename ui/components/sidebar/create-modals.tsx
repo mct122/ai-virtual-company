@@ -65,12 +65,12 @@ export function CreateChannelModal({ agents, onClose, onCreated }: {
             <label className="text-dim text-xs mb-2 block">{tr("メンバー", "Members")}</label>
             <div className="space-y-1 max-h-40 overflow-auto">
               <button onClick={() => toggleMember("all")}
-                className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-[12px] border text-sm transition-colors ${members.includes("all") ? "bg-neon/10 text-neon border-neon" : "border-transparent text-soft hover:bg-hover hover:text-fg"}`}>
-                <span className="w-7 text-center tabular-nums font-bold text-neon">@</span><span>{tr("全員（@all）", "Everyone (@all)")}</span>
+                className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-[12px] border text-sm transition-colors ${members.includes("all") ? "bg-neon/10 text-neon-text border-neon" : "border-transparent text-soft hover:bg-hover hover:text-fg"}`}>
+                <span className="w-7 text-center tabular-nums font-bold text-neon-text">@</span><span>{tr("全員（@all）", "Everyone (@all)")}</span>
               </button>
               {agents.map(a => (
                 <button key={a.key} onClick={() => toggleMember(a.key)}
-                  className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-[12px] border text-sm transition-colors ${members.includes(a.key) ? "bg-neon/10 text-neon border-neon" : "border-transparent text-soft hover:bg-hover hover:text-fg"}`}>
+                  className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-[12px] border text-sm transition-colors ${members.includes(a.key) ? "bg-neon/10 text-neon-text border-neon" : "border-transparent text-soft hover:bg-hover hover:text-fg"}`}>
                   <Avatar name={pick(a, "full_name")} size="sm" /><span className="truncate">{pick(a, "full_name")}</span>
                   <span className="tabular-nums text-xs text-dim ml-auto shrink-0">{dept(a.department)}</span>
                 </button>

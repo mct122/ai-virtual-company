@@ -18,7 +18,7 @@ export function PinsPanel({ pinnedIds, messages, onClose, onUnpin }: {
     <div role="complementary" aria-label={tr("ピン留めメッセージ", "Pinned messages")} className="absolute top-16 bottom-0 right-0 w-80 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/15 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("📌 ピン留めメッセージ", "📌 Pinned messages")}</h3>
-        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
+        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon-text transition-colors">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -86,7 +86,7 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
     <div role="complementary" aria-label={tr("プロジェクトメンバー", "Project members")} className="absolute top-16 bottom-0 right-0 w-72 max-sm:w-full bg-panel border-l border-line shadow-2xl shadow-black/15 z-30 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <h3 className="text-fg font-semibold text-sm tracking-tight">{tr("👥 プロジェクトメンバー", "👥 Project members")}</h3>
-        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon transition-colors">
+        <button onClick={onClose} aria-label={tr("閉じる", "Close")} className="w-7 h-7 flex items-center justify-center rounded-full text-dim hover:text-neon-text transition-colors">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -122,7 +122,7 @@ export function MembersPanel({ channelId, agents, projectMembers, onClose, onUpd
                 <p className="text-soft text-xs font-medium truncate">{pick(a, "full_name")}</p>
                 <p className="tabular-nums text-xs text-dim">{dept(a.department)}</p>
               </div>
-              <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 text-neon text-xs font-semibold transition-all">{tr("追加", "Add")}</span>
+              <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 text-neon-text text-xs font-semibold transition-all">{tr("追加", "Add")}</span>
             </button>
           ))}
         </div>

@@ -49,7 +49,7 @@ Notes
 | NF-005 | Non-functional: accessibility | axe: dialogs and panels (create channel, create project, pins, members, search) | ui/tests/e2e/a11y.test.mjs | PASS |
 | NF-006 | Non-functional: accessibility | axe: list/detail pages with an item opened (escalations, projects, chat) | ui/tests/e2e/a11y.test.mjs | PASS |
 | NF-007 | Non-functional: accessibility | structure: one <h1> per page, a unique <title>, a <main> landmark and a labelled <nav> | ui/tests/e2e/a11y.test.mjs | PASS |
-| NF-008 | Non-functional: accessibility | text contrast of the theme tokens is at least 4.5:1 on black and panel backgrounds | ui/tests/e2e/a11y.test.mjs | PASS |
+| NF-008 | Non-functional: accessibility | text contrast of the theme tokens is at least 4.5:1 on the page, panel and rail backgrounds | ui/tests/e2e/a11y.test.mjs | PASS |
 | ST-050 | System (i18n) | a first visit is in English: switch shows EN, <html lang=en>, no Japanese on any page | ui/tests/e2e/language.test.mjs | PASS |
 | ST-051 | System (i18n) | switching to 日本語 shows Japanese and is remembered after a reload and across pages | ui/tests/e2e/language.test.mjs | PASS |
 | ST-052 | System (i18n) | the switch is keyboard and screen-reader friendly (radiogroup, aria-checked, Enter) | ui/tests/e2e/language.test.mjs | PASS |

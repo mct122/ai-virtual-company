@@ -63,7 +63,7 @@ export function DemoWriteNotice({ enabled }: { enabled: boolean }) {
             "Read-only demo: nothing was saved.",
           )}</span>
           <button type="button" onClick={() => setShownAt(null)} aria-label={tr("閉じる", "Dismiss")}
-            className="text-dim hover:text-neon leading-none tabular-nums text-base transition-colors">×</button>
+            className="text-dim hover:text-neon-text leading-none tabular-nums text-base transition-colors">×</button>
         </div>
       )}
     </div>

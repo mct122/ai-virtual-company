@@ -55,7 +55,7 @@ export function WorkspacePanel({ projectName }: { projectName: string }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs text-dim mb-1">{tr("登録済みパス", "Registered path")}</p>
-              <p className="text-neon text-sm tabular-nums break-all">{current}</p>
+              <p className="text-neon-text text-sm tabular-nums break-all">{current}</p>
             </div>
             <button onClick={remove} className="tabular-nums text-xs text-dim hover:text-red-700 flex-shrink-0 mt-1 transition-colors">
               {tr("解除", "Remove")}

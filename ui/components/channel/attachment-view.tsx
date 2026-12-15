@@ -24,7 +24,7 @@ export function AttachmentView({ attachments }: { attachments?: Attachment[] }) 
         return (
           <a key={i} href={att.url} target="_blank" rel="noreferrer"
             className="flex items-center gap-2.5 bg-panel border border-line rounded-[16px] px-3 py-2 hover:border-neon transition-colors max-w-[240px] group/att">
-            <span className="text-dim group-hover/att:text-neon transition-colors"><FileIcon type={att.type} className="w-5 h-5" /></span>
+            <span className="text-dim group-hover/att:text-neon-text transition-colors"><FileIcon type={att.type} className="w-5 h-5" /></span>
             <div className="min-w-0">
               <p className="text-fg text-xs truncate">{att.name}</p>
               <p className="text-dim tabular-nums text-xs">{formatSize(att.size)}</p>
