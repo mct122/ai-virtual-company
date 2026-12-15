@@ -6,7 +6,7 @@
 
 **Live demo:** https://ai-virtual-company-kappa.vercel.app (demo mode: fictional data, read-only, no AI calls)
 
-![Project channel: the CEO asks a question, the PM agent structures it and delegates](docs/images/channel.png)
+![Demo (fictional data, sped up): from Start here, a board meeting replays as the CTO, CMO and CFO answer in parallel and the COO merges them into a final plan, then the maple-bakery channel opens with the PM delegating to the team](docs/images/demo.webp)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-1021%20passing-brightgreen)
