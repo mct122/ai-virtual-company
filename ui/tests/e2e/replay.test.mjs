@@ -144,7 +144,7 @@ test("ST-074 mobile 390 px: cards stack in one column and nothing overflows hori
   const page = await newPage(browser, { viewport: VIEWPORTS.mobile });
   await openReplay(page, "?autoplay=1");
   const overflow = () => page.evaluate(() => {
-    const els = [document.documentElement, ...document.querySelectorAll('main [role="region"]')];
+    const els = [document.documentElement, ...document.querySelectorAll('main [role="region"]:not([data-testid="staff-run-expenses-scroll"])')];
     return els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`);
   });
   await page.getByRole("button", { name: "Skip to the next step" }).click();
@@ -323,7 +323,7 @@ test("ST-086 the recorded meeting in Japanese on a 390 px phone: Japanese labels
   await page.getByRole("button", { name: "最後へ飛ばす" }).click();
   const steps = await recordedSteps(page);
   assert.equal(await page.textContent('[data-testid="final-plan"] [data-testid="card-text"]'), steps[4]);
-  const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]')]
+  const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]:not([data-testid="staff-run-expenses-scroll"])')]
     .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`));
   assert.deepEqual(overflow, []);
   assert.deepEqual(page.problems(), []);
@@ -413,6 +413,19 @@ test("ST-089 the Finance staff run under the replay: labelled real run on the lo
     "qwen2.5:7b-instruct (Ollama, local, not Claude) · Reese, Finance");
   assert.equal(await page.innerText('[data-testid="staff-run-timing"]'),
     "Run on 2026-12-14 on a laptop CPU (Intel i7-1280P, no GPU): 1 model call, 98.8 s of model time, 2,946 tokens. Shown as recorded.");
+  // One row per expense: item, amount, the model's category, that category's verdict, the review flag.
+  const items = await page.$$eval('[data-testid="staff-run-expenses"] tbody tr', trs => trs.map(t => [...t.children].map(c => c.textContent)));
+  assert.equal(items.length, run.expenses.length);
+  assert.deepEqual(items[0], ["1", "CloudNote team plan, monthly", "¥4,800", "Software", "Over budget", "No"]);
+  assert.deepEqual(items[1], ["2", "Train tickets, client visit to Maple Bakery", "¥8,600", "Travel", "Within budget", "No"]);
+  assert.deepEqual(items.map(r => r[3]), run.expenses.map(e => run.assigned[String(e.id)]));
+  // The verbatim reply JSON is collapsed until its button is pressed.
+  const toggle = page.getByRole("button", { name: "Model reply (verbatim JSON)" });
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator('[data-testid="staff-run-reply"]').first().isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.ok(await page.locator('[data-testid="staff-run-reply"]').first().isVisible());
   assert.deepEqual(await page.$$eval('[data-testid="staff-run-reply"]', els => els.map(e => e.textContent)), run.replies);
   const rows = await page.$$eval('[data-testid="staff-run-table"] tbody tr', trs => trs.map(t => [...t.children].map(c => c.textContent)));
   assert.deepEqual(rows[0], ["Software", "¥30,000", "¥33,300", "Over budget", "¥3,300"]);
@@ -427,19 +440,24 @@ test("ST-089 the Finance staff run under the replay: labelled real run on the lo
   await closeAll(page);
 });
 
-test("ST-090 the Finance staff run in Japanese on a 390 px phone: Japanese labels, the reply unchanged, no overflow", async () => {
-  const page = await newPage(browser, { lang: "ja", viewport: VIEWPORTS.mobile });
+test("ST-090 the Finance staff run in Japanese on a 375 px phone: Japanese labels, the reply unchanged, only the expense table scrolls", async () => {
+  const page = await newPage(browser, { lang: "ja", viewport: { width: 375, height: 812 } });
   await openReplay(page);
   await page.waitForSelector(STAFF);
   const run = await staffRun(page);
   await page.locator(STAFF).scrollIntoViewIfNeeded();
-  assert.match(await page.innerText(STAFF), /実録\s*スタッフの作業 · 経費チェック[\s\S]*Claude ではありません[\s\S]*モデルの返答（原文のまま）[\s\S]*コードが計算した報告/);
+  assert.match(await page.innerText(STAFF), /実録\s*スタッフの作業 · 経費チェック[\s\S]*Claude ではありません[\s\S]*経費とモデルの分類[\s\S]*モデルの返答（JSON、原文のまま）[\s\S]*コードが計算した報告/);
   assert.match(await page.innerText('[data-testid="staff-run-timing"]'), /^2026-12-14 に ノート PC の CPU.* で実行: モデル呼び出し 1 回、モデルの時間 98.8 秒、2,946 トークン/);
+  await page.getByRole("button", { name: "モデルの返答（JSON、原文のまま）" }).click();
   assert.equal(await page.textContent('[data-testid="staff-run-reply"]'), run.replies[0]);
-  const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main [role="region"]'),
+  // The wide expense table scrolls inside its own focusable box; nothing else overflows.
+  const scroller = '[data-testid="staff-run-expenses-scroll"]';
+  const overflow = await page.evaluate(s => [document.documentElement, ...document.querySelectorAll('main [role="region"]:not([data-testid="staff-run-expenses-scroll"])'),
     ...document.querySelectorAll('[data-testid="staff-run"], [data-testid="staff-run"] pre, [data-testid="staff-run-table"]')]
-    .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`));
+    .filter(e => !e.matches(s) && e.scrollWidth > e.clientWidth + 1).map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`), scroller);
   assert.deepEqual(overflow, []);
+  const box = await page.$eval(scroller, e => ({ x: e.getBoundingClientRect().right, scrolls: e.scrollWidth > e.clientWidth, overflowX: getComputedStyle(e).overflowX }));
+  assert.ok(box.x <= 375 && box.overflowX === "auto", JSON.stringify(box));
   assert.deepEqual(page.problems(), []);
   await closeAll(page);
 });
@@ -474,6 +492,7 @@ test("NF-024 axe: the board page with the Finance staff run (details opened), in
     await openReplay(page);
     await page.waitForSelector(STAFF);
     for (const s of await page.locator(`${STAFF} summary`).all()) await s.click();
+    await page.click('[data-testid="staff-run-reply-toggle"]');
     await page.waitForSelector('[data-testid="staff-run-review"]');
     assert.deepEqual(await axe(page), [], lang);
     await closeAll(page);

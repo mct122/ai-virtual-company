@@ -279,11 +279,13 @@ def test_report_and_prompt_show_the_review_flags():
 
 
 def test_demo_staff_run_review_is_computed_from_the_recording():
-    """UT-PY-156: the demo staff run's "needs review" flags are recomputed by finance_calc from the recorded reply (categories must match the recording); the round-10 recording asked for no confidence, so nothing is low confidence; a recording that disagrees with the code is refused."""
+    """UT-PY-156: the demo staff run shows the recorded per-expense categories; its "needs review" flags are recomputed by finance_calc from the recorded reply (categories must match the recording); the round-10 recording asked for no confidence, so nothing is low confidence; a recording that disagrees with the code is refused."""
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_demo_data as bdd
     run = json.loads((ROOT / "eval" / "local-staff" / "2026-12-14T144313Z" / "run.json").read_text(encoding="utf-8"))
     rv = bdd.staff_review(run)
+    shown = bdd.staff_run("finance-expense-check", ROOT / "eval" / "local-staff" / "2026-12-14T144313Z" / "run.json")
+    assert shown["assigned"] == run["calculation"]["assigned"] and len(shown["assigned"]) == len(shown["expenses"]) == 12
     assert rv == {"near_budget_pct": 5, "near_budget": [], "uncategorized": [], "low_confidence": [],
                   "confidence_requested": False}
     conf = {**run, "task": run["task"] + ' "confidence"',

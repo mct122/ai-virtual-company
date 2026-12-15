@@ -84,6 +84,20 @@
           "amount": 18000
         }
       ],
+      "assigned": {
+        "1": "Software",
+        "2": "Travel",
+        "3": "Office supplies",
+        "4": "Marketing",
+        "5": "Travel",
+        "6": "Software",
+        "7": "Office supplies",
+        "8": "Marketing",
+        "9": "Travel",
+        "10": "Software",
+        "11": "Office supplies",
+        "12": "Marketing"
+      },
       "categories": [
         {
           "category": "Software",
