@@ -245,7 +245,7 @@ Main run, output cap 1,500 tokens per call:
 
 What this shows, and what it doesn't:
 - On the rule checks the board meeting scored higher on 2 of the 3 prompts (9 vs 6 each) and tied on the third (7 vs 7). The gap comes mostly from naming risks with a mitigation and fitting the instruction; the rule checks measure structure, not quality.
-- The same small model, acting as judge, rated everything low (1–2 of 10) and slightly preferred the board's plans. A 7B judge scoring its own model is noisy, so this does not settle which plan is better; a blind set for human grading is in [eval/blind/plans.md](eval/blind/plans.md) (results will be added once graded).
+- The same small model, acting as judge, rated everything low (1–2 of 10) and slightly preferred the board's plans. A 7B judge scoring its own model is noisy, so this does not settle which plan is better; the plans are in a blind set at [eval/blind/plans.md](eval/blind/plans.md). They are still blind and ungraded; grading is open to anyone (score sheet: [eval/blind/score-sheet.md](eval/blind/score-sheet.md)), and no human grade is promised here.
 - The board meeting took about 10× longer and used about 15× more tokens.
 - No single answer reached the 1,500-token cap. One of the three board final plans did (the product-launch prompt ends mid-list), so that plan is still cut short.
 - This is a small local model, not Claude. With n = 3 the result is indicative only.
@@ -434,7 +434,7 @@ The report built by `finance_calc` now ends with a **Needs review** list, so a p
 
 ### When to use the board meeting vs a single answer
 
-A judgement from the numbers above only (3 prompts × 1 run, one small local model, rule checks plus a noisy 7B judge), not a measured rule. It is provisional until the plans in [eval/blind/plans.md](eval/blind/plans.md) are graded blind by people.
+A judgement from the numbers above only (3 prompts × 1 run, one small local model, rule checks plus a noisy 7B judge), not a measured rule. It stays provisional: the plans in [eval/blind/plans.md](eval/blind/plans.md) are still blind and ungraded, and grading is open.
 
 - **Board meeting:** decisions that cross departments (for example engineering + sales + budget), where naming risks and trade-offs matters and the answer is not needed right away. On the rule checks it scored 8.33 vs 6.33 (judge 2.00 vs 1.67), mostly from risks with a mitigation and fit to the instruction, at about 10× the time and 15× the tokens.
 - **Single answer:** a question one department can answer, or anything you need quickly. On the SaaS-cost prompt the two tied (7 vs 7), and the single answer took about a tenth of the time.
