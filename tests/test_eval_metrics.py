@@ -32,6 +32,15 @@ def test_consistency_and_validity():
     assert not ev.is_valid(log)
 
 
+def test_timed_out_run_is_not_valid():
+    """A run where an executive hit the per-agent time limit does not count as a success."""
+    log = {k: "x" for k in ev.EXEC_KEYS + (ev.PLAN_KEY,)}
+    log["timed_out"] = []
+    assert ev.is_valid(log)
+    log["timed_out"] = ["cfo"]
+    assert not ev.is_valid(log)
+
+
 def test_dry_run_end_to_end(tmp_path):
     result = ev.run(repeats=2, budget=3.0, dry_run=True)
     s = result["summary"]

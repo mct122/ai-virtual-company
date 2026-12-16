@@ -1,7 +1,7 @@
 """Integration tests: board-meeting orchestration in agents/board_meeting.py with the LLM mocked.
 
 Covers real concurrency of the CTO/CMO/CFO step (recorded overlap, not just wall time),
-the error path (one exec raises), the timeout gap, empty/malformed model output,
+the error path (one exec raises), the per-agent time limit, empty/malformed model output,
 the SDK adapter call_agent, the execution phase and the interactive CLI loop.
 """
 import sys
@@ -79,20 +79,68 @@ def test_one_exec_failure_aborts_meeting_and_cancels_siblings(monkeypatch):
     assert "pm" not in [k for k, _ in rec.calls]
 
 
-def test_no_timeout_on_slow_agent_is_a_documented_gap(monkeypatch):
-    """IT-PY-038: board_meeting has no per-agent timeout (gap); an outer anyio.fail_after is the only guard and it cancels cleanly."""
+def test_slow_executive_times_out_and_meeting_goes_on(monkeypatch):
+    """IT-PY-038: a per-agent time limit replaces a hanging executive's answer with a note; the others, the plan and the WBS still run."""
+    async def hang(agent_key, prompt):
+        await anyio.sleep(10 if agent_key == "cfo" else 0)
+        return f"<{agent_key}>"
+    calls = []
+
+    async def spy(agent_key, prompt):
+        calls.append((agent_key, prompt))
+        return await hang(agent_key, prompt)
+    monkeypatch.setattr(board, "call_agent", spy)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0.2")
+    start = time.perf_counter()
+    log = anyio.run(board.board_meeting, "x")
+    assert time.perf_counter() - start < 2
+    assert log["timed_out"] == ["cfo"]
+    assert log["cto_opinion"] == "<cto>" and log["cmo_opinion"] == "<cmo>"
+    assert log["cfo_opinion"].startswith("[No answer:") and "0.2 s" in log["cfo_opinion"]
+    assert log["final_plan"] == "<coo>" and log["wbs"] == "<pm>"
+    merge_prompt = [p for k, p in calls if k == "coo"][-1]
+    assert "[No answer:" in merge_prompt
+
+
+def test_time_limit_can_be_turned_off(monkeypatch):
+    """IT-PY-065: BOARD_AGENT_TIMEOUT_S=0 turns the limit off; then only an outer guard stops a hanging executive."""
     async def hang(agent_key, prompt):
         await anyio.sleep(10 if agent_key == "cfo" else 0)
         return "ok"
     monkeypatch.setattr(board, "call_agent", hang)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0")
 
     async def guarded():
-        with anyio.fail_after(0.2):
+        with anyio.fail_after(0.3):
             await board.board_meeting("x")
-    start = time.perf_counter()
     with pytest.raises(TimeoutError):
         anyio.run(guarded)
-    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("", board.DEFAULT_AGENT_TIMEOUT_S), ("abc", board.DEFAULT_AGENT_TIMEOUT_S),
+    ("45", 45.0), ("0", None), ("-3", None),
+])
+def test_agent_timeout_reads_env(monkeypatch, raw, expected):
+    """UT-PY-157: the limit is read at call time; empty or invalid -> default, 0 or negative -> off; no default on a local model."""
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, raw)
+    assert board.agent_timeout() == expected
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    local = None if expected == board.DEFAULT_AGENT_TIMEOUT_S else expected
+    assert board.agent_timeout() == local
+
+
+def test_execution_phase_role_times_out(monkeypatch):
+    """IT-PY-066: in the execution phase a hanging role gets the note; the others and the QA test spec still run."""
+    async def hang(agent_key, prompt):
+        await anyio.sleep(10 if agent_key == "researcher" and "test specification" not in prompt else 0)
+        return f"<{agent_key}>"
+    monkeypatch.setattr(board, "call_agent", hang)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0.2")
+    out = anyio.run(board.execute_tasks, "wbs", "plan")
+    assert out["researcher"].startswith("[No answer:")
+    assert out["engineer"] == "<engineer>" and out["test_spec"] == "<qa>"
 
 
 @pytest.mark.parametrize("reply", ["", "   ", "}{ not json ]["])
@@ -101,7 +149,8 @@ def test_empty_or_malformed_output_is_passed_through(monkeypatch, reply):
     rec = Recorder(delay=0, reply=lambda k: reply)
     monkeypatch.setattr(board, "call_agent", rec)
     log = anyio.run(board.board_meeting, "経費を削減")
-    assert set(log) == {"coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs"}
+    assert set(log) == {"coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs", "timed_out"}
+    assert log.pop("timed_out") == []
     assert all(v == reply for v in log.values())
     assert "経費を削減" in rec.calls[-1][1]
 

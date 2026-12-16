@@ -7,15 +7,15 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1021 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 1011 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1030 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 1020 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
-| Unit | Python `UT-PY` | 156 | 219 | 219 | 0 |
-| Integration | Python `IT-PY` (fake model) | 64 | 72 | 72 | 0 |
-| Unit + integration | Python, earlier suites | — | 209 | 209 | 0 |
+| Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
+| Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
+| Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
 | Unit | UI `UT-UI` (Vitest + Testing Library) | 198 | 243 | 243 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 34 | 34 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1021** | **1021** | **0** |
+| **Total** | | | **1030** | **1030** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -153,7 +153,7 @@ New features tested by UT-UI-120…169, IT-API-100…114, ST-060…079, NF-010�
 ## 5. Known limitations and open items
 
 - **Real model behaviour is not tested here.** All tests use a fake model; the paid evaluation script was not run (owner's decision).
-- **Board meeting has no per-agent timeout**, and one failing executive cancels the meeting (documented by IT-PY-037/038).
+- The board meeting now has a per-agent time limit (`BOARD_AGENT_TIMEOUT_S`, default 180 s on Claude; no default on a local model, where one call can take minutes): a slow executive or execution-team member is replaced by a "No answer" note and the meeting goes on (IT-PY-038, IT-PY-065/066). One executive that **raises an error** still cancels the meeting (IT-PY-037).
 - Log file names use second/minute precision, so two runs at the same moment overwrite each other's log.
 - In `POST /api/channels/[id]/messages` the condition that decides whether to dispatch is always true, so posts to #general also start agents (current behaviour, recorded by IT-API-055).
 - Visual baselines exist for Windows only; on Linux CI the 10 visual cases are skipped until Linux baselines are committed.
