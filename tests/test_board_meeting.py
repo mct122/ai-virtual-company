@@ -61,3 +61,14 @@ def test_save_meeting_log_writes_markdown(tmp_path, monkeypatch):
     assert len(files) == 1
     body = files[0].read_text(encoding="utf-8")
     assert "text-final_plan" in body and "instruction" in body
+    assert "Timed out" not in body
+
+
+def test_save_meeting_log_names_timed_out_executives(tmp_path, monkeypatch):
+    """The saved Markdown says which executive hit the per-agent time limit."""
+    monkeypatch.chdir(tmp_path)
+    log = {k: "x" for k in ("coo_opening", "cto_opinion", "cmo_opinion", "cfo_opinion", "final_plan", "wbs")}
+    log["timed_out"] = ["cfo"]
+    board.save_meeting_log("instruction", log)
+    body = next((tmp_path / "memory" / "meetings").glob("*.md")).read_text(encoding="utf-8")
+    assert f"**Timed out (no answer used):** {board.AGENTS['cfo']['name']}" in body

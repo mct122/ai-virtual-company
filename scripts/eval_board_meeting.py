@@ -95,7 +95,8 @@ def consistency(plans: list[str]) -> dict:
 
 
 def is_valid(log: dict) -> bool:
-    return all((log.get(k) or "").strip() for k in EXEC_KEYS + (PLAN_KEY,))
+    """Every step answered, and no executive was replaced by a time-out note."""
+    return not log.get("timed_out") and all((log.get(k) or "").strip() for k in EXEC_KEYS + (PLAN_KEY,))
 
 
 # ── instrumented agent call ───────────────────────────────────────────────────

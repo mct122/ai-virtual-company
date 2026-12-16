@@ -22,6 +22,31 @@ EXECUTIVES = ("cto", "cmo", "cfo")
 EXECUTION_ROLES = ("secretary", "engineer", "researcher", "qa")
 EXIT_WORDS = ("exit", "quit", "終了")  # "終了" = "quit" for Japanese-speaking users
 
+# Per-agent time limit for the parallel steps (executives and execution team), in seconds.
+# One slow agent no longer stalls the meeting: its answer is replaced by a note and the
+# others go on. 0 or a negative value turns the limit off. With LLM_PROVIDER=ollama there is
+# no default limit: on a CPU-only machine one local call can take several minutes (the
+# recorded local meetings took about 17-22 minutes for 6 calls), so set the variable yourself.
+AGENT_TIMEOUT_ENV = "BOARD_AGENT_TIMEOUT_S"
+DEFAULT_AGENT_TIMEOUT_S = 180.0
+
+
+def agent_timeout() -> float | None:
+    """Seconds one parallel agent may take (read at call time), or None for no limit."""
+    raw = os.environ.get(AGENT_TIMEOUT_ENV, "").strip()
+    default = None if llm_provider.provider() == "ollama" else DEFAULT_AGENT_TIMEOUT_S
+    try:
+        value = float(raw) if raw else default
+    except ValueError:
+        value = default
+    return value if value is not None and value > 0 else None
+
+
+def no_answer_note(agent_key: str, seconds: float) -> str:
+    """The text recorded for an agent that did not answer in time."""
+    return (f"[No answer: {AGENTS[agent_key]['name']} did not reply within {seconds:g} s. "
+            "Treat this view as missing and say so in the plan.]")
+
 
 async def call_agent(agent_key: str, prompt: str) -> str:
     """Ask one agent and return its final answer.
@@ -30,8 +55,10 @@ async def call_agent(agent_key: str, prompt: str) -> str:
     otherwise the Claude Agent SDK is used. Both return plain text, so the meeting logic is shared.
     """
     if llm_provider.provider() == "ollama":
+        # abandon_on_cancel: a timed-out local call stops blocking the meeting.
         result = await anyio.to_thread.run_sync(
-            lambda: llm_provider.ollama_chat(AGENTS[agent_key]["personality"], prompt))
+            lambda: llm_provider.ollama_chat(AGENTS[agent_key]["personality"], prompt),
+            abandon_on_cancel=True)
         return result.text
 
     result_text = ""
@@ -47,6 +74,16 @@ async def call_agent(agent_key: str, prompt: str) -> str:
             result_text = message.result
             break
     return result_text
+
+
+async def call_agent_limited(agent_key: str, prompt: str) -> tuple[str, bool]:
+    """call_agent with the per-agent time limit. Returns (text, timed_out)."""
+    limit = agent_timeout()
+    if limit is None:
+        return await call_agent(agent_key, prompt), False
+    with anyio.move_on_after(limit):
+        return await call_agent(agent_key, prompt), False
+    return no_answer_note(agent_key, limit), True
 
 
 def _staff_guide() -> str:
@@ -88,13 +125,16 @@ async def board_meeting(ceo_instruction: str) -> dict:
     print("\n💬 Three executives are preparing their opinions (in parallel)...")
 
     opinions: dict[str, str] = {}
+    timed_out: list[str] = []
 
     async def collect_opinion(role: str):
-        opinions[role] = await call_agent(
+        opinions[role], late = await call_agent_limited(
             role,
             "The following is on the board meeting agenda. Give a concrete opinion from your area of "
             f"expertise.\n\n{context}",
         )
+        if late:
+            timed_out.append(role)
 
     async with anyio.create_task_group() as tg:
         for role in EXECUTIVES:
@@ -103,6 +143,7 @@ async def board_meeting(ceo_instruction: str) -> dict:
     for role in EXECUTIVES:
         log[f"{role}_opinion"] = opinions[role]
         print(f"\n{AGENTS[role]['name']}:\n{opinions[role]}")
+    log["timed_out"] = [role for role in EXECUTIVES if role in timed_out]
 
     # ── Step 3: the COO merges every opinion into one plan ──
     print(f"\n✅ [{AGENTS['coo']['name']}] merging into a plan...")
@@ -163,7 +204,7 @@ async def execute_tasks(wbs: str, final_plan: str) -> dict:
     execution_log = {}
 
     async def execute_role(role: str):
-        execution_log[role] = await call_agent(
+        execution_log[role], _ = await call_agent_limited(
             role,
             f"""The WBS is final. Check the tasks you own and describe your concrete approach, steps and points to watch.
 
@@ -224,6 +265,9 @@ def save_meeting_log(instruction: str, log: dict, execution_log: dict = None):
         f.write("# Board meeting log\n\n")
         f.write(f"**Date:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}\n\n")
         f.write(f"## CEO instruction\n{instruction}\n\n")
+        if log.get("timed_out"):
+            names = ", ".join(AGENTS[role]["name"] for role in log["timed_out"])
+            f.write(f"**Timed out (no answer used):** {names}\n\n")
         f.write(f"## {AGENTS['coo']['name']} — agenda\n{log.get('coo_opening','')}\n\n")
         f.write(f"## {AGENTS['cto']['name']} — technology\n{log.get('cto_opinion','')}\n\n")
         f.write(f"## {AGENTS['cmo']['name']} — marketing\n{log.get('cmo_opinion','')}\n\n")
