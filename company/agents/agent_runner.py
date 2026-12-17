@@ -34,7 +34,7 @@ import anyio
 import anyio.to_thread
 from claude_agent_sdk import (
     query, ClaudeAgentOptions, HookMatcher,
-    AssistantMessage, ResultMessage, SystemMessage,
+    AssistantMessage, ResultMessage,
 )
 from claude_agent_sdk.types import TextBlock, ToolUseBlock, ThinkingConfigAdaptive
 

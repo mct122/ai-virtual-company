@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 AI Virtual Company — company backend regression tests
 バグ再発防止・回帰テスト集
@@ -7,9 +6,9 @@ AI Virtual Company — company backend regression tests
   cd "AI Virtual Company"
   python -X utf8 -m pytest tests/test_company.py -v
 """
-import sys, json, re, tempfile, shutil
+import sys, json, re
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 import pytest
 
 # ── パス設定 ──────────────────────────────────────────────────────────────
@@ -22,6 +21,7 @@ from roster import AGENTS  # noqa: E402
 import config  # noqa: E402
 import messaging  # noqa: E402
 import routing  # noqa: E402
+from datetime import UTC
 
 # ── フィクスチャ ──────────────────────────────────────────────────────────
 @pytest.fixture
@@ -342,7 +342,7 @@ class TestTimestampComparison:
 
     def _is_newer(self, msg_ts: str, read_ts: str) -> bool:
         """isChannelUnread の Python 相当: new Date(a) > new Date(b)"""
-        from datetime import datetime, timezone
+        from datetime import datetime
         def parse(ts):
             ts = ts.rstrip("Z")
             # マイクロ秒を6桁に正規化
@@ -350,7 +350,7 @@ class TestTimestampComparison:
                 base, frac = ts.split(".", 1)
                 ts = base + "." + frac[:6]
             try:
-                return datetime.fromisoformat(ts).replace(tzinfo=timezone.utc)
+                return datetime.fromisoformat(ts).replace(tzinfo=UTC)
             except ValueError:
                 return datetime.fromisoformat(ts + "+00:00")
         return parse(msg_ts) > parse(read_ts)
@@ -611,17 +611,17 @@ class TestUnreadBadgeLogic:
 
     def _is_newer(self, msg_ts: str, read_ts: str) -> bool:
         """new Date(a) > new Date(b) 相当（ミリ秒精度でtruncate）"""
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         def to_ms(ts: str) -> int:
             ts = ts.rstrip("Z")
             if "." in ts:
                 base, frac = ts.split(".", 1)
                 ms = int(frac[:3].ljust(3, "0"))
-                dt = datetime.fromisoformat(base).replace(tzinfo=timezone.utc)
+                dt = datetime.fromisoformat(base).replace(tzinfo=UTC)
             else:
                 ms = 0
-                dt = datetime.fromisoformat(ts).replace(tzinfo=timezone.utc)
+                dt = datetime.fromisoformat(ts).replace(tzinfo=UTC)
             return int(dt.timestamp()) * 1000 + ms
 
         return to_ms(msg_ts) > to_ms(read_ts)
@@ -841,7 +841,7 @@ class TestUnreadBadgeLogic:
             decoded = encoded_path
 
         assert decoded == f"/channels/{channel_id}", \
-            f"decodeURIComponent がチャンネルIDで正しく動作すべき"
+            "decodeURIComponent がチャンネルIDで正しく動作すべき"
 
         is_current_page = decoded == f"/channels/{channel_id}"
         assert is_current_page is True, "URLデコード後はチャンネルの現在ページと一致すべき"

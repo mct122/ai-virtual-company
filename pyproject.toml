@@ -1,0 +1,12 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["ui", "sample_data", "projects"]
+
+[tool.ruff.lint]
+# Pyflakes, syntax errors and pyupgrade. No style rules: the code is not auto-formatted.
+select = ["F", "E9", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# A test names an imported pytest fixture as its argument.
+"tests/*" = ["F811"]

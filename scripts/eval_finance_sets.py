@@ -25,7 +25,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> Path:
     sets = [s for s in data["sets"] if chosen is None or s["id"] in chosen]
     rules = RULES_PROMPT if args.rules_in_prompt else None
 
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     run_id = started.strftime("%Y-%m-%dT%H%M%SZ") + ("-dry" if args.dry_run else "")
     out = Path(args.out_dir) / run_id
     out.mkdir(parents=True, exist_ok=True)

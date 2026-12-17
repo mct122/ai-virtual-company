@@ -48,6 +48,7 @@ Python (repository root, Python 3.12):
 ```bash
 pip install -r requirements.txt pytest pytest-cov
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95
+pip install ruff==0.16.9 && ruff check .       # settings in pyproject.toml
 pip install pip-audit && pip-audit -r requirements.txt
 python scripts/build_demo_data.py            # after changing sample_data/, projects/maple-bakery/ or the roster
 python scripts/eval_board_meeting.py --dry-run

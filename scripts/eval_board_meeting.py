@@ -24,7 +24,7 @@ import re
 import statistics
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import anyio
@@ -225,7 +225,7 @@ def _run(board, meter: Meter, repeats: int, budget: float, dry_run: bool) -> dic
         "stopped_early": stopped,
     }
     return {
-        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "dry_run": dry_run, "repeats": repeats, "budget_usd": budget,
         "instructions": INSTRUCTIONS, "summary": summary, "consistency": by_instr, "runs": runs,
     }

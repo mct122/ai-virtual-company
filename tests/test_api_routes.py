@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 AI Virtual Company — APIルート ロジック全機能テスト
 
@@ -9,9 +8,9 @@ Next.js API ルート(TypeScript)のビジネスロジックを Python で再現
   cd "AI Virtual Company"
   python -X utf8 -m pytest tests/test_api_routes.py -v
 """
-import json, re, tempfile, shutil, os, unittest
+import json, re, tempfile, shutil, unittest
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import pytest
 
@@ -119,7 +118,7 @@ def simulate_project_create(channels_dir: Path, projects_dir: Path, name: str, d
     new_channel = {
         "id": id_, "name": name.strip(), "type": "project",
         "description": description.strip(), "members": [],
-        "createdAt": datetime.now(timezone.utc).isoformat()
+        "createdAt": datetime.now(UTC).isoformat()
     }
     channels.append(new_channel)
     write_channels(channels_dir, channels)
@@ -910,7 +909,7 @@ class TestDmOperations:
 
     def test_dm_file_naming(self):
         """DM ファイルは {employee}.json 形式"""
-        assert f"Kai.json" == "Kai.json"
+        assert "Kai.json" == "Kai.json"
 
     def test_empty_content_no_attachment_rejected(self):
         """コンテンツ空 + 添付なしは拒否されるべき"""
@@ -1387,16 +1386,14 @@ class TestTimezoneHandling:
 
     def test_utc_offset_aware(self):
         """解析後はUTCオフセット(+00:00)を保持"""
-        from datetime import timezone as tz
         dt = self._parse_channel_ts("2026-03-14T10:30:00.000000Z")
         assert dt.utcoffset().total_seconds() == 0
 
     def test_age_calculation_correct(self):
         """経過時間計算がUTCベースで正確"""
-        from datetime import timezone as tz
-        now = datetime.now(tz.utc)
+        now = datetime.now(UTC)
         # 1時間前のタイムスタンプを作成
-        one_hour_ago = now.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        now.replace(microsecond=0).isoformat().replace("+00:00", "Z")
         # 手動で1時間引く
         from datetime import timedelta
         past = (now - timedelta(hours=1)).replace(microsecond=0).isoformat().replace("+00:00", "Z")

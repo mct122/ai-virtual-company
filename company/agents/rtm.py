@@ -5,7 +5,7 @@ Agents in every phase read and write the RTM through this module.
 """
 import json
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Literal
 
 PROJECTS_DIR = Path(__file__).parent.parent.parent / "projects"
@@ -53,7 +53,7 @@ def init_rtm(project_name: str, requirements: list[dict]) -> list[dict]:
     Phase 1: create the initial RTM from the requirements.
     requirements: [{"id": "REQ-001", "title": "...", "description": "...", "priority": "Must"}, ...]
     """
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     rtm = []
     for req in requirements:
         entry = dict(EMPTY_ENTRY)
@@ -83,7 +83,7 @@ def update_design(project_name: str, req_id: str,
             if detail_design_id:
                 entry["traceability"]["detail_design_id"] = detail_design_id
             entry["status"] = "DESIGNED"
-            entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+            entry["updated_at"] = datetime.now(UTC).isoformat()
             _save_rtm(project_name, rtm)
             return True
     return False
@@ -98,7 +98,7 @@ def update_implementation(project_name: str, req_id: str, file_refs: list[str]) 
                 if ref not in existing:
                     existing.append(ref)
             entry["status"] = "IMPLEMENTED"
-            entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+            entry["updated_at"] = datetime.now(UTC).isoformat()
             _save_rtm(project_name, rtm)
             return True
     return False
@@ -113,7 +113,7 @@ def update_test(project_name: str, req_id: str, test_ids: list[str]) -> bool:
                 if tid not in existing:
                     existing.append(tid)
             entry["status"] = "TESTED"
-            entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+            entry["updated_at"] = datetime.now(UTC).isoformat()
             _save_rtm(project_name, rtm)
             return True
     return False
@@ -124,7 +124,7 @@ def accept(project_name: str, req_id: str) -> bool:
     for entry in rtm:
         if entry["requirement_id"] == req_id:
             entry["status"] = "ACCEPTED"
-            entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+            entry["updated_at"] = datetime.now(UTC).isoformat()
             _save_rtm(project_name, rtm)
             return True
     return False

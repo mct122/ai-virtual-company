@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import anthropic
 import pytest
 
-from fakes import FakeAnthropic, FakeBatches, prompt_of
+from fakes import FakeAnthropic, FakeBatches
 
 import chat
 import standup

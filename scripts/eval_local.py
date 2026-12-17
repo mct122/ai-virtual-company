@@ -24,9 +24,9 @@ import re
 import statistics
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 import anyio
 import anyio.to_thread
@@ -257,7 +257,7 @@ def write_report(result: dict, path: Path) -> None:
         f"Date (UTC): {result['date']}  ",
         f"Mode: {mode}  ",
         f"Model: `{result['model']}` via `{result['base_url']}`  ",
-        f"Rubric: [docs/eval-rubric.md](../docs/eval-rubric.md) (5 criteria x 0-2, max 10)  ",
+        "Rubric: [docs/eval-rubric.md](../docs/eval-rubric.md) (5 criteria x 0-2, max 10)  ",
         f"Judge: {'same local model' if result['judge'] else 'off'}",
         "",
         "## Summary",
@@ -345,7 +345,7 @@ def main(argv: list[str] | None = None) -> dict:
                                             timeout=args.timeout, max_tokens_out=args.max_tokens)
 
     rows = evaluate(chat, repeats=args.repeats, judge=not args.no_judge)
-    date = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    date = datetime.now(UTC).isoformat(timespec="seconds")
     run_id = date.replace(":", "").replace("+0000", "Z") + ("-dry" if args.dry_run else "")
     result = {"date": date, "run_id": run_id, "dry_run": args.dry_run, "model": model, "base_url": args.base_url,
               "max_tokens": None if args.dry_run else args.max_tokens, "timeout_s": args.timeout,

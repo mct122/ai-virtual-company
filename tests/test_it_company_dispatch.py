@@ -21,6 +21,7 @@ import meetings
 import projects
 import routing
 import storage
+from datetime import UTC
 
 
 def agent_of(kw):
@@ -443,7 +444,7 @@ def test_cmd_escalate_empty_problem(ws, monkeypatch):
 # ── proactive / pdca ─────────────────────────────────────────────────────────
 
 def _proactive_setup(ws):
-    from datetime import datetime, timezone
+    from datetime import datetime
     ws.write_channels([
         {"id": "general", "type": "general", "members": ["all"]},
         {"id": "busy", "type": "project", "members": ["Alex"]},
@@ -453,7 +454,7 @@ def _proactive_setup(ws):
         {"id": "work", "type": "project", "members": ["Alex"]},
         {"id": "idle", "type": "project", "members": ["Sam"]},
     ])
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     (ws.channels_dir / "busy").mkdir()
     (ws.channels_dir / "busy" / "messages.json").write_text(json.dumps([{"createdAt": now}]), encoding="utf-8")
     d = ws.projects_dir / "work"

@@ -6,7 +6,7 @@ company/agents/dm/<agent>.json, projects/<name>/chat.json).
 import base64
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import config
@@ -82,7 +82,7 @@ def write_chat_reply(project_name: str, agent_key: str, dept: str, content: str)
     """Append an agent reply to a project chat."""
     chat_file = config.PROJECTS_DIR / project_name / "chat.json"
     msgs = read_json(chat_file, []) if chat_file.exists() else []
-    msgs.append(_new_message(datetime.now(timezone.utc), agent=agent_key, department=dept,
+    msgs.append(_new_message(datetime.now(UTC), agent=agent_key, department=dept,
                              content=content[:3000]))
     chat_file.parent.mkdir(parents=True, exist_ok=True)
     write_json(chat_file, msgs)
@@ -93,7 +93,7 @@ def write_channel_reply(channel_id: str, agent_key: str, dept: str, emoji: str, 
     msg_file = config.CHANNELS_DIR / channel_id / "messages.json"
     msgs = read_json(msg_file, []) if msg_file.exists() else []
     # One timestamp for both files: if lastMessageAt > createdAt the channel would stay "unread" forever.
-    msg = _new_message(datetime.now(timezone.utc), author=agent_key, emoji=emoji, department=dept,
+    msg = _new_message(datetime.now(UTC), author=agent_key, emoji=emoji, department=dept,
                        content=content[:3000], mentions=[])
     msgs.append(msg)
     msg_file.parent.mkdir(parents=True, exist_ok=True)
@@ -118,7 +118,7 @@ def write_dm_reply(employee_key: str, dept: str, content: str):
     config.DM_DIR.mkdir(parents=True, exist_ok=True)
     dm_file = config.DM_DIR / f"{employee_key}.json"
     msgs = read_json(dm_file, []) if dm_file.exists() else []
-    msgs.append(_new_message(datetime.now(timezone.utc), agent=employee_key,
+    msgs.append(_new_message(datetime.now(UTC), agent=employee_key,
                              emoji=DEPT_EMOJI.get(dept, "🤖"), department=dept, content=content[:3000]))
     write_json(dm_file, msgs)
     log_agent_exchange(employee_key, f"dm:{employee_key}", "agent", content)
@@ -194,7 +194,7 @@ def channel_last_message_age_minutes(channel_id: str) -> float:
         last_ts = msgs[-1].get("createdAt", "")
         # "Z" -> "+00:00" gives an aware UTC datetime to compare with the current UTC time.
         last_dt = datetime.fromisoformat(last_ts.replace("Z", "+00:00"))
-        return (datetime.now(timezone.utc) - last_dt).total_seconds() / 60
+        return (datetime.now(UTC) - last_dt).total_seconds() / 60
     except Exception:
         return 9999
 

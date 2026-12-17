@@ -1,5 +1,4 @@
 """Board meeting flow (agents/board_meeting.py) with the Claude call mocked: no API key, no cost."""
-import asyncio
 import sys
 from pathlib import Path
 

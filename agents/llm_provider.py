@@ -80,7 +80,7 @@ def _request(url: str, model: str, timeout: float, body: dict | None = None) -> 
             raise LocalModelError(f"{url} returned 404 ({detail.strip() or 'not found'}). "
                                   f"The model may not be pulled. {_hint(model)}") from e
         raise LocalModelError(f"{url} returned HTTP {e.code}: {detail}") from e
-    except (TimeoutError, socket.timeout) as e:
+    except TimeoutError as e:
         raise LocalModelError(f"{url} did not answer within {timeout:g}s. A large model on a CPU can be "
                               f"slow: raise OLLAMA_TIMEOUT or use a smaller model.") from e
     except urllib.error.URLError as e:
