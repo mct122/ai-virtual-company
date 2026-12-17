@@ -1,0 +1,26 @@
+{
+  "$schema": "https://repomix.com/schemas/latest/schema.json",
+  "output": {
+    "filePath": "repomix-output.xml",
+    "style": "xml",
+    "removeEmptyLines": true,
+    "compress": true
+  },
+  "ignore": {
+    "useGitignore": true,
+    "customPatterns": [
+      "**/package-lock.json",
+      "ui/demo-data/**",
+      "ja/**",
+      "**/*.ja.md",
+      "eval/**/*.json",
+      "docs/**/*.png",
+      "docs/**/*.gif",
+      "ui/public/**",
+      "docs/testing/cases/**"
+    ]
+  },
+  "security": {
+    "enableSecurityCheck": true
+  }
+}
