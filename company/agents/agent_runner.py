@@ -7,7 +7,7 @@ Usage (through company.py):
   python -X utf8 company.py run Alex "Look at the structure of sample-app/api and update the README"
   python -X utf8 company.py assign Casey P001-T04
 """
-import sys, os, io, json
+import sys, os, io
 
 # Windows: hide the console window of the claude CLI that the SDK spawns
 if sys.platform == "win32":
@@ -18,9 +18,7 @@ if sys.platform == "win32":
         kw["creationflags"] = kw.get("creationflags", 0) | _CREATE_NO_WINDOW
         _orig_popen(self, *a, **kw)
     _sp.Popen.__init__ = _hidden_popen
-from datetime import datetime
 from pathlib import Path
-from dataclasses import dataclass, field
 
 # Read GITHUB_TOKEN from .env
 _env_file = Path(__file__).parent.parent.parent / ".env"
@@ -41,9 +39,14 @@ from claude_agent_sdk import (
 from claude_agent_sdk.types import TextBlock, ToolUseBlock, ThinkingConfigAdaptive
 
 sys.path.insert(0, os.path.dirname(__file__))
-from roster import AGENTS, DEPT_EMOJI, dept_label
+from roster import AGENTS, DEPT_EMOJI, dept_label, find_agent as _resolve_agent
 from context import build_agent_system
-import finance_calc
+from task_log import TaskResult, save_log as _save_log
+# The local-model path lives in local_runner; these names stay importable from here.
+from local_runner import (  # noqa: F401
+    LOCAL_TEXT_DEPTS, LOCAL_SYSTEM_EXTRA, EXPENSE_SYSTEM_EXTRA, ExpenseCheckResult,
+    local_depts, build_local_system, run_local, run_expense_check,
+)
 
 # ─────────────────────────────
 # Allowed tools per department (keys are the roster's department identifiers)
@@ -109,204 +112,8 @@ DEPT_MAX_BUDGET: dict[str, float] = {
 }
 DEFAULT_MAX_BUDGET = 1.00
 
-# ─────────────────────────────
-# Opt-in free local model for one staff department, text only.
-# STAFF_LOCAL_DEPTS=経理 (or "finance") sends that department's tasks to the OpenAI-compatible
-# server in agents/llm_provider.py (Ollama by default: OLLAMA_BASE_URL / OLLAMA_MODEL /
-# OLLAMA_TIMEOUT / OLLAMA_MAX_TOKENS) instead of the Claude Agent SDK. The local agent gets no
-# tools: it cannot read, write or run anything, it only answers from the task text. Only the
-# departments listed here may use it: their routine work (expense checks, cost summaries) needs
-# no tools. Value: the department's rule folder under company/, added to the prompt.
-LOCAL_TEXT_DEPTS: dict[str, str] = {
-    "経理": "finance",
-}
-LOCAL_SYSTEM_EXTRA = (
-    "[Important] You are running in text-only mode on a local model. You have no tools: you "
-    "cannot open, read or write files, run code or search the web. Work only from the task text. "
-    "Reply with the result as a Markdown summary. If information is missing, list what needs "
-    "to be confirmed instead of guessing."
-)
-COMPANY_DIR    = Path(__file__).parent.parent
-
-
-def local_depts() -> set[str]:
-    """Departments switched to the local model by STAFF_LOCAL_DEPTS (comma-separated keys or folder names).
-
-    Raises ValueError for a department that is not in LOCAL_TEXT_DEPTS, so a typo or a
-    department that needs tools never silently runs somewhere else.
-    """
-    raw = os.environ.get("STAFF_LOCAL_DEPTS", "")
-    by_folder = {folder: dept for dept, folder in LOCAL_TEXT_DEPTS.items()}
-    found: set[str] = set()
-    for item in (p.strip() for p in raw.split(",")):
-        if not item:
-            continue
-        dept = item if item in LOCAL_TEXT_DEPTS else by_folder.get(item.lower())
-        if dept is None:
-            allowed = ", ".join(f"{d} ({f})" for d, f in LOCAL_TEXT_DEPTS.items())
-            raise ValueError(f"STAFF_LOCAL_DEPTS: {item!r} cannot run on the local model; allowed: {allowed}")
-        found.add(dept)
-    return found
-
-
-# Structured expense check on the local model ("the model judges, code calculates"): the model
-# only returns a category per expense id as JSON; finance_calc does every sum and comparison.
-EXPENSE_SYSTEM_EXTRA = (
-    "[Important] You are running in text-only mode on a local model, as a classifier. You have no "
-    "tools. Your only job is to choose a category for each expense; the system adds up the amounts "
-    "and compares them with the budgets. Reply with only the JSON object the task asks for: no "
-    "Markdown, no explanation, no numbers other than the expense ids."
-)
-
-
-def build_local_system(agent_key: str, note: str = LOCAL_SYSTEM_EXTRA) -> str:
-    """System prompt for the text-only local path: the usual staff prompt + department rules + a mode note."""
-    dept = AGENTS[agent_key]["department"]
-    rules_file = COMPANY_DIR / LOCAL_TEXT_DEPTS[dept] / "CLAUDE.md"
-    rules = rules_file.read_text(encoding="utf-8").strip() if rules_file.exists() else ""
-    extra = (f"[Your department's rules]\n{rules}\n\n" if rules else "") + note
-    return build_agent_system(agent_key, extra=extra)
-
-
-def _llm_provider():
-    """agents/llm_provider.py from the repository root (imported lazily: the Claude path never needs it)."""
-    root = str(Path(__file__).resolve().parent.parent.parent)
-    if root not in sys.path:
-        sys.path.append(root)
-    from agents import llm_provider
-    return llm_provider
-
-
-async def _run_local(agent_key: str, task_description: str, task_id: str | None,
-                     project_name: str | None) -> "TaskResult":
-    """Run one task on the local model, text only (no tools, no file changes)."""
-    lp = _llm_provider()
-    dept = AGENTS[agent_key]["department"]
-    system = build_local_system(agent_key)
-    _, model, _ = lp.ollama_settings()
-    print(f"\n  {DEPT_EMOJI.get(dept, '🏢')} {agent_key} ({dept_label(dept)}) on the local model {model}, text only")
-    print(f"  📋 {task_description}\n")
-    usage: dict = {}
-    is_error = False
-    try:
-        res = await anyio.to_thread.run_sync(lambda: lp.ollama_chat(system, task_description))
-        text, model = res.text, res.model
-        usage = {"prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
-                 "duration_s": round(res.duration_s, 1)}
-    except lp.LocalModelError as e:
-        is_error, text = True, f"[Local model error: {e}]"
-    print(text, flush=True)
-    log_path = _save_log(agent_key, dept, task_description, text, [], is_error, None, task_id,
-                         project_name, model=f"{model} (local, text only)")
-    return TaskResult(agent_key=agent_key, task_description=task_description, full_text=text,
-                      is_error=is_error, total_cost_usd=0.0, log_path=log_path,
-                      model=model, usage=usage, system_prompt=system)
-
-
-@dataclass
-class ExpenseCheckResult:
-    """Result of run_expense_check(): the code-computed report plus everything needed to audit it."""
-    agent_key: str
-    report: str                         # Markdown, produced by finance_calc.render_report (code only)
-    calculation: dict                   # finance_calc.compute() output
-    attempts: list                      # finance_calc.Attempt per model call (raw replies, errors, tokens)
-    classification_ok: bool
-    failure: str | None                 # why the classification failed, if it did
-    note: str | None                    # the model's optional note, after finance_calc.clean_note
-    note_dropped: str | None
-    is_error: bool                      # the local server could not answer
-    model: str
-    usage: dict                         # summed prompt/completion tokens and model time over all attempts
-    system_prompt: str
-    user_prompt: str
-    log_path: Path | None = None
-
-
-def run_expense_check(agent_key: str, expenses: list[dict], budgets: dict[str, int],
-                      task_id: str | None = None, project_name: str | None = None,
-                      rules: str | None = None) -> ExpenseCheckResult:
-    """Monthly expense check on the local model: the model labels each expense, code does the arithmetic.
-
-    expenses: [{"id": int, "description": str, "amount": int (yen, negative for a refund)}, optional
-    "vendor"]; budgets: {category: yen}. `rules`: optional category rules added to the prompt.
-    The agent's department must be switched to the local model with STAFF_LOCAL_DEPTS. Invalid
-    JSON or a schema error is sent back once; omitted, duplicated or unknown labels and a failed
-    classification end up under "uncategorized", so the totals always add up to the input total.
-    """
-    resolved = _resolve_agent(agent_key)
-    if resolved is None:
-        raise ValueError(f"Employee '{agent_key}' not found or ambiguous.")
-    dept = AGENTS[resolved]["department"]
-    if dept not in local_depts():
-        raise ValueError(f"{resolved} ({dept_label(dept)}) is not on the local model; set STAFF_LOCAL_DEPTS first")
-    lp = _llm_provider()
-    system = build_local_system(resolved, note=EXPENSE_SYSTEM_EXTRA)
-    user = finance_calc.classification_prompt(expenses, list(budgets), rules=rules)
-    _, model, _ = lp.ollama_settings()
-    print(f"\n  {DEPT_EMOJI.get(dept, '🏢')} {resolved} ({dept_label(dept)}) expense check on the local model {model}")
-
-    attempts_seen: list = []
-
-    def chat(system_, user_, history=None):
-        res = lp.ollama_chat(system_, user_, history=history)
-        attempts_seen.append(res)
-        return res
-
-    is_error = False
-    try:
-        cls = finance_calc.classify(chat, system, user)
-    except lp.LocalModelError as e:
-        is_error = True
-        cls = finance_calc.Classification(assignments=None, note=None, attempts=[
-            finance_calc.Attempt(reply="", error=f"Local model error: {e}")])
-    if attempts_seen:
-        model = attempts_seen[-1].model
-    calc = finance_calc.compute(expenses, budgets, cls.assignments)
-    note, dropped = finance_calc.clean_note(cls.note)
-    report = finance_calc.render_report(calc, note=note, failure=cls.failure)
-    print(report, flush=True)
-    usage = {
-        "calls": len(attempts_seen),
-        "prompt_tokens": sum(a.prompt_tokens or 0 for a in attempts_seen),
-        "completion_tokens": sum(a.completion_tokens or 0 for a in attempts_seen),
-        "duration_s": round(sum(a.duration_s for a in attempts_seen), 1),
-    }
-    log_path = _save_log(resolved, dept, user, report, [], is_error, None, task_id, project_name,
-                         model=f"{model} (local, classification only; figures by code)")
-    return ExpenseCheckResult(agent_key=resolved, report=report, calculation=calc, attempts=cls.attempts,
-                              classification_ok=cls.ok, failure=cls.failure, note=note, note_dropped=dropped,
-                              is_error=is_error, model=model, usage=usage, system_prompt=system,
-                              user_prompt=user, log_path=log_path)
-
-
 DEFAULT_CWD    = str(Path(__file__).parent.parent.parent / "projects")
 DEFAULT_TURNS  = 30
-LOG_BASE       = Path(__file__).parent / "logs" / "tasks"
-PROJECTS_DIR   = Path(__file__).parent.parent.parent / "projects"
-
-# ─────────────────────────────
-@dataclass
-class TaskResult:
-    agent_key: str
-    task_description: str
-    full_text: str
-    tool_calls: list[dict] = field(default_factory=list)
-    is_error: bool = False
-    total_cost_usd: float | None = None
-    log_path: Path | None = None
-    session_id: str | None = None
-    changed_files: list[str] = field(default_factory=list)
-    model: str | None = None            # set by the local path (the SDK path logs its model instead)
-    usage: dict = field(default_factory=dict)  # local path: prompt/completion tokens, duration_s
-    system_prompt: str | None = None    # local path: the exact system prompt sent
-
-# ─────────────────────────────
-def _resolve_agent(name: str) -> str | None:
-    """Resolve an employee name: exact match first, then a unique partial match."""
-    if name in AGENTS:
-        return name
-    matches = [k for k in AGENTS if name in k]
-    return matches[0] if len(matches) == 1 else None
 
 # ─────────────────────────────
 async def _run(agent_key: str, task_description: str,
@@ -316,7 +123,7 @@ async def _run(agent_key: str, task_description: str,
     agent  = AGENTS[agent_key]
     dept   = agent["department"]
     if dept in local_depts():
-        return await _run_local(agent_key, task_description, task_id, project_name)
+        return await run_local(agent_key, task_description, task_id, project_name)
     tools  = DEPT_TOOLS.get(dept, ["Read", "Write"])
     emoji  = DEPT_EMOJI.get(dept, "🏢")
     model  = DEPT_MODEL.get(dept, DEFAULT_MODEL)
@@ -442,60 +249,6 @@ async def _run(agent_key: str, task_description: str,
         session_id=session_id,
         changed_files=changed_files,
     )
-
-# ─────────────────────────────
-def _save_log(agent_key: str, dept: str, task: str, text: str,
-              tool_calls: list, is_error: bool,
-              cost: float | None, task_id: str | None,
-              project_name: str | None = None,
-              changed_files: list[str] | None = None,
-              model: str | None = None) -> Path:
-    LOG_BASE.mkdir(parents=True, exist_ok=True)
-    ts   = datetime.now().strftime("%Y%m%d_%H%M")
-    name = f"{ts}_{agent_key}_task.md"
-    path = LOG_BASE / name
-
-    lines = [
-        f"# Task log: {agent_key}",
-        f"",
-        f"| Field | Value |",
-        f"|-------|-------|",
-        f"| Date | {datetime.now().strftime('%Y-%m-%d %H:%M')} |",
-        f"| Owner | {agent_key} ({dept_label(dept)}) |",
-        f"| Task ID | {task_id or 'N/A'} |",
-        f"| Status | {'❌ Error' if is_error else '✅ Done'} |",
-        f"| Cost | {'$'+f'{cost:.4f}' if cost else 'N/A'} |",
-        *([f"| Model | {model} |"] if model else []),
-        f"",
-        f"## Task",
-        f"",
-        task,
-        f"",
-        f"## Result",
-        f"",
-        text,
-    ]
-    if tool_calls:
-        lines += ["", "## Tools used", ""]
-        for tc in tool_calls:
-            preview = json.dumps(tc["input"], ensure_ascii=False)[:100]
-            lines.append(f"- `{tc['name']}` — `{preview}`")
-
-    if changed_files:
-        lines += ["", "## Changed files", ""]
-        for f in changed_files:
-            lines.append(f"- `{f}`")
-
-    path.write_text("\n".join(lines), encoding="utf-8")
-
-    # Also save it as a deliverable in the project's deliverables/ folder
-    if project_name and not is_error:
-        proj_deliverables = PROJECTS_DIR / project_name / "deliverables"
-        proj_deliverables.mkdir(parents=True, exist_ok=True)
-        k_path = proj_deliverables / name
-        k_path.write_text("\n".join(lines), encoding="utf-8")
-
-    return path
 
 # ─────────────────────────────
 # Public interface (sync wrappers)

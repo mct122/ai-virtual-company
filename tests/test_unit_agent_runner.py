@@ -11,6 +11,7 @@ from claude_agent_sdk import AssistantMessage, ResultMessage
 from claude_agent_sdk.types import TextBlock, ToolUseBlock
 
 import agent_runner as ar
+import task_log
 
 
 def result_msg(is_error=False, cost=0.0123, result="done"):
@@ -21,8 +22,8 @@ def result_msg(is_error=False, cost=0.0123, result="done"):
 @pytest.fixture
 def sdk(monkeypatch, tmp_path):
     """Replace agent_runner.query; record options; redirect log folders into tmp_path."""
-    monkeypatch.setattr(ar, "LOG_BASE", tmp_path / "logs" / "tasks")
-    monkeypatch.setattr(ar, "PROJECTS_DIR", tmp_path / "projects")
+    monkeypatch.setattr(task_log, "LOG_BASE", tmp_path / "logs" / "tasks")
+    monkeypatch.setattr(task_log, "PROJECTS_DIR", tmp_path / "projects")
     state = {"options": [], "prompts": [], "script": None, "raise": None}
 
     async def fake_query(prompt, options):
@@ -128,7 +129,7 @@ def test_checker_falls_back_to_maker_without_qa(sdk, monkeypatch):
 
 def test_save_log_without_tools_or_cost(tmp_path, monkeypatch):
     """UT-PY-069: _save_log omits tool/file sections when empty and shows N/A for unknown cost/task id."""
-    monkeypatch.setattr(ar, "LOG_BASE", tmp_path)
+    monkeypatch.setattr(task_log, "LOG_BASE", tmp_path)
     p = ar._save_log("Sam", "マーケ", "task", "text", [], False, None, None)
     body = p.read_text(encoding="utf-8")
     assert "| Cost | N/A |" in body and "| Task ID | N/A |" in body

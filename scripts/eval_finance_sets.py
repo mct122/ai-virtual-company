@@ -236,6 +236,7 @@ def main(argv: list[str] | None = None) -> Path:
         return rescore(Path(args.rescore), Path(args.sets_file), Path(args.labels_file))
 
     import agent_runner as ar
+    import local_runner
     if not args.dry_run:
         llm_provider.check_server()
     data = load_sets(Path(args.sets_file))
@@ -247,10 +248,10 @@ def main(argv: list[str] | None = None) -> Path:
     run_id = started.strftime("%Y-%m-%dT%H%M%SZ") + ("-dry" if args.dry_run else "")
     out = Path(args.out_dir) / run_id
     out.mkdir(parents=True, exist_ok=True)
-    saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), ar._llm_provider
+    saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), local_runner._llm_provider
     os.environ["STAFF_LOCAL_DEPTS"] = DEPARTMENT
     if args.dry_run:
-        ar._llm_provider = lambda: _DryProvider
+        local_runner._llm_provider = lambda: _DryProvider
     records = []
     try:
         for s in sets:  # one set at a time: the model runs on this machine's CPU
@@ -270,7 +271,7 @@ def main(argv: list[str] | None = None) -> Path:
                                                  encoding="utf-8", newline="\n")
             records.append((s, rec))
     finally:
-        ar._llm_provider = saved_provider
+        local_runner._llm_provider = saved_provider
         if saved_env is None:
             os.environ.pop("STAFF_LOCAL_DEPTS", None)
         else:
