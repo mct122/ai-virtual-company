@@ -73,3 +73,6 @@ htmlcov/
 eval/*-dry.md
 eval/local/*-dry/
 eval/results/*-dry.json
+
+# repomix (packed repo for AI review; regenerate with npx repomix)
+repomix-output.*
