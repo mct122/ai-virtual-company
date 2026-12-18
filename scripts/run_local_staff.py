@@ -111,19 +111,20 @@ def main(argv: list[str] | None = None) -> Path:
     args = ap.parse_args(argv)
 
     import agent_runner as ar
+    import local_runner
     if not args.dry_run:
         llm_provider.check_server()
 
     started = datetime.now(timezone.utc)
     run_id = started.strftime("%Y-%m-%dT%H%M%SZ")
-    saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), ar._llm_provider
+    saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), local_runner._llm_provider
     os.environ["STAFF_LOCAL_DEPTS"] = DEPARTMENT
     if args.dry_run:
-        ar._llm_provider = lambda: _DryProvider
+        local_runner._llm_provider = lambda: _DryProvider
     try:
         result = ar.run_expense_check(AGENT, expenses(), BUDGETS)
     finally:
-        ar._llm_provider = saved_provider
+        local_runner._llm_provider = saved_provider
         if saved_env is None:
             os.environ.pop("STAFF_LOCAL_DEPTS", None)
         else:

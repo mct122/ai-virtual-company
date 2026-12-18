@@ -312,6 +312,15 @@ if is_ja():
     for _key, _agent in AGENTS.items():
         _agent["system_prompt"] = prompt_ja(_key)
 
+
+def find_agent(name: str) -> str | None:
+    """Roster key for an employee name: exact match first, then a unique partial match, else None."""
+    if name in AGENTS:
+        return name
+    matches = [k for k in AGENTS if name in k]
+    return matches[0] if len(matches) == 1 else None
+
+
 if __name__ == "__main__":
     print(f"Staff: {len(AGENTS)}")
     from collections import Counter

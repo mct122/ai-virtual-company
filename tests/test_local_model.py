@@ -353,14 +353,16 @@ def test_eval_local_preflight_and_failure_paths(fake_server, tmp_path, monkeypat
 # ── staff agent on the local model (agent_runner, STAFF_LOCAL_DEPTS) ──────────
 
 import agent_runner as ar  # noqa: E402
+import local_runner  # noqa: E402
+import task_log  # noqa: E402
 import run_local_staff as rls  # noqa: E402
 
 
 @pytest.fixture
 def no_sdk(monkeypatch, tmp_path):
     """Task logs into tmp_path; the Claude Agent SDK must not be called on the local path."""
-    monkeypatch.setattr(ar, "LOG_BASE", tmp_path / "logs" / "tasks")
-    monkeypatch.setattr(ar, "PROJECTS_DIR", tmp_path / "projects")
+    monkeypatch.setattr(task_log, "LOG_BASE", tmp_path / "logs" / "tasks")
+    monkeypatch.setattr(task_log, "PROJECTS_DIR", tmp_path / "projects")
     calls = []
 
     async def fake_query(prompt, options):
@@ -390,7 +392,7 @@ def test_local_system_prompt_has_rules_and_text_only_note(ws, monkeypatch, tmp_p
     assert s.startswith("You are Reese, the Finance Assistant")
     assert "[Your department's rules]\n# Finance Department" in s and s.endswith(ar.LOCAL_SYSTEM_EXTRA)
     assert "You have no tools" in ar.LOCAL_SYSTEM_EXTRA
-    monkeypatch.setattr(ar, "COMPANY_DIR", tmp_path / "nowhere")
+    monkeypatch.setattr(local_runner, "COMPANY_DIR", tmp_path / "nowhere")
     s2 = ar.build_local_system("Reese")
     assert "[Your department's rules]" not in s2 and s2.endswith(ar.LOCAL_SYSTEM_EXTRA)
 
@@ -465,7 +467,7 @@ def test_run_local_staff_dry_run_and_fake_server(ws, fake_server, no_sdk, tmp_pa
     dumped = real_path.read_text(encoding="utf-8")
     for secret in (str(tmp_path), str(Path.home())):
         assert secret not in dumped and json.dumps(secret)[1:-1] not in dumped
-    assert "STAFF_LOCAL_DEPTS" not in __import__("os").environ and ar._llm_provider.__name__ == "_llm_provider"
+    assert "STAFF_LOCAL_DEPTS" not in __import__("os").environ and local_runner._llm_provider.__name__ == "_llm_provider"
     monkeypatch.setenv("STAFF_LOCAL_DEPTS", "finance")
     rls.main(["--dry-run", "--out-dir", str(tmp_path / "out")])
     assert __import__("os").environ["STAFF_LOCAL_DEPTS"] == "finance"
