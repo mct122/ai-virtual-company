@@ -6,6 +6,7 @@ A change is merged into `main` only when everything below is true. The automated
 
 **Python job**
 - [ ] `pytest` passes with line coverage of at least **95%** over `agents`, `company/agents` and `scripts` (`--cov-fail-under=95`).
+- [ ] `ruff check .` is clean (pyflakes and pyupgrade rules, `pyproject.toml`).
 - [ ] `pip-audit -r requirements.txt` reports no known vulnerabilities.
 
 **UI job** (`ui/`)

@@ -3,7 +3,7 @@ AI Virtual Company — morning stand-up meeting.
 Run on its own: python -X utf8 standup.py
 """
 import sys, os, io, json, random, time
-from datetime import datetime, date
+from datetime import datetime
 from pathlib import Path
 
 if sys.stdout.encoding != "utf-8":

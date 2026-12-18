@@ -7,7 +7,7 @@ Usage:
     python -X utf8 watchdog.py --once   # check once and exit (for testing)
     python -X utf8 watchdog.py --interval 30  # check every 30 s (default: 10 s)
 """
-import sys, os, io, time, subprocess, argparse
+import sys, io, time, subprocess, argparse
 from datetime import datetime
 from pathlib import Path
 

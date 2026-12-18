@@ -5,7 +5,7 @@ point them at a temporary workspace by patching this one module (tests/conftest.
 """
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import anthropic
@@ -62,7 +62,7 @@ def meta_line(marker: str, value) -> str:
 
 def utc_now_iso() -> str:
     """UTC timestamp in the same format as JavaScript's Date.toISOString() (the UI compares them as strings)."""
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 def load_env_file(path: Path = ENV_FILE) -> None:

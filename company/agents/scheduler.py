@@ -7,7 +7,7 @@ Usage:
     python -X utf8 scheduler.py --time 08:30 # pick a time
     python -X utf8 scheduler.py --now        # run now (for testing)
 """
-import sys, os, io, subprocess, argparse, time
+import sys, io, subprocess, argparse, time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -116,7 +116,7 @@ def main():
     try:
         datetime.strptime(run_time, "%H:%M")
     except ValueError:
-        print(f"Error: invalid time format. Use HH:MM (e.g. 09:00).")
+        print("Error: invalid time format. Use HH:MM (e.g. 09:00).")
         sys.exit(1)
 
     # Set up the schedule

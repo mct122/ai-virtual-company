@@ -3,7 +3,6 @@
 The fake query yields real SDK message dataclasses (AssistantMessage/TextBlock/
 ToolUseBlock/ResultMessage) and fires the PostToolUse hook, so no CLI or network is used.
 """
-import json
 import os
 
 import pytest

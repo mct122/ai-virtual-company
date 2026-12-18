@@ -5,7 +5,7 @@ The LLM is tests/fakes.FakeAnthropic: no API key, no network.
 """
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 import pytest
 
@@ -118,7 +118,6 @@ def test_build_pm_assign_prompt_contains_task_candidates_and_json_contract(compa
 
 def test_check_deps(ws):
     """UT-PY-009: _check_deps passes with no deps, blocks until every dependency is done."""
-    c = ws.company
     assert storage.check_deps("t.txt", "no deps")
     body = "【依存タスク: a.txt】\n【依存タスク: b.txt】\nwork"
     assert not storage.check_deps("t.txt", body)
@@ -131,7 +130,6 @@ def test_check_deps(ws):
 
 def test_task_stack_register_complete_and_corrupt(ws):
     """UT-PY-010: task stack records running/done/failed with timestamps; corrupt file → empty stack."""
-    c = ws.company
     assert storage.load_task_stack() == {"tasks": {}}
     storage.stack_register("x.txt", "Sam", "general")
     e = storage.load_task_stack()["tasks"]["x.txt"]
@@ -202,7 +200,6 @@ def test_write_channel_reply_recovers_from_corrupt_files(ws):
 
 def test_write_chat_and_dm_reply(ws):
     """UT-PY-016: project chat and DM writers append agent messages (corrupt history is reset)."""
-    c = ws.company
     messaging.write_chat_reply("proj", "Alex", "開発", "done")
     chat = ws.projects_dir / "proj" / "chat.json"
     chat.write_text("bad", encoding="utf-8")
@@ -219,7 +216,6 @@ def test_write_chat_and_dm_reply(ws):
 
 def test_get_recent_messages_channel_and_dm(ws):
     """UT-PY-017: history formatter labels CEO/author/agent, keeps last n, tolerates missing/corrupt files."""
-    c = ws.company
     assert messaging.recent_messages("none", "channel") == ""
     d = ws.channels_dir / "g"
     d.mkdir(parents=True)
@@ -238,7 +234,6 @@ def test_get_recent_messages_channel_and_dm(ws):
 
 def test_cross_channel_context_filters_current_and_deleted(ws):
     """UT-PY-018: cross-channel memory excludes the current source and deleted channels, labels DMs."""
-    c = ws.company
     assert storage.cross_channel_context("Sam", "g") == ""
     storage.log_agent_exchange("Sam", "g", "ceo", "current")
     storage.log_agent_exchange("Sam", "old", "ceo", "deleted ch")
@@ -393,7 +388,6 @@ def test_detect_feedback_ignores_non_feedback_and_bad_output(ws, reply):
 def test_detect_feedback_guard_clauses(ws):
     """UT-PY-028: no channel / blank msg / no messages / no agent msg / unknown agent → no model call."""
     client = FakeAnthropic()
-    c = ws.company
     learning.detect_feedback(client, "x", None)
     learning.detect_feedback(client, "  ", "g")
     learning.detect_feedback(client, "x", "g")          # no messages.json
@@ -410,7 +404,6 @@ def test_detect_feedback_guard_clauses(ws):
 
 def test_detect_ceo_memory(ws):
     """UT-PY-029: CEO-wide preference detected → appended to ceo_preferences.md; 'なし'/blank/errors ignored."""
-    c = ws.company
     learning.detect_ceo_memory(FakeAnthropic(lambda k, kw: '{"has_lesson": true, "lesson": "返答は短く"}'), "短く")
     assert "返答は短く" in ws.context.load_ceo_memory()
     client = FakeAnthropic(lambda k, kw: "なし")
@@ -423,7 +416,6 @@ def test_detect_ceo_memory(ws):
 
 def test_save_project_notes(ws):
     """UT-PY-030: extracted project notes are appended to notes.md; 'なし'/short/errors/missing project skipped."""
-    c = ws.company
     learning.save_project_notes(FakeAnthropic(), "missing", "msg", "Sam")  # no project dir → no-op
     d = ws.projects_dir / "p"
     d.mkdir(parents=True)
@@ -447,7 +439,6 @@ def test_classify_task(company_mod, reply, expected):
 
 def test_auto_learn_from_task(ws):
     """UT-PY-032: post-task lesson extraction saves feedback; skips trivial output and bad replies."""
-    c = ws.company
     client = FakeAnthropic(lambda k, kw: '{"has_lesson": true, "lesson": "先にテストを書く"}')
     learning.auto_learn_from_task(client, "Alex", "API", "short", [])
     assert client.calls == []
@@ -460,7 +451,6 @@ def test_auto_learn_from_task(ws):
 
 def test_trigger_reflection(ws):
     """UT-PY-033: reflection reads recent done tasks, saves model insights; bad/empty output ignored."""
-    c = ws.company
     storage.save_task_stack({"tasks": {
         "a": {"agent": "Alex", "status": "done", "channel": "p", "completed_at": "2026-12-01 10:00:00"},
         "b": {"agent": "Sam", "status": "done"}}})
@@ -480,7 +470,6 @@ def test_trigger_reflection(ws):
 
 def test_update_heartbeat_keeps_last_30_rows(ws):
     """UT-PY-034: HEARTBEAT.md is rewritten with the latest run and at most 30+1 history rows."""
-    c = ws.company
     for i in range(35):
         storage.update_heartbeat(i, source="dispatch")
     body = (ws.board_dir / "HEARTBEAT.md").read_text(encoding="utf-8")
@@ -493,7 +482,6 @@ def test_update_heartbeat_keeps_last_30_rows(ws):
 
 def test_check_deadlock_escalates_on_third_retry(ws):
     """UT-PY-035: the 3rd Maker/Checker retry writes an urgent escalation and resets the counter."""
-    c = ws.company
     escalation._retry_counter.clear()
     assert escalation.check_deadlock("T1", "Alex", None) is False
     assert escalation.check_deadlock("T1", "Alex", None) is False
@@ -505,7 +493,6 @@ def test_check_deadlock_escalates_on_third_retry(ws):
 
 def test_detect_info_shortage(ws):
     """UT-PY-036: info-shortage phrases (JA or EN, any case) create a CEO question list; others don't."""
-    c = ws.company
     assert escalation.detect_info_shortage("Alex", "", "t", None) is False
     assert escalation.detect_info_shortage("Alex", "順調です", "t", None) is False
     assert escalation.detect_info_shortage("Alex", "Clarification Needed on auth", "t1", "proj") is True
@@ -538,7 +525,6 @@ def test_parse_escalation_file(ws):
 
 def test_auto_delegate_if_out_of_scope(ws):
     """UT-PY-048: '専門外' replies are re-routed via a PM decision; bad decisions don't delegate."""
-    c = ws.company
     assert escalation.auto_delegate_if_out_of_scope(FakeAnthropic(), "Sam", "", "t", None, None) is False
     assert escalation.auto_delegate_if_out_of_scope(FakeAnthropic(), "Sam", "対応します", "t", None, None) is False
     client = FakeAnthropic(lambda k, kw: '{"agent": "Kai", "reason": "インフラ"}')
@@ -553,7 +539,6 @@ def test_auto_delegate_if_out_of_scope(ws):
 
 def test_notified_roundtrip(ws):
     """UT-PY-039: notified-escalation set persists sorted; corrupt file → empty set."""
-    c = ws.company
     assert escalation.load_notified() == set()
     escalation.save_notified({"b", "a"})
     assert escalation.load_notified() == {"a", "b"}
@@ -578,7 +563,6 @@ def test_send_windows_notification_sanitises_powershell(company_mod, monkeypatch
 
 def test_update_status_board(ws):
     """UT-PY-041: status.md escalation section is regenerated (rows or placeholder); missing file → no-op."""
-    c = ws.company
     escalation.update_status_board([], [])  # no file: nothing happens
     ws.board_dir.mkdir(parents=True)
     ws.status_board_file.write_text(
@@ -593,7 +577,6 @@ def test_update_status_board(ws):
 
 def test_process_escalations_notifies_once(ws):
     """UT-PY-042: new urgent/normal escalations notify once, skip README/.en siblings, update the board."""
-    c = ws.company
     escalation.process_escalations(None)  # no dirs → nothing
     escalation.write_escalation("urgent", "Kai", "DB down", "x")
     escalation.write_escalation("normal", "Sam", "承認が必要", "y")
@@ -614,7 +597,6 @@ def test_process_escalations_notifies_once(ws):
 
 def test_can_post_proactive(company_mod):
     """UT-PY-043: proactive posting is rate-limited per agent×channel (6h); bad timestamps allow posting."""
-    c = company_mod
     now = datetime.now()
     assert autonomy.can_post_proactive({}, "Sam", "p")
     assert not autonomy.can_post_proactive({"Sam::p": (now - timedelta(hours=1)).isoformat()}, "Sam", "p")
@@ -624,7 +606,6 @@ def test_can_post_proactive(company_mod):
 
 def test_can_run_pdca(company_mod):
     """UT-PY-044: PDCA runs at most once per 24h per channel; bad timestamps allow running."""
-    c = company_mod
     now = datetime.now()
     assert autonomy.can_run_pdca({}, "p")
     assert not autonomy.can_run_pdca({"p": (now - timedelta(hours=2)).isoformat()}, "p")
@@ -634,20 +615,18 @@ def test_can_run_pdca(company_mod):
 
 def test_channel_last_message_age(ws):
     """UT-PY-045: last-message age in minutes from UTC 'Z' timestamps; missing/empty/bad → 9999."""
-    c = ws.company
     assert messaging.channel_last_message_age_minutes("x") == 9999
     d = ws.channels_dir / "x"
     d.mkdir(parents=True)
     (d / "messages.json").write_text("[]", encoding="utf-8")
     assert messaging.channel_last_message_age_minutes("x") == 9999
-    ts = (datetime.now(timezone.utc) - timedelta(minutes=45)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    ts = (datetime.now(UTC) - timedelta(minutes=45)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     (d / "messages.json").write_text(json.dumps([{"createdAt": ts}]), encoding="utf-8")
     assert 44 < messaging.channel_last_message_age_minutes("x") < 46
 
 
 def test_pending_tasks_and_mark_done(ws):
     """UT-PY-046: pending tasks.md lines are found per agent and can be checked off."""
-    c = ws.company
     d = ws.projects_dir / "p"
     d.mkdir(parents=True)
     (d / "tasks.md").write_text("- [ ] LP設計 (v2) @Alex #high\n- [x] 済 @Alex\n- [ ] 調査 @Riley\n",
@@ -661,7 +640,6 @@ def test_pending_tasks_and_mark_done(ws):
 
 def test_proactive_and_pdca_logs_roundtrip(ws):
     """UT-PY-047: proactive/PDCA logs round-trip through disk; corrupt → {}."""
-    c = ws.company
     assert autonomy.load_proactive_log() == {} and autonomy.load_pdca_log() == {}
     autonomy.save_proactive_log({"a": 1})
     autonomy.save_pdca_log({"b": 2})

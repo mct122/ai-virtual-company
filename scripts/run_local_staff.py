@@ -23,7 +23,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> Path:
     if not args.dry_run:
         llm_provider.check_server()
 
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     run_id = started.strftime("%Y-%m-%dT%H%M%SZ")
     saved_env, saved_provider = os.environ.get("STAFF_LOCAL_DEPTS"), local_runner._llm_provider
     os.environ["STAFF_LOCAL_DEPTS"] = DEPARTMENT

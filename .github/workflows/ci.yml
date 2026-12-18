@@ -20,6 +20,8 @@ jobs:
           python -X utf8 -m pytest -q \
             --cov=agents --cov=company/agents --cov=scripts \
             --cov-report=term --cov-report=xml --cov-fail-under=95 | tee pytest.log
+      - name: Lint (ruff)
+        run: pip install ruff==0.16.9 && ruff check .
       - name: Python dependency audit
         run: pip install pip-audit && pip-audit -r requirements.txt
       - name: Coverage summary
