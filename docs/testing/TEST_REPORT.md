@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1030 automated tests, 0 failures, on Windows. CI (Ubuntu) runs 1020 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1038 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19 and the suites they touch, re-run on Linux). CI (Ubuntu) runs 1028 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 198 | 243 | 243 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 204 | 249 | 249 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 75 | 76 | 76 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 77 | 78 | 78 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 34 | 34 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1030** | **1030** | **0** |
+| **Total** | | | **1038** | **1038** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -96,6 +96,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **Holdout sets and "needs review" flags for the Finance expense check (round 12).** `eval/finance-sets/holdout-sets.json` / `holdout-labels.json` add 4 new fictional sets (H1–H4, 56 expenses, new vendors and items), committed before any run. `finance_calc.review_flags` flags categories within ±5% of the budget (`abs(spent - budget) * 100 <= 5 * budget`; exactly 5% and exactly at budget included, a ¥0 budget never), every uncategorized expense, and labels the model marks `"confidence": "low"` (a new optional schema field; missing = not flagged; other values are schema errors). The report lists them under "Needs review"; the scoring script counts which wrong labels and wrong over/not-over calls the flags point at, and `--rescore` re-scores an older recording without a model call. The demo staff run shows the flags recomputed from its recording ("Needs review (flagged by code)", EN/JA). Tested by UT-PY-150…156 (incl. the exact 5% edge, schema with and without confidence, demo build), UT-UI-234/235, IT-API-120, ST-091 and NF-024 (axe now waits for the box). Real runs on `qwen2.5:7b-instruct` (n = 1 per set): holdout with the round-11 configuration, untuned, 45/56 labels and 12/16 calls right; again with the confidence prompt, 50/56 and 14/16; the model marked 2 labels low, both right, none of the 6 wrong ones. Those are model results, not test results.
 
 **Polish: expense table, collapsed reply JSON, escalation colour (round 16).** The demo staff run now lists the 12 expenses in a table (item, amount, the model's category as the code read it from the reply, that category's budget verdict, the code's review flag); `scripts/build_demo_data.py` adds the recorded `calculation.assigned` map to `board/staff-runs.json` (no new numbers). The model's verbatim JSON moved behind a button (`aria-expanded` / `aria-controls`, collapsed at first); on a 375 px phone the table scrolls inside its own focusable box. The sidebar's two escalation links are red with a count badge only while `/api/escalations` lists open items, neutral otherwise. Tested by UT-UI-240…243 (new), UT-PY-156, UT-UI-231/232, ST-089/090 and NF-024 (updated); ST-074 and ST-086 skip the table's own scroll box in their overflow check. The five desktop visual baselines with the sidebar were regenerated (the demo has one open escalation, so the badge shows).
+
+**Start page: a live board-meeting preview (design refresh).** Next to the headline of `/start`, a card shows the CEO's instruction and the first line of each step of the sample meeting (`lib/board-data.ts` `readBoardPreview`, from `demo-data/board/sample_board_meeting.json`), arriving one by one (`components/start-board-preview.tsx`; every row is rendered from the start and hidden until its turn, so nothing shifts; each row fades in with the existing 200 ms `Arrival`; reduced motion shows all rows at once). Two columns from `lg`, stacked on phones. Tested by UT-UI-244…249 and ST-067/068 (new); ST-083 (no layout shift on `/start`) and NF-010/011 (axe on `/start`) pass unchanged. Run on Linux: Vitest 384/384, `start` + `motion` browser suites 17/17.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
