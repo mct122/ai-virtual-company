@@ -3,14 +3,19 @@ import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { PROJECT_STATS } from "@/lib/project-stats";
+import type { BoardPreview } from "@/lib/board-data";
+import { StartBoardPreview } from "@/components/start-board-preview";
 
 export const BOARD_REPLAY_HREF = "/board-meeting?autoplay=1";
 
 /**
  * "Start here" landing page (/start, the demo's entry point). Counts of agents and departments
- * come from the roster (computed on the server); test numbers from lib/project-stats.ts.
+ * come from the roster (computed on the server); test numbers from lib/project-stats.ts. Next to the
+ * headline, a board-meeting preview built from the sample transcript (when it is there).
  */
-export function StartContent({ agents, departments, demo }: { agents: number; departments: number; demo: boolean }) {
+export function StartContent({ agents, departments, demo, preview = null }: {
+  agents: number; departments: number; demo: boolean; preview?: BoardPreview | null;
+}) {
   const { tr } = useLang();
 
   const tryCards = [
@@ -48,38 +53,43 @@ export function StartContent({ agents, departments, demo }: { agents: number; de
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" data-testid="start-page">
       <div className="max-w-5xl mx-auto px-5 md:px-10 py-8 md:py-14">
-        <p className="flex flex-wrap items-center gap-2 mb-5">
-          <span className="pill bg-neon/10 text-neon-text">{tr("ここから始める", "Start here")}</span>{" "}
-          {demo && (
-            <span data-testid="start-demo-note" className="pill border border-line text-soft font-normal">
-              {tr("架空のデータ・読み取り専用・APIキー不要", "Fictional data · read-only · no API key needed")}
-            </span>
-          )}
-        </p>
-        <h1 className="page-title text-fg text-4xl sm:text-5xl md:text-[56px] max-w-4xl break-words">
-          {tr(`${agents}人のAIエージェントが動かす会社。あなたがCEOです。`, `A company run by ${agents} AI agents. You are the CEO.`)}
-        </h1>
-        <p className="text-soft text-base md:text-lg mt-5 max-w-2xl">
-          {tr(
-            "指示を1つ出すと、役員が並行して議論し、PMがチームに仕事を振り分けます。",
-            "Give one instruction. The executives debate it, and a PM routes the work to the team.",
-          )}
-        </p>
+        <div data-testid="start-hero" className={preview ? "grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center" : ""}>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2 mb-5">
+              <span className="pill bg-neon/10 text-neon-text">{tr("ここから始める", "Start here")}</span>{" "}
+              {demo && (
+                <span data-testid="start-demo-note" className="pill border border-line text-soft font-normal">
+                  {tr("架空のデータ・読み取り専用・APIキー不要", "Fictional data · read-only · no API key needed")}
+                </span>
+              )}
+            </p>
+            <h1 className={`page-title text-fg text-4xl sm:text-5xl ${preview ? "md:text-[56px] lg:text-[44px] xl:text-5xl" : "md:text-[56px]"} max-w-4xl break-words`}>
+              {tr(`${agents}人のAIエージェントが動かす会社。あなたがCEOです。`, `A company run by ${agents} AI agents. You are the CEO.`)}
+            </h1>
+            <p className="text-soft text-base md:text-lg mt-5 max-w-2xl">
+              {tr(
+                "指示を1つ出すと、役員が並行して議論し、PMがチームに仕事を振り分けます。",
+                "Give one instruction. The executives debate it, and a PM routes the work to the team.",
+              )}
+            </p>
 
-        <div className="flex flex-wrap gap-3 mt-8">
-          <Link href={BOARD_REPLAY_HREF} data-testid="cta-board"
-            className="inline-flex items-center gap-2 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-5 py-3 rounded-full transition-colors">
-            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-            {tr("役員会議を見る · 60秒", "Watch a board meeting · 60s")}
-          </Link>
-          <Link href="/roster" data-testid="cta-team"
-            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
-            {tr("チームを見る", "Meet the team")}
-          </Link>
-          <a href="#how-it-works" data-testid="cta-how"
-            className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
-            {tr("仕組み", "How it works")}
-          </a>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link href={BOARD_REPLAY_HREF} data-testid="cta-board"
+                className="inline-flex items-center gap-2 bg-neon hover:bg-neon-hover text-ink font-semibold text-sm px-5 py-3 rounded-full transition-colors">
+                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                {tr("役員会議を見る · 60秒", "Watch a board meeting · 60s")}
+              </Link>
+              <Link href="/roster" data-testid="cta-team"
+                className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
+                {tr("チームを見る", "Meet the team")}
+              </Link>
+              <a href="#how-it-works" data-testid="cta-how"
+                className="inline-flex items-center gap-2 border border-line-strong text-fg hover:border-neon hover:text-neon-text text-sm px-5 py-3 rounded-full transition-colors">
+                {tr("仕組み", "How it works")}
+              </a>
+            </div>
+          </div>
+          {preview && <StartBoardPreview preview={preview} href={BOARD_REPLAY_HREF} />}
         </div>
 
         <section aria-labelledby="try-heading" className="mt-12">

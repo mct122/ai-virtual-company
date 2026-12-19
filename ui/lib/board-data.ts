@@ -60,3 +60,40 @@ export function readStaffRun(id: string): Record<string, unknown> | null {
   const found = Array.isArray(runs?.runs) ? runs.runs.find(r => r.id === id) : undefined;
   return found ? { _note: runs?._note, _note_en: runs?._note_en, ...found } : null;
 }
+
+/** One line of the start page's board-meeting preview (Japanese original + English). */
+export type PreviewLine = { role: string; name: string; name_en: string; phase: string; phase_en: string; line: string; line_en: string };
+export type BoardPreview = { instruction: string; instruction_en: string; lines: PreviewLine[] };
+
+/** Longest preview line, in characters; longer lines are cut at a word (or character) boundary. */
+export const PREVIEW_MAX_CHARS = 96;
+
+/** First non-empty line of a message, without list markers, cut to PREVIEW_MAX_CHARS with an ellipsis. */
+export function firstLine(text: unknown, max = PREVIEW_MAX_CHARS): string {
+  const line = String(text ?? "").split("\n").map(s => s.replace(/^\s*(?:[-・•]|\d+\.)\s*/, "").trim()).find(Boolean) ?? "";
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:、。]+$/, "")}…`;
+}
+
+/**
+ * The sample board meeting cut down for the start page: the CEO's instruction and the first line of
+ * each executive's message, in order. Null when the sample is missing or has no steps.
+ */
+export function readBoardPreview(): BoardPreview | null {
+  try {
+    const m = JSON.parse(fs.readFileSync(PATHS.boardMeeting, "utf-8")) as Record<string, unknown>;
+    const steps = Array.isArray(m.steps) ? (m.steps as Record<string, unknown>[]) : [];
+    const lines = steps.filter(s => typeof s?.role === "string").map(s => ({
+      role: String(s.role),
+      name: String(s.name ?? s.role), name_en: String(s.name_en ?? s.name ?? s.role),
+      phase: String(s.phase ?? ""), phase_en: String(s.phase_en ?? s.phase ?? ""),
+      line: firstLine(s.content), line_en: firstLine(s.content_en ?? s.content),
+    }));
+    if (!lines.length) return null;
+    return { instruction: firstLine(m.instruction), instruction_en: firstLine(m.instruction_en ?? m.instruction), lines };
+  } catch {
+    return null;
+  }
+}

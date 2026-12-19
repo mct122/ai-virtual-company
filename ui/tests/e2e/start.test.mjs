@@ -117,7 +117,7 @@ describe("ST-06x Start here page", () => {
     const stat = id => page.getByTestId(id).locator("dd").innerText();
     assert.equal(await stat("stat-agents"), String(roster.length));
     assert.equal(await stat("stat-departments"), String(depts));
-    assert.equal(await stat("stat-tests"), "1030");
+    assert.equal(await stat("stat-tests"), "1038");
     assert.equal(await stat("stat-coverage"), "98.9%");
     await closeAll(page);
   });
@@ -165,6 +165,42 @@ describe("ST-06x Start here page", () => {
     }
     assert.equal(statuses.Alex, "working");
     assert.equal(statuses.Morgan, "needs_you");
+    await closeAll(page);
+  });
+});
+
+describe("ST-067 board-meeting preview on the start page", () => {
+  test("ST-067 the preview card shows the CEO's instruction, then each step of the sample meeting arrives in order; the link opens the replay", { timeout: 30000 }, async () => {
+    const meeting = await (await appFetch("/api/board-meeting")).json();
+    const roles = meeting.steps.map(s => s.role);
+    const page = await newPage(browser);
+    await open(page, "/start");
+    const card = page.getByTestId("start-board-preview");
+    assert.match(await page.getByTestId("preview-instruction").innerText(), /^CEO: /);
+    // Rows are in the page from the start (no layout shift) and become visible one by one.
+    assert.equal(await card.getByTestId("preview-line").count(), roles.length);
+    await page.waitForFunction(n => document.querySelector('[data-testid="start-board-preview"]').dataset.shown === String(n), roles.length, { timeout: 15000 });
+    const texts = await card.getByTestId("preview-line").allInnerTexts();
+    texts.forEach((t, i) => assert.match(t, new RegExp(`^${roles[i]}\\b`, "m"), `row ${i}`));
+    assert.match(texts.at(-1), /\[Decision\]/);
+    assert.match(await card.innerText(), /Decided/);
+    const box = await card.boundingBox();
+    const hero = await page.locator("h1").boundingBox();
+    assert.ok(box.x > hero.x + hero.width - 1, "desktop: the card sits to the right of the headline");
+    await card.getByTestId("preview-link").click();
+    await page.waitForURL(/\/board-meeting\?autoplay=1$/);
+    await closeAll(page);
+  });
+
+  test("ST-068 reduced motion: every preview row is visible at once; on a phone the card stacks under the headline", async () => {
+    const page = await newPage(browser, { viewport: VIEWPORTS.mobile, reducedMotion: "reduce" });
+    await open(page, "/start");
+    const card = page.getByTestId("start-board-preview");
+    const n = await card.getByTestId("preview-line").count();
+    assert.equal(await card.locator('[data-testid="preview-line"][data-visible="true"]').count(), n);
+    const box = await card.boundingBox();
+    const cta = await page.getByTestId("cta-board").boundingBox();
+    assert.ok(box.y > cta.y, "phone: the card is below the buttons");
     await closeAll(page);
   });
 });

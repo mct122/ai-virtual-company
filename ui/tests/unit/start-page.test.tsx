@@ -58,6 +58,18 @@ describe("Start page", () => {
     expect(screen.queryByTestId("start-demo-note")).not.toBeInTheDocument();
   });
 
+  it("UT-UI-249 the hero has two columns with the board-meeting preview when there is one, and one column without it", () => {
+    const preview = { instruction: "指示", instruction_en: "Instruction", lines: [{ role: "COO", name: "COO", name_en: "COO", phase: "方針", phase_en: "Plan", line: "方針", line_en: "Plan" }] };
+    const { unmount } = render(<StartContent agents={21} departments={11} demo preview={preview} />);
+    expect(screen.getByTestId("start-hero")).toHaveClass("lg:grid-cols-[1.05fr_0.95fr]");
+    expect(screen.getByTestId("start-board-preview")).toBeInTheDocument();
+    expect(screen.getByTestId("preview-link")).toHaveAttribute("href", BOARD_REPLAY_HREF);
+    unmount();
+    render(<StartContent agents={21} departments={11} demo />);
+    expect(screen.getByTestId("start-hero").className).toBe("");
+    expect(screen.queryByTestId("start-board-preview")).not.toBeInTheDocument();
+  });
+
   it("UT-UI-123 teamStats counts agents and distinct departments; PROJECT_STATS matches docs/testing/TEST_REPORT.md", () => {
     expect(teamStats([])).toEqual({ agents: 0, departments: 0 });
     expect(teamStats([{ department: "PM" }, { department: "QA" }, { department: "PM" }])).toEqual({ agents: 3, departments: 2 });
