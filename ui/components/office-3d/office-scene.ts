@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EXEC_DOORS, EXEC_ROLES, deskPositions, seatOf, type BubbleState } from "@/lib/office-3d";
+import { EXEC_DOORS, EXEC_ROLES, deskPositions, seatOf, separateBoxes, type BubbleState } from "@/lib/office-3d";
 
 export type SceneDept = { id: string; label: string; members: string[] };
 export type SceneExec = { role: string; name: string };
@@ -22,6 +22,9 @@ export type SceneState = {
   /** 0..1 while the plan flies to the PM desk, null before. */
   plan: number | null;
   pmLit: boolean;
+  /** Desks (department ids) the plan hands work to; once the replay is over the plan fans out to them. */
+  teams?: string[];
+  finished?: boolean;
   /** Phones: the bubbles are shown as captions under the scene (by OfficeView); only the halos stay in 3D. */
   captions?: boolean;
 };
@@ -53,10 +56,14 @@ export class OfficeScene {
   private still: boolean;
   private small: boolean;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
-  private execs = new Map<string, { fig: Figure; name: HTMLDivElement; bubble: HTMLDivElement; text: HTMLSpanElement; dots: HTMLSpanElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
+  private execs = new Map<string, { fig: Figure; name: HTMLDivElement; anchor: HTMLDivElement; bubble: HTMLDivElement; text: HTMLSpanElement; dots: HTMLSpanElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
   private staff: { fig: Figure; phase: number }[] = [];
   private pm?: { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement; label: string; lit: string };
+  private pods = new Map<string, { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement }>();
   private token: THREE.Mesh;
+  /** One token per team for the fan-out at the end, and when it started (clock seconds; null = not running). */
+  private fan: { mesh: THREE.Mesh; to: string }[] = [];
+  private fanStart: number | null = null;
   private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private resize: ResizeObserver;
 
@@ -107,7 +114,13 @@ export class OfficeScene {
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.03;
     this.scene.add(this.ring);
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.25, 40), new THREE.MeshStandardMaterial({ color: 0x2b2d6e, roughness: 0.3, metalness: 0.2 }));
+    const carpet = new THREE.Mesh(new THREE.CircleGeometry(5.9, 72), new THREE.MeshStandardMaterial({ color: 0xdfe0f7, roughness: 0.95 }));
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.y = 0.02;
+    carpet.receiveShadow = true;
+    this.scene.add(carpet);
+    // A light table top with an accent edge reads as a table from far away; a dark disc read as a hole.
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.25, 40), new THREE.MeshStandardMaterial({ color: 0xfafaff, roughness: 0.35 }));
     table.position.y = 0.95;
     table.castShadow = table.receiveShadow = true;
     this.scene.add(table);
@@ -118,7 +131,8 @@ export class OfficeScene {
     edge.rotation.x = Math.PI / 2;
     edge.position.y = 1.08;
     this.scene.add(edge);
-    this.scene.add(this.tag(opts.boardRoomLabel, new THREE.Vector3(0, 2.9, -6.2)).obj);
+    this.scene.add(this.tag(opts.boardRoomLabel, new THREE.Vector3(-6.2, 2.9, 0)).obj);
+    this.furnish();
 
     // Department desks.
     const deskMat = new THREE.MeshStandardMaterial({ color: 0xf3f3f8, roughness: 0.5 });
@@ -153,6 +167,7 @@ export class OfficeScene {
       });
       const t = this.tag(d.label, new THREE.Vector3(0, 2.5, 0.6));
       pod.add(t.obj);
+      this.pods.set(d.id, { pod, screen, tag: t.el });
       if (d.id === "PM") this.pm = { pod, screen, tag: t.el, label: d.label, lit: opts.pmLitLabel };
     });
 
@@ -181,11 +196,15 @@ export class OfficeScene {
       dots.className = "vc-dots inline-flex gap-[3px] ml-1";
       dots.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
       bubble.append(who, text, dots);
-      const bObj = new CSS2DObject(bubble);
+      // The 3D label moves the anchor; the bubble inside it keeps its own transforms (pop-in, nudges).
+      const anchor = document.createElement("div");
+      anchor.className = "office-bubble-anchor";
+      anchor.append(bubble);
+      const bObj = new CSS2DObject(anchor);
       // Bubbles sit outward from the table at staggered heights, so the three parallel answers do not overlap.
-      bObj.position.set(0, { COO: 2.6, CTO: 2.2, CMO: 3.0, CFO: 4.4 }[ex.role] ?? 2.6, -3);
+      bObj.position.set(0, { COO: 2.6, CTO: 2.2, CMO: 2.6, CFO: 3.2 }[ex.role] ?? 2.6, -4.5);
       fig.group.add(bObj);
-      this.execs.set(ex.role, { fig, name, bubble, text, dots, door: new THREE.Vector3(door.x, 0, door.z), seat: new THREE.Vector3(seat.x, 0, seat.z) });
+      this.execs.set(ex.role, { fig, name, anchor, bubble, text, dots, door: new THREE.Vector3(door.x, 0, door.z), seat: new THREE.Vector3(seat.x, 0, seat.z) });
     }
 
     this.token = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshStandardMaterial({ color: ACCENT, emissive: ACCENT, emissiveIntensity: 0.8 }));
@@ -227,7 +246,50 @@ export class OfficeScene {
       this.token.visible = true;
       this.token.position.set(dest.x * k, 1.4 + Math.sin(k * Math.PI) * 4, dest.z * k);
     } else this.token.visible = false;
+    this.updateFan(state);
     if (this.still) this.draw();
+  }
+
+  /** FAN_S: seconds the plan takes to fly from the PM desk to the teams after the replay ends. */
+  private static FAN_S = 1.6;
+
+  /** End of the replay: the plan fans out from the PM desk to each team it names, and their desks light up. */
+  private updateFan(state: SceneState) {
+    const teams = state.finished ? (state.teams ?? []) : [];
+    if (!teams.length) {
+      this.fanStart = null;
+      this.fan.forEach(f => (f.mesh.visible = false));
+      for (const [id, p] of this.pods) if (id !== "PM") { p.screen.emissiveIntensity = 0; p.tag.classList.remove("lit"); }
+      return;
+    }
+    if (!this.fan.length || this.fan.map(f => f.to).join() !== teams.join()) {
+      this.fan.forEach(f => this.scene.remove(f.mesh));
+      this.fan = teams.map(to => {
+        const mesh = this.token.clone();
+        mesh.visible = false;
+        this.scene.add(mesh);
+        return { mesh, to };
+      });
+    }
+    if (this.fanStart === null) this.fanStart = this.still ? -Infinity : this.clock.getElapsedTime();
+    this.stepFan(this.clock.getElapsedTime());
+  }
+
+  private stepFan(T: number) {
+    if (this.fanStart === null || !this.pm) return;
+    const k = Math.min(1, (T - this.fanStart) / OfficeScene.FAN_S);
+    const from = new THREE.Vector3(), to = new THREE.Vector3();
+    this.pm.pod.getWorldPosition(from);
+    for (const f of this.fan) {
+      const p = this.pods.get(f.to);
+      if (!p) continue;
+      p.pod.getWorldPosition(to);
+      f.mesh.visible = k < 1;
+      f.mesh.position.set(from.x + (to.x - from.x) * k, 1.4 + Math.sin(k * Math.PI) * 3, from.z + (to.z - from.z) * k);
+      f.mesh.rotation.y = T * 3;
+      p.screen.emissiveIntensity = k >= 1 ? 1.1 : 0;
+      p.tag.classList.toggle("lit", k >= 1);
+    }
   }
 
   setStill(still: boolean) {
@@ -270,6 +332,7 @@ export class OfficeScene {
     for (const s of this.staff) s.fig.body.position.y = 0.72 + Math.abs(Math.sin(T * 1.2 + s.phase)) * 0.03;
     this.ring.material.opacity = 0.3 + Math.sin(T * 3) * 0.12;
     this.token.rotation.y = T * 3;
+    this.stepFan(T);
     this.place(0.6 + Math.sin(T * 0.08) * 0.35);
   }
 
@@ -282,7 +345,8 @@ export class OfficeScene {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
     const aspect = w / h;
     // On narrow screens frame by width, so the whole floor stays in view.
-    const view = aspect < 1 ? 25 / aspect : VIEW;
+    // 34 units across keeps the side desks and their labels inside a phone-width stage.
+    const view = aspect < 1 ? 34 / aspect : VIEW;
     Object.assign(this.cam, { left: (-view * aspect) / 2, right: (view * aspect) / 2, top: view / 2, bottom: -view / 2 });
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -295,6 +359,73 @@ export class OfficeScene {
     if (this.still) this.place(0.6);
     this.renderer.render(this.scene, this.cam);
     this.labels.render(this.scene, this.cam);
+    this.layoutBubbles();
+  }
+
+  /**
+   * The label renderer stacks labels by depth, so a desk tag nearer the camera could sit on top of a bubble.
+   * Bubbles go above every tag and name, and bubbles that would overlap on screen are nudged apart.
+   */
+  private layoutBubbles() {
+    const shown = [...this.execs.values()].filter(e => e.bubble.classList.contains("show"));
+    for (const e of this.execs.values()) {
+      e.name.style.zIndex = "50000";
+      e.anchor.style.zIndex = e.bubble.classList.contains("show") ? "100000" : "";
+      if (!shown.includes(e)) e.bubble.style.translate = "";
+    }
+    const host = this.host.getBoundingClientRect();
+    // Name tags of seated executives sit close together: nudge them apart the same way.
+    const names = [...this.execs.values()].filter(e => e.name.style.visibility !== "hidden" && e.name.style.display !== "none");
+    if (names.length > 1) {
+      const nameBoxes = names.map(e => {
+        const r = e.name.getBoundingClientRect();
+        const dy = parseFloat(e.name.style.translate.split(" ")[1] || "0") || 0;
+        return { left: r.left - host.left, right: r.right - host.left, top: r.top - host.top - dy, bottom: r.bottom - host.top - dy };
+      });
+      separateBoxes(nameBoxes, 2, 0).forEach((dy, i) => { names[i].name.style.translate = dy ? `0 ${dy}px` : ""; });
+    }
+    if (shown.length < 2) { shown.forEach(e => (e.bubble.style.translate = "")); return; }
+    const boxes = shown.map(e => {
+      const r = e.anchor.getBoundingClientRect();
+      return { left: r.left - host.left, right: r.right - host.left, top: r.top - host.top, bottom: r.bottom - host.top };
+    });
+    // The bubble sits 22px above its anchor (CSS), so leave that much room at the top of the stage.
+    separateBoxes(boxes, 6, 26).forEach((dy, i) => { shown[i].bubble.style.translate = dy ? `0 ${dy}px` : ""; });
+  }
+
+  /** Chairs round the table, a wall screen in the board room, plants on the floor: shared geometry, no extra lights. */
+  private furnish() {
+    const chairMat = new THREE.MeshStandardMaterial({ color: 0x464775, roughness: 0.6 });
+    const seatGeo = new RoundedBoxGeometry(0.9, 0.16, 0.9, 2, 0.06);
+    const backGeo = new RoundedBoxGeometry(0.9, 0.8, 0.14, 2, 0.06);
+    for (const role of EXEC_ROLES) {
+      const p = seatOf(role);
+      const chair = new THREE.Group();
+      chair.position.set(p.x * 1.22, 0, p.z * 1.22);
+      chair.lookAt(0, 0, 0);
+      const seat = new THREE.Mesh(seatGeo, chairMat);
+      seat.position.y = 0.55;
+      const back = new THREE.Mesh(backGeo, chairMat);
+      back.position.set(0, 0.98, -0.42);
+      seat.castShadow = back.castShadow = true;
+      chair.add(seat, back);
+      this.scene.add(chair);
+    }
+    const screen = new THREE.Mesh(new RoundedBoxGeometry(4.2, 2.2, 0.12, 2, 0.06), new THREE.MeshStandardMaterial({ color: 0x23244f, emissive: ACCENT, emissiveIntensity: 0.35, roughness: 0.3 }));
+    screen.position.set(0, 1.9, -5.9);
+    this.scene.add(screen);
+    const potMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x5f9e57, roughness: 0.8, flatShading: true });
+    const potGeo = new THREE.CylinderGeometry(0.45, 0.35, 0.7, 16);
+    const leafGeo = new THREE.IcosahedronGeometry(0.75, 0);
+    for (const [x, z] of [[-21.5, -14.5], [21.5, -14.5], [-21.5, 14.5], [21.5, 14.5], [-7.5, 4.5], [7.5, -4.5]]) {
+      const pot = new THREE.Mesh(potGeo, potMat);
+      pot.position.set(x, 0.35, z);
+      const leaf = new THREE.Mesh(leafGeo, leafMat);
+      leaf.position.set(x, 1.25, z);
+      pot.castShadow = leaf.castShadow = true;
+      this.scene.add(pot, leaf);
+    }
   }
 
   private figure(color: number, scale: number): Figure {
