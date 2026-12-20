@@ -53,8 +53,10 @@ test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel
   const shown = () => page.$$eval('[data-testid="office-bubble"].show', els => els.map(e => e.dataset.role));
   const stage = page.locator('[data-testid="office-stage"]');
   await page.click('[data-testid="office-skip"]'); // agenda
-  // Autoplay may not have started yet on a slow machine: make sure it plays, without toggling it off.
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === "1");
+  // On a slow runner autoplay may not have started: start it only once React shows it is not playing.
   if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing");
   await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 15000 });
   await page.click('[data-testid="office-skip"]'); // parallel
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="office-bubble"].show').length === 3, null, { timeout: 12000 });
