@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 import type { Meeting } from "@/lib/replay";
 import { TOTAL_MS } from "@/lib/replay";
 
 // The Three.js scene needs WebGL; the view is tested against a stand-in that records what it is told.
-const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean; camera: string[] }[] }));
+const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean; camera: string[]; insets: number[] }[] }));
 vi.mock("@/components/office-3d/office-scene", () => ({
   webglAvailable: () => fake.webgl,
   OfficeScene: class {
-    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false, camera: [] as string[] };
+    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false, camera: [] as string[], insets: [] as number[] };
     constructor(...args: unknown[]) {
       if (fake.throws) throw new Error("no context");
       this.rec.args = args;
@@ -19,6 +19,7 @@ vi.mock("@/components/office-3d/office-scene", () => ({
     }
     update(s: unknown) { this.rec.updates.push(s); }
     setStill(s: boolean) { this.rec.still.push(s); }
+    setTopInset(px: number) { this.rec.insets.push(px); }
     dispose() { this.rec.disposed = true; }
     zoomBy(f: number) { this.rec.camera.push(`zoom ${f}`); }
     resetView() { this.rec.camera.push("reset"); }
@@ -136,17 +137,38 @@ describe("OfficeView", () => {
     expect(fake.instances[1].disposed).toBe(true);
   });
 
-  it("UT-UI-268 on phones shows the bubbles as captions under the scene, not in 3D", async () => {
+  it("UT-UI-268 on phones puts the speaker strip under the scene, with the lines in full", async () => {
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
     vi.useFakeTimers();
     render(<OfficeView meeting={MEETING} agents={AGENTS} />);
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     act(() => { vi.advanceTimersByTime(17000); }); // the parallel stage: all three are thinking
-    expect(screen.getAllByTestId("office-caption").map(c => c.dataset.role)).toEqual(["CTO", "CMO", "CFO"]);
+    const strip = screen.getByTestId("office-strip");
+    expect(screen.getByTestId("office-stage").contains(strip)).toBe(false);
+    expect(screen.getAllByTestId("office-speaker").filter(t => t.dataset.status === "thinking").map(t => t.dataset.role)).toEqual(["CTO", "CMO", "CFO"]);
     expect(screen.getAllByLabelText("Thinking")).toHaveLength(3);
     act(() => { vi.advanceTimersByTime(23000); });
-    expect(screen.getAllByTestId("office-caption")[0].textContent).toMatch(/Maple Bakery/);
-    expect((fake.instances[0].updates.at(-1) as { captions: boolean }).captions).toBe(true);
+    expect(screen.getAllByTestId("office-line")[0].textContent).toMatch(/Maple Bakery/);
+    expect(screen.getAllByTestId("office-line")[0].className).not.toMatch(/line-clamp/);
+    // The 3D tags carry the role only; the full names are in the strip.
+    expect((fake.instances[0].args[2] as { name: string }[]).map(e => e.name)).toEqual(["COO", "CTO", "CMO", "CFO"]);
+    expect(fake.instances[0].insets).toContain(0);
+  });
+
+  it("UT-UI-276 desktop: the speaker strip sits over the stage and shows each executive's status, then the legend explains it", async () => {
+    vi.useFakeTimers();
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const strip = screen.getByTestId("office-strip");
+    expect(screen.getByTestId("office-stage").contains(strip)).toBe(true);
+    expect(screen.getAllByTestId("office-speaker").map(t => [t.dataset.role, t.dataset.status])).toEqual([["COO", "walking"], ["CTO", "walking"], ["CMO", "walking"], ["CFO", "walking"]]);
+    expect(within(strip).getAllByText("Walking in")).toHaveLength(4);
+    act(() => { vi.advanceTimersByTime(9000); }); // seated, the COO sets the agenda
+    const status = () => Object.fromEntries(screen.getAllByTestId("office-speaker").map(t => [t.dataset.role, t.dataset.status]));
+    expect(status()).toEqual({ COO: "talking", CTO: "listening", CMO: "listening", CFO: "listening" });
+    expect(screen.getAllByTestId("office-line")).toHaveLength(1);
+    expect(fake.instances[0].insets.length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId("office-legend")).getAllByRole("listitem").map(li => li.textContent)).toEqual(["Talking", "Thinking", "Listening", "Walking in", "Team working on the plan"]);
   });
 
   it("UT-UI-269 says so when the meeting has no steps", () => {

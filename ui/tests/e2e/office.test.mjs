@@ -1,5 +1,5 @@
 // System tests (ST-090 – ST-097) for the 3D office (/board-meeting/office): the scene draws on desktop
-// and on a 390 px phone, the executives' bubbles follow the replay, the Motion switch and
+// and on a 390 px phone, the speaker strip and the status dots follow the replay, the Motion switch and
 // prefers-reduced-motion show the finished meeting still, and the page links both ways with the card
 // replay. A browser without WebGL gets the fallback notice instead (also accepted here, since CI
 // machines may lack a GPU). All content is fictional demo data; no AI is called.
@@ -34,10 +34,10 @@ for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["mobile", VIEWP
       assert.ok(ratio <= (name === "mobile" ? 1.51 : 2.01), `pixel ratio ${ratio}`);
     }
     if (kind === "scene" && name === "mobile") {
-      // Phones: the bubbles are captions under the scene.
+      // Phones: the speaker strip is under the scene, not over it.
       await page.click('[data-testid="office-end"]');
-      await page.waitForSelector('[data-testid="office-caption"][data-role="COO"]');
-      assert.equal(await page.locator('[data-testid="office-bubble"].show').count(), 0);
+      await page.waitForSelector('[data-testid="office-speaker"][data-role="COO"][data-status="talking"]');
+      assert.equal(await page.locator('[data-testid="office-stage"] [data-testid="office-strip"]').count(), 0);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 1, `page is ${overflow}px wider than the screen`);
@@ -46,11 +46,11 @@ for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["mobile", VIEWP
   });
 }
 
-test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel, plan to the PM)", { timeout: 60000 }, async () => {
+test("ST-095 3D office: the speaker strip follows the replay (COO agenda, three in parallel, plan to the PM)", { timeout: 60000 }, async () => {
   const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
   await open(page, "/board-meeting/office");
   if (await sceneOrFallback(page) === "fallback") { await closeAll(page); return; }
-  const shown = () => page.$$eval('[data-testid="office-bubble"].show', els => els.map(e => e.dataset.role));
+  const shown = () => page.$$eval('[data-testid="office-speaker"]', els => els.filter(e => e.dataset.status === "talking" || e.dataset.status === "thinking").map(e => e.dataset.role));
   const stage = page.locator('[data-testid="office-stage"]');
   await page.click('[data-testid="office-skip"]'); // agenda
   await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === "1");
@@ -61,13 +61,16 @@ test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel
     if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
   }
   assert.equal(await stage.getAttribute("data-status"), "playing");
-  await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-speaker"][data-role="COO"][data-status="talking"]'), null, { timeout: 15000 });
   await page.click('[data-testid="office-skip"]'); // parallel
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="office-bubble"].show').length === 3, null, { timeout: 12000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="office-speaker"]')].filter(e => /talking|thinking/.test(e.dataset.status)).length === 3, null, { timeout: 12000 });
   assert.deepEqual((await shown()).sort(), ["CFO", "CMO", "CTO"]);
   await page.click('[data-testid="office-end"]');
   await page.waitForTimeout(200);
   assert.deepEqual(await shown(), ["COO"]);
+  // The 3D name tags carry the same status.
+  assert.equal(await page.getAttribute('[data-testid="office-name"][data-role="COO"]', "data-status"), "talking");
+  assert.equal(await page.getAttribute('[data-testid="office-name"][data-role="CFO"]', "data-status"), "listening");
   assert.equal(await stage.getAttribute("data-status"), "done");
   assert.deepEqual(page.problems(), []);
   await closeAll(page);

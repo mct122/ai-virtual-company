@@ -165,3 +165,21 @@ export function teamsInPlan(text: string, depts: { id: string; label: string }[]
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
+
+/** What an executive is doing, shown as a dot on their name tag and in the speaker strip. */
+export type ExecStatus = "walking" | "talking" | "thinking" | "listening";
+/** What a team is doing: at its desk, or working on the plan it got. */
+export type TeamStatus = "atDesk" | "working";
+
+/** An executive's status at time `t`: walking in, then talking / thinking while their line is up, else listening. */
+export function execStatus(bubble: BubbleState | undefined, walk: number): ExecStatus {
+  if (walk < 1) return "walking";
+  if (bubble?.visible) return bubble.thinking ? "thinking" : "talking";
+  return "listening";
+}
+
+/** A team's status: working once the plan reached it (the PM when it holds the plan, the named teams after the hand-off). */
+export function teamStatus(id: string, pmLit: boolean, finished: boolean, teams: string[]): TeamStatus {
+  if (id === "PM") return pmLit ? "working" : "atDesk";
+  return finished && teams.includes(id) ? "working" : "atDesk";
+}

@@ -227,11 +227,12 @@ body {
 /* 3D office (components/office-3d): labels and speech bubbles drawn over the WebGL canvas. */
 .office-tag { font-size: 11px; font-weight: 600; color: var(--color-dim); background: rgba(255, 255, 255, .9); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; }
 .office-tag.lit { background: var(--color-neon); color: #fff; box-shadow: 0 0 14px rgba(91, 95, 199, .5); }
-.office-name { font-size: 11px; font-weight: 700; color: #fff; background: var(--color-neon); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; transform: translateY(-4px); }
-.office-bubble-anchor { pointer-events: none; }
-.office-bubble { width: 220px; background: #fff; color: var(--color-fg); border-radius: 14px; padding: 9px 11px; font-size: 12px; line-height: 1.45; box-shadow: 0 8px 28px rgba(36, 36, 36, .16); opacity: 0; transform: translateY(-14px) scale(.92); transition: opacity .3s, transform .3s, translate .25s; position: relative; }
-.office-bubble.show { opacity: 1; transform: translateY(-22px) scale(1); }
-.office-bubble b { display: block; color: var(--color-neon-text); font-size: 11px; margin-bottom: 2px; }
-.office-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
-@media (max-width: 640px) { .office-bubble { width: 168px; font-size: 11px; padding: 7px 9px; } .office-tag { font-size: 10px; } }
-@media (prefers-reduced-motion: reduce) { .office-bubble { transition: none; } }
+.office-name { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--color-fg); background: rgba(255, 255, 255, .94); border: 1px solid var(--color-line); padding: 1px 7px 1px 5px; border-radius: 9999px; white-space: nowrap; transform: translateY(14px); box-shadow: 0 2px 6px rgba(36, 36, 36, .12); }
+.office-dot { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background: #8a8886; flex: none; }
+.office-dot[data-status="talking"] { background: #13a10e; box-shadow: 0 0 0 2px rgba(19, 161, 14, .25); }
+.office-dot[data-status="thinking"] { background: #c19c00; }
+.office-dot[data-status="walking"] { background: #4f6bed; }
+.office-dot[data-status="working"] { background: var(--color-neon); }
+.office-name[data-status="talking"], .office-name[data-status="thinking"] { border-color: var(--color-neon); }
+.office-tag[data-status="working"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 9999px; background: currentColor; vertical-align: 1px; }
+@media (max-width: 640px) { .office-tag { font-size: 10px; } }
