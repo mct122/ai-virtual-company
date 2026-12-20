@@ -7,6 +7,7 @@
  * the PM desk. Times use the replay timeline in lib/replay.ts, so the 3D view and the card
  * replay always agree.
  */
+import ROOM_DATA from "@/lib/office-rooms.json";
 import { FINAL_SLOT, PARALLEL_ROLES, STAGE_START, TOTAL_MS, type CardView, type ReplayView } from "@/lib/replay";
 
 export type Point = { x: number; z: number };
@@ -187,4 +188,49 @@ export function teamStatus(id: string, pmLit: boolean, finished: boolean, teams:
 /** Where a team's tag goes: `dist` from the team's centre towards the camera (orbit `angle`), so on screen it sits below the people. */
 export function tagSpot(centre: { x: number; z: number }, angle: number, dist: number): { x: number; z: number } {
   return { x: centre.x + Math.cos(angle) * dist, z: centre.z + Math.sin(angle) * dist };
+}
+
+// ---- Other meeting rooms -------------------------------------------------------------------
+// A real office runs more than one meeting at a time: while the board meets, staff meet in the
+// glass rooms along the right-hand wall. The rooms, who is in them and what they say are fictional demo
+// data (lib/office-rooms.json, Japanese with English in `*_en` fields).
+
+export type RoomLine = { who: string; text: string; text_en: string };
+export type MeetingRoom = { id: string; x: number; z: number; title: string; title_en: string; people: string[]; lines: RoomLine[] };
+export const MEETING_ROOMS: MeetingRoom[] = ROOM_DATA.rooms;
+/** Inside size of a glass meeting room: `w` along its front glass, `d` from the front glass to the back wall. */
+export const ROOM_SIZE = { w: 10, d: 8.4 };
+/** The rooms stand in a row along the right-hand (+x) wall of the open office, doors facing the office. */
+export const ROOM_WALL_X = 23;
+/** Turn of every room (radians about the vertical): its back wall faces +x. */
+export const ROOM_ANGLE = Math.PI / 2;
+/** How long each line of a side meeting stays up. */
+export const ROOM_LINE_MS = 4500;
+
+/** The line a side meeting is on after `tick` turns (it loops). */
+export function roomLineAt(room: Pick<MeetingRoom, "lines">, tick: number): RoomLine | null {
+  if (!room.lines.length) return null;
+  const n = room.lines.length;
+  return room.lines[((Math.floor(tick) % n) + n) % n];
+}
+
+/** A point given in a room's own frame (x along the glass, z towards the back wall) on the floor plan. */
+export function roomToWorld(room: Pick<MeetingRoom, "x" | "z">, local: Point, angle = ROOM_ANGLE): Point {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return { x: round(room.x + local.x * c + local.z * s), z: round(room.z - local.x * s + local.z * c) };
+}
+
+/** Seats round a room's table: people share the two long sides, alternating, from the left. */
+export function roomSeats(room: Pick<MeetingRoom, "x" | "z">, count: number, angle = ROOM_ANGLE): Point[] {
+  const perSide = Math.ceil(count / 2);
+  return Array.from({ length: count }, (_, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    const k = Math.floor(i / 2);
+    return roomToWorld(room, { x: (k - (perSide - 1) / 2) * 2.2, z: side * 1.9 }, angle);
+  });
+}
+
+/** Staff who are in a side meeting (their desk seat stays empty). */
+export function inSideMeeting(rooms: Pick<MeetingRoom, "people">[] = MEETING_ROOMS): Set<string> {
+  return new Set(rooms.flatMap(r => r.people));
 }

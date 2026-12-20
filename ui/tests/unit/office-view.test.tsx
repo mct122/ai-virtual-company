@@ -7,11 +7,11 @@ import type { Meeting } from "@/lib/replay";
 import { TOTAL_MS } from "@/lib/replay";
 
 // The Three.js scene needs WebGL; the view is tested against a stand-in that records what it is told.
-const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean; camera: string[]; insets: number[] }[] }));
+const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean; camera: string[]; insets: number[]; rooms: unknown[] }[] }));
 vi.mock("@/components/office-3d/office-scene", () => ({
   webglAvailable: () => fake.webgl,
   OfficeScene: class {
-    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false, camera: [] as string[], insets: [] as number[] };
+    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false, camera: [] as string[], insets: [] as number[], rooms: [] as unknown[] };
     constructor(...args: unknown[]) {
       if (fake.throws) throw new Error("no context");
       this.rec.args = args;
@@ -23,6 +23,8 @@ vi.mock("@/components/office-3d/office-scene", () => ({
     dispose() { this.rec.disposed = true; }
     zoomBy(f: number) { this.rec.camera.push(`zoom ${f}`); }
     resetView() { this.rec.camera.push("reset"); }
+    focusRoom(id: string | null) { this.rec.camera.push(`room ${id}`); }
+    updateRooms(r: unknown) { this.rec.rooms.push(r); }
   },
 }));
 
@@ -211,5 +213,37 @@ describe("OfficeView", () => {
     render(<OfficeView meeting={MEETING} agents={AGENTS} />);
     await flush();
     expect(screen.queryByTestId("office-camera")).toBeNull();
+  });
+
+  it("UT-UI-283 lists the board room and the side meetings, and shows a room in 3D", async () => {
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    const opts = fake.instances[0].args[3] as { rooms: { id: string; title: string }[] };
+    expect(opts.rooms.map(r => r.title)).toEqual(["Sprint planning", "Campaign review", "Contract check"]);
+    const rooms = screen.getAllByTestId("office-room");
+    expect(rooms.map(r => r.getAttribute("data-room"))).toEqual(["board", "sprint", "campaign", "contract"]);
+    expect(screen.getByRole("heading", { name: "Meeting rooms · 4" })).toBeTruthy();
+    expect(within(rooms[1]).getByText(/Alex, Drew, Blake/)).toBeTruthy();
+    expect(within(rooms[1]).getByTestId("office-room-line").textContent).toMatch(/^Alex: /);
+    const show = within(rooms[2]).getByRole("button", { name: "Show this room in 3D" });
+    fireEvent.click(show);
+    expect(fake.instances[0].camera).toContain("room campaign");
+    expect(show.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Reset the view" }));
+    expect(show.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(within(rooms[0]).getByRole("button", { name: "Show the whole floor" }));
+    expect(fake.instances[0].camera).toContain("room null");
+  });
+
+  it("UT-UI-284 side meetings move to their next line every few seconds, and stay put when still", async () => {
+    vi.useFakeTimers();
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const line = () => screen.getAllByTestId("office-room-line")[0].textContent;
+    expect(line()).toMatch(/^Alex: /);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    expect(line()).toMatch(/^Blake: /);
+    const last = fake.instances[0].rooms.at(-1) as { who: string }[];
+    expect(last[0].who).toBe("Blake");
   });
 });
