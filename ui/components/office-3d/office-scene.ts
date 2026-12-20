@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EXEC_DOORS, EXEC_ROLES, deskPositions, execStatus, seatOf, separateBoxes, teamStatus, type BubbleState } from "@/lib/office-3d";
+import { EXEC_DOORS, EXEC_ROLES, deskPositions, execStatus, seatOf, separateBoxes, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
 
 export type SceneDept = { id: string; label: string; members: string[] };
 export type SceneExec = { role: string; name: string };
@@ -71,9 +71,10 @@ export class OfficeScene {
   /** False until the shaders are compiled off the main thread (no long task on first paint). */
   private compiled = false;
   private pm?: { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement; label: string; lit: string };
-  private pods = new Map<string, { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement }>();
+  private pods = new Map<string, { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement; tagObj: CSS2DObject }>();
   /** Pixels at the top of the stage covered by the speaker strip: the scene is framed below them. */
   private topInset = 0;
+  private bottomInset = 0;
   private token: THREE.Mesh;
   /** One token per team for the fan-out at the end, and when it started (clock seconds; null = not running). */
   private fan: { mesh: THREE.Mesh; to: string }[] = [];
@@ -204,10 +205,10 @@ export class OfficeScene {
         pod.add(fig.group);
         this.staff.push({ fig, phase: j * 1.7 + i, dept: d.id });
       });
-      // The tag sits on the front edge of the desk, below the people, so it never hides their heads.
+      // The tag sits on the camera side of the team (moved in place()), so on screen it is always below the people.
       const t = this.tag(d.label, new THREE.Vector3(0, 0.4, 1.7));
       pod.add(t.obj);
-      this.pods.set(d.id, { pod, screen, tag: t.el });
+      this.pods.set(d.id, { pod, screen, tag: t.el, tagObj: t.obj });
       if (d.id === "PM") this.pm = { pod, screen, tag: t.el, label: d.label, lit: opts.pmLitLabel };
     });
 
@@ -448,6 +449,12 @@ export class OfficeScene {
     const across = 26 / Math.sqrt(tilt);
     this.cam.position.set(Math.cos(angle) * across, 44 * tilt, Math.sin(angle) * across);
     this.cam.lookAt(0, 0, 0);
+    // Team tags go on the side of each desk that faces the camera: below the people on screen, whichever way the office is turned.
+    for (const { pod, tagObj } of this.pods.values()) {
+      const c = pod.localToWorld(new THREE.Vector3(0, 0, 0.1));
+      const spot = tagSpot(c, angle, 2.1);
+      tagObj.position.copy(pod.worldToLocal(new THREE.Vector3(spot.x, 0, spot.z))).setY(0.4);
+    }
     if (this.cam.zoom !== zoom) {
       this.cam.zoom = zoom;
       this.cam.updateProjectionMatrix();
@@ -462,11 +469,11 @@ export class OfficeScene {
     this.base = aspect < 1 ? 0.04 : 0.6;
     this.sway = aspect < 1 ? 0.12 : 0.35;
     const view = aspect < 1 ? 29 / aspect : VIEW;
-    // The speaker strip covers the top of the stage: frame the office in the part below it.
-    const inset = Math.min(this.topInset, h * 0.4);
-    const extra = (view * inset) / Math.max(1, h - inset);
-    const half = (view + extra) * aspect / 2;
-    Object.assign(this.cam, { left: -half, right: half, top: view / 2 + extra, bottom: -view / 2 });
+    // The speaker strip covers the top of the stage and the status key its bottom left: frame the office between them.
+    const top = Math.min(this.topInset, h * 0.4), bottom = Math.min(this.bottomInset, h * 0.2);
+    const perPx = view / Math.max(1, h - top - bottom);
+    const half = (view + (top + bottom) * perPx) * aspect / 2;
+    Object.assign(this.cam, { left: -half, right: half, top: view / 2 + top * perPx, bottom: -view / 2 - bottom * perPx });
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
@@ -482,10 +489,11 @@ export class OfficeScene {
     this.layoutNames();
   }
 
-  /** Set the height of the speaker strip over the top of the stage, in pixels. */
-  setTopInset(px: number) {
-    if (Math.abs(px - this.topInset) < 1) return;
+  /** Set the height of the speaker strip over the top of the stage, and of the status key at its bottom, in pixels. */
+  setTopInset(px: number, bottomPx = 0) {
+    if (Math.abs(px - this.topInset) < 1 && Math.abs(bottomPx - this.bottomInset) < 1) return;
     this.topInset = px;
+    this.bottomInset = bottomPx;
     this.fit();
     this.draw();
   }
