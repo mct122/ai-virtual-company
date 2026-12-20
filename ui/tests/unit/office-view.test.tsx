@@ -151,4 +151,22 @@ describe("OfficeView", () => {
     render(<OfficeView meeting={{ instruction: "", steps: [] }} agents={[]} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the sample board meeting.");
   });
+
+  it("UT-UI-273 ends with an outcome card: the plan fans out to the teams it names, with the full text and a replay", async () => {
+    const agents = [...AGENTS, { key: "Kai", department: "マーケ" }, { key: "Lee", department: "法務" }]; // i18n-ignore: roster data
+    render(<OfficeView meeting={MEETING} agents={agents} />);
+    await flush();
+    expect(screen.queryByTestId("office-end-card")).toBeNull();
+    expect(screen.getByTestId("office-step-line")).toHaveTextContent("Step 1 of 4: CEO instruction");
+    fireEvent.click(screen.getByTestId("office-end"));
+    const card = screen.getByTestId("office-end-card");
+    expect(card).toHaveTextContent("the PM passed work to 2 teams");
+    expect(screen.getByRole("list", { name: "Teams that got work" }).textContent).toBe("MarketingEngineering");
+    expect(screen.getByRole("link", { name: "Read the full plan" })).toHaveAttribute("href", "/board-meeting");
+    expect(screen.getByTestId("office-step-line")).toHaveTextContent("Done: the plan went to the teams");
+    expect(fake.instances[0].updates.at(-1)).toMatchObject({ finished: true, teams: ["マーケ", "開発"] }); // i18n-ignore: department keys
+    fireEvent.click(screen.getByRole("button", { name: "Watch again" }));
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("playing");
+    expect(screen.queryByTestId("office-end-card")).toBeNull();
+  });
 });

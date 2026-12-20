@@ -5,7 +5,7 @@ import { ChevronsRight, LayoutList, Pause, Play, RotateCcw, SkipForward } from "
 import { useLang } from "@/lib/i18n";
 import { DEPARTMENT_EN } from "@/lib/i18n-core";
 import { STAGES, TOTAL_MS, deriveView, initialState, replayReducer, toScript, type Meeting } from "@/lib/replay";
-import { bubblesAt, liveSpeaker, planFlight, pmHasPlan, walkProgress } from "@/lib/office-3d";
+import { bubblesAt, liveSpeaker, planFlight, pmHasPlan, teamsInPlan, walkProgress } from "@/lib/office-3d";
 import { useReducedMotion } from "@/components/board-replay/use-reduced-motion";
 import type { OfficeScene, SceneDept } from "./office-scene";
 
@@ -80,9 +80,11 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   const script = toScript(meeting);
   const execs = script ? [script.agenda, ...script.parallel].map(s => ({ role: s.role, name: pick(s, "name") })) : [];
+  // Phones: the 3D name tags show the role only (the full names are on the captions).
+  const sceneExecs = captions ? execs.map(e => ({ ...e, name: e.role })) : execs;
   const depts = departmentsOf(agents, dept);
-  const sceneKey = JSON.stringify([execs, depts]);
-  const pmLit = tr("PM · 方針を受け取り WBS を作成", "PM · plan received, building the WBS");
+  const sceneKey = JSON.stringify([sceneExecs, depts]);
+  const pmLit = tr("PM · 方針を受け取りました", "PM · plan received");
   const boardRoom = tr("会議室", "Board room");
 
   // Build the scene once per language (names and labels are baked into it).
@@ -94,7 +96,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
       if (cancelled) return;
       if (!webglAvailable()) { setFailed(true); return; }
       try {
-        scene.current = new OfficeScene(el, depts, execs, { still, pmLitLabel: pmLit, boardRoomLabel: boardRoom });
+        scene.current = new OfficeScene(el, depts, sceneExecs, { still, pmLitLabel: pmLit, boardRoomLabel: boardRoom });
         setReady(r => r + 1);
       } catch { setFailed(true); }
     }).catch(() => setFailed(true));
@@ -104,6 +106,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   useEffect(() => { scene.current?.setStill(still); }, [still, ready]);
 
+  const finalText = script ? pick(script.final, "content") : "";
+  const teams = teamsInPlan(finalText, depts);
   const view = script ? deriveView(state.t, {
     agenda: pick(script.agenda, "content"),
     parallel: script.parallel.map(s => pick(s, "content")),
@@ -113,7 +117,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   useEffect(() => {
     if (!view) return;
     const plan = planFlight(state.t);
-    scene.current?.update({ walk: walkProgress(state.t), bubbles: bubblesAt(view), plan, pmLit: pmHasPlan(state.t), captions });
+    scene.current?.update({ walk: walkProgress(state.t), bubbles: bubblesAt(view), plan, pmLit: pmHasPlan(state.t), captions, teams, finished: view.finished });
   });
 
   if (!script || !view) return <div role="alert" className="px-5 md:px-10 py-10 text-soft">{tr("サンプルの取締役会議を読み込めませんでした。", "Couldn't load the sample board meeting.")}</div>;
@@ -129,7 +133,25 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const speaker = liveSpeaker(view);
   const announce = still ? "" : view.finished ? tr("リプレイ終了：方針が PM に渡りました。", "Replay finished: the plan went to the PM.")
     : speaker ? tr(`${speaker} が話しています`, `${speaker} is speaking`) : "";
-  const btn = "inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full border text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
+  const btn = "inline-flex items-center justify-center gap-1.5 h-11 md:h-9 min-w-11 px-3 sm:px-4 rounded-full border text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
+
+  const endCard = view.finished && !failed ? (
+            <div data-testid="office-end-card" className={`${captions ? "mt-3" : "absolute left-3 bottom-3 max-w-sm"} bg-panel border border-line rounded-[18px] p-4 shadow-lg`}>
+              <p className="text-xs font-semibold text-neon-text">{tr("会議の結果", "Outcome")}</p>
+              <p className="font-semibold text-fg mt-0.5">{teams.length
+                ? tr(`方針が決まり、PM から ${teams.length} チームに仕事が渡りました`, `Plan decided: the PM passed work to ${teams.length} teams`)
+                : tr("方針が決まり、PM に渡りました", "Plan decided and handed to the PM")}</p>
+              {teams.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5 mt-2" aria-label={tr("仕事を受け取ったチーム", "Teams that got work")}>
+                  {teams.map(id => <li key={id} className="text-xs font-semibold rounded-full bg-neon text-ink px-2.5 py-1">{dept(id)}</li>)}
+                </ul>
+              )}
+              <div className="flex flex-wrap gap-3 mt-3 text-sm font-semibold">
+                <Link href="/board-meeting" className="text-neon-text underline">{tr("方針の全文を読む", "Read the full plan")}</Link>
+                {!still && <button type="button" onClick={() => dispatch({ type: "RESTART" })} className="text-fg underline">{tr("もう一度見る", "Watch again")}</button>}
+              </div>
+            </div>
+  ) : null;
 
   return (
     <div className="h-full overflow-auto overflow-x-hidden" tabIndex={0} role="region" aria-label={tr("3D オフィス", "3D office")}>
@@ -137,7 +159,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="page-title text-[30px] md:text-[44px] text-fg">{tr("3D オフィス", "3D office")}</h1>
-            <p className="text-sm text-soft mt-1 max-w-2xl">{tr(
+            <p className="hidden md:block text-sm text-soft mt-1 max-w-2xl">{tr(
               "取締役会議を3Dで再生します。役員が会議室に集まって話し、決まった方針が PM に渡ります。",
               "The board meeting, replayed in 3D: the executives meet in the board room, talk it through, and the plan goes to the PM.")}</p>
           </div>
@@ -147,28 +169,28 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
           </Link>
         </header>
 
-        <div className="bg-panel border border-line rounded-[22px] p-3 pl-4 mb-4 flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-2">
+        <div className="bg-panel border border-line rounded-[22px] p-2 sm:p-3 sm:pl-4 mb-3 sm:mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex gap-2">
             <button type="button" data-testid="office-toggle" onClick={() => dispatch({ type: "TOGGLE" })} disabled={still}
               aria-label={playing ? tr("一時停止", "Pause") : tr("再生", "Play")}
               className={`${btn} ${playing ? "border-neon text-neon-text" : "bg-neon text-ink border-neon hover:bg-neon-hover"}`}>
               {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-              {playing ? tr("一時停止", "Pause") : tr("再生", "Play")}
+              <span className="hidden sm:inline">{playing ? tr("一時停止", "Pause") : tr("再生", "Play")}</span>
             </button>
             <button type="button" data-testid="office-skip" onClick={() => dispatch({ type: "SKIP" })} disabled={still || view.finished}
               aria-label={tr("次へ進む", "Skip to the next step")} className={`${btn} border-line-strong text-fg hover:border-neon`}>
-              <SkipForward size={14} aria-hidden="true" />{tr("次へ", "Skip")}
+              <SkipForward size={14} aria-hidden="true" /><span className="hidden sm:inline">{tr("次へ", "Skip")}</span>
             </button>
             <button type="button" data-testid="office-end" onClick={() => dispatch({ type: "SKIP_END" })} disabled={still || view.finished}
               aria-label={tr("最後へ飛ばす", "Skip to the end")} className={`${btn} border-line-strong text-fg hover:border-neon`}>
-              <ChevronsRight size={14} aria-hidden="true" />{tr("最後へ", "End")}
+              <ChevronsRight size={14} aria-hidden="true" /><span className="hidden sm:inline">{tr("最後へ", "End")}</span>
             </button>
             <button type="button" data-testid="office-restart" onClick={() => dispatch({ type: "RESTART" })} disabled={still}
               aria-label={tr("最初から再生", "Restart replay")} className={`${btn} border-line-strong text-fg hover:border-neon`}>
-              <RotateCcw size={14} aria-hidden="true" />{tr("最初から", "Restart")}
+              <RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">{tr("最初から", "Restart")}</span>
             </button>
           </div>
-          <div className="flex items-center gap-3 flex-1 min-w-[120px]">
+          <div className="order-last sm:order-none basis-full sm:basis-auto flex items-center gap-3 flex-1 min-w-[120px] px-1 sm:px-0">
             <div className="h-1 flex-1 rounded-full bg-line overflow-hidden" aria-hidden="true">
               <div className="h-full bg-neon" style={{ width: `${(state.t / TOTAL_MS) * 100}%` }} />
             </div>
@@ -177,12 +199,17 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
           {/* Motion on / off (kuruma.space-style choice). Disabled when the OS already asks for reduced motion. */}
           <button type="button" role="switch" aria-checked={!still} data-testid="office-motion" disabled={osReduced}
             onClick={() => setMotionOff(!motionOff)}
-            className={`${btn} ${still ? "border-line-strong text-dim" : "border-neon text-neon-text"}`}>
+            className={`${btn} ml-auto sm:ml-0 ${still ? "border-line-strong text-dim" : "border-neon text-neon-text"}`}>
             {tr("動き", "Motion")}: {still ? tr("オフ", "Off") : tr("オン", "On")}
           </button>
         </div>
 
-        <ol className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+        {/* Phones: one line for the current step, so the scene is on the first screen. */}
+        <p data-testid="office-step-line" className="md:hidden text-sm font-semibold text-fg mb-3">
+          {view.finished ? tr("完了：方針が各チームへ", "Done: the plan went to the teams")
+            : tr(`ステップ ${Math.min(view.stageIndex, 3) + 1}/4：`, `Step ${Math.min(view.stageIndex, 3) + 1} of 4: `) + stepLabels[Math.min(view.stageIndex, 3)]}
+        </p>
+        <ol className="hidden md:grid grid-cols-4 gap-2 mb-4">
           {STAGES.map((id, i) => {
             const s = view.stages[id];
             return (
@@ -198,9 +225,10 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
         <p data-testid="office-live" aria-live="polite" aria-atomic="true" className="sr-only">{announce}</p>
 
-        <div className="relative rounded-[22px] border border-line overflow-hidden bg-raised h-[62vh] min-h-[380px] max-h-[680px]"
+        <div className="relative rounded-[22px] border border-line overflow-hidden bg-raised h-[46vh] sm:h-[62vh] min-h-[380px] max-h-[680px]"
           data-testid="office-stage" data-still={still ? "true" : undefined} data-status={state.status} data-stage={view.stageIndex}>
           <div ref={host} className="absolute inset-0" />
+          {!captions && endCard}
           {failed && (
             <div role="status" data-testid="office-fallback" className="absolute inset-0 grid place-items-center p-6 text-center">
               <div className="max-w-sm">
@@ -211,6 +239,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
           )}
         </div>
+        {captions && endCard}
         {captions && (
           <ul data-testid="office-captions" className="mt-3 space-y-2">
             {execs.filter(e => bubbles[e.role]?.visible).map(e => (

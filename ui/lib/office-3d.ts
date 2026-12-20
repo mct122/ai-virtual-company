@@ -47,24 +47,39 @@ export function easeInOut(x: number): number {
 
 /** Longest bubble text, in characters; the full text stays in the card replay and the transcript. */
 export const BUBBLE_MAX = 140;
+/** Three bubbles share the board room in the parallel stage, so each one is shorter. */
+export const PARALLEL_BUBBLE_MAX = 100;
+
+/**
+ * Markdown-ish lines as one readable line: "- item" / "* item" bullets become "• item", heading marks and
+ * bold markers go, numbered items ("1. …") and Japanese "・" bullets stay as they read well inline.
+ */
+export function flattenLines(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map(line => line.trim().replace(/^#{1,6}\s+/, "").replace(/^[-*•]\s+/, "• ").replace(/\*\*|__/g, ""))
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** Bubble text: one line, cut at a word (or anywhere for Japanese) with an ellipsis. Code points, never split. */
 export function bubbleText(text: string, max = BUBBLE_MAX): string {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = flattenLines(text).replace(/\s+/g, " ").trim();
   const chars = Array.from(flat);
   if (chars.length <= max) return flat;
   const cut = chars.slice(0, max).join("");
   const atSpace = cut.lastIndexOf(" ");
-  return `${atSpace > max * 0.6 ? cut.slice(0, atSpace) : cut}…`;
+  const head = (atSpace > max * 0.6 ? cut.slice(0, atSpace) : cut).replace(/[\s•・]+$/u, "");
+  return `${head}…`;
 }
 
 export type BubbleState = { visible: boolean; thinking: boolean; text: string };
 
 /** One executive's bubble from the card the replay shows for them. A bubble stays up only while it is current. */
-export function bubbleFor(card: CardView, current: boolean): BubbleState {
+export function bubbleFor(card: CardView, current: boolean, max = BUBBLE_MAX): BubbleState {
   if (!current || card.phase === "waiting") return { visible: false, thinking: false, text: "" };
   if (card.phase === "thinking") return { visible: true, thinking: true, text: "" };
-  return { visible: true, thinking: false, text: bubbleText(card.text) };
+  return { visible: true, thinking: false, text: bubbleText(card.text, max) };
 }
 
 /**
@@ -79,7 +94,7 @@ export function bubblesAt(view: ReplayView): Record<string, BubbleState> {
   };
   PARALLEL_ROLES.forEach((role, i) => {
     const card = view.parallel[i];
-    out[role] = card ? bubbleFor(card, stage === 2) : { visible: false, thinking: false, text: "" };
+    out[role] = card ? bubbleFor(card, stage === 2, PARALLEL_BUBBLE_MAX) : { visible: false, thinking: false, text: "" };
   });
   return out;
 }
@@ -108,6 +123,44 @@ export function liveSpeaker(view: ReplayView): string | null {
   return null;
 }
 
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Vertical nudges (px, negative = up) that keep speech bubbles from overlapping on screen. Boxes are the
+ * bubbles' own positions without any nudge; the lower bubble of an overlapping pair stays and the upper one
+ * moves up, unless that would leave the stage (minTop), in which case the lower one moves down instead.
+ */
+export function separateBoxes(boxes: Box[], gap = 6, minTop = 0): number[] {
+  const order = boxes.map((b, i) => i).sort((a, b) => boxes[b].bottom - boxes[a].bottom);
+  const offsets = boxes.map(() => 0);
+  const placed: Box[] = [];
+  for (const i of order) {
+    const b = boxes[i];
+    let dy = 0;
+    for (let pass = 0; pass < boxes.length; pass++) {
+      const hit = placed.find(p => b.left < p.right + gap && b.right > p.left - gap && b.top + dy < p.bottom + gap && b.bottom + dy > p.top - gap);
+      if (!hit) break;
+      dy = hit.top - gap - b.bottom;
+    }
+    if (b.top + dy < minTop && dy < 0) {
+      // No room above: drop below everything it overlaps instead.
+      dy = 0;
+      for (const p of placed) if (b.left < p.right + gap && b.right > p.left - gap) dy = Math.max(dy, p.bottom + gap - b.top);
+    }
+    offsets[i] = Math.round(dy);
+    placed.push({ left: b.left, right: b.right, top: b.top + dy, bottom: b.bottom + dy });
+  }
+  return offsets;
+}
+
+/**
+ * Departments the final plan hands work to, in the order of the desks: a desk counts when its label (or,
+ * for Japanese text, its department key) appears in the plan text.
+ */
+export function teamsInPlan(text: string, depts: { id: string; label: string }[]): string[] {
+  const lower = text.toLowerCase();
+  return depts.filter(d => d.id !== "PM" && (lower.includes(d.label.toLowerCase()) || text.includes(d.id))).map(d => d.id);
+}
 
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;

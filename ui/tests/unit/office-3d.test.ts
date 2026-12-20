@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   BUBBLE_MAX, EXEC_DOORS, HANDOFF_MS, WALK_END, WALK_START, bubbleFor, bubbleText, bubblesAt, deskPositions,
-  easeInOut, liveSpeaker, planFlight, pmHasPlan, seatOf, walkProgress,
+  easeInOut, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, teamsInPlan, walkProgress,
 } from "@/lib/office-3d";
 import { FINAL_SLOT, PARALLEL_SLOTS, STAGE_START, TOTAL_MS, deriveView } from "@/lib/replay";
 
@@ -92,5 +92,33 @@ describe("plan hand-off and live speaker", () => {
     expect(liveSpeaker(at(PARALLEL_SLOTS[0].write + 100))).toBe("CTO");
     expect(liveSpeaker(at(STAGE_START.parallel + 100))).toBeNull();
     expect(liveSpeaker(at(FINAL_SLOT.write + 100))).toBe("COO");
+  });
+});
+
+describe("review fixes", () => {
+  it("UT-UI-270 turns list lines into one readable line (bullets, headings, bold), keeping numbers and ・", () => {
+    expect(flattenLines("Intro.\n- Standard: a\n* Add-ons: b\n## Note\n**Bold** end")).toBe("Intro. • Standard: a • Add-ons: b Note Bold end");
+    expect(flattenLines("Topics.\n1. Scope\n2. Price")).toBe("Topics. 1. Scope 2. Price");
+    expect(flattenLines("方針\n・標準\n・オプション")).toBe("方針 ・標準 ・オプション");
+    expect(bubbleText("CA$3,500.\n- With maintenance")).toBe("CA$3,500. • With maintenance");
+  });
+  it("UT-UI-271 nudges overlapping bubbles apart: the upper one moves up, or down when there is no room", () => {
+    const box = (left: number, top: number) => ({ left, top, right: left + 200, bottom: top + 80 });
+    expect(separateBoxes([box(0, 300), box(500, 300)])).toEqual([0, 0]);
+    const [a, b] = separateBoxes([box(0, 300), box(100, 260)], 6);
+    expect(a).toBe(0);
+    expect(b).toBe(300 - 6 - 340);
+    const [c, d] = separateBoxes([box(0, 40), box(50, 20)], 6, 10);
+    expect(c).toBe(0);
+    expect(20 + d).toBeGreaterThanOrEqual(40 + 80 + 6);
+    const three = separateBoxes([box(0, 300), box(60, 290), box(120, 280)], 6);
+    const tops = [300, 290, 280].map((t, i) => t + three[i]).sort((x, y) => x - y);
+    for (let i = 1; i < 3; i++) expect(tops[i] - tops[i - 1]).toBeGreaterThanOrEqual(86);
+  });
+  it("UT-UI-272 finds the teams a plan hands work to, by English label or Japanese key, never the PM", () => {
+    const depts = [{ id: "PM", label: "PM" }, { id: "開発", label: "Engineering" }, { id: "マーケ", label: "Marketing" }, { id: "法務", label: "Legal" }]; // i18n-ignore: department keys
+    expect(teamsInPlan("Assignments: Engineering - template; marketing - case study. PM builds the WBS.", depts)).toEqual(["開発", "マーケ"]); // i18n-ignore: department keys
+    expect(teamsInPlan("各部署への指示：開発＝テンプレート化、マーケ＝事例ページ", depts.map(d => ({ ...d, label: d.id })))).toEqual(["開発", "マーケ"]); // i18n-ignore: department keys
+    expect(teamsInPlan("", depts)).toEqual([]);
   });
 });
