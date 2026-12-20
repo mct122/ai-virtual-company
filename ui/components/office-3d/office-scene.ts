@@ -35,6 +35,10 @@ const EXEC_COLORS: Record<string, number> = { COO: 0x5b5fc7, CTO: 0x3a3d9e, CMO:
 const VIEW = 27;
 /** Where the camera looks when nothing is in focus: the middle of the floor, meeting rooms included. */
 const FLOOR_X = 5;
+/** Resting look point on tall (phone) stages: shifted towards the glass rooms so they sit at the bottom of the default view. */
+const PHONE_X = 9.5;
+/** Units across a tall stage: the side desks, their labels and the room glass all fit. */
+const PHONE_VIEW = 34;
 /** Resting camera angle on wide stages: from the front, turned a little, so the long floor (rooms on the right) runs across the screen. */
 const WIDE_ANGLE = Math.PI / 2 - 0.3;
 /** Hair colours: executives by role, staff in turn. */
@@ -90,9 +94,9 @@ export class OfficeScene {
   /** Point the camera looks at (moves to a meeting room when one is in focus), and where it is heading. */
   private look = new THREE.Vector3(3, 0, 0);
   private lookGoal = new THREE.Vector3(3, 0, 0);
-  /** Resting look point: the whole floor on wide stages; the open office on tall (phone) stages, rooms a tap away. */
+  /** Resting look point: the whole floor on wide stages; on tall (phone) stages the open office with the glass rooms along the bottom. */
   private home = new THREE.Vector3(3, 0, 0);
-  private rooms = new Map<string, { title: HTMLDivElement; line: HTMLDivElement; names: Map<string, HTMLDivElement>; centre: THREE.Vector3 }>();
+  private rooms = new Map<string, { title: HTMLDivElement; say: HTMLSpanElement; line: HTMLDivElement; names: Map<string, HTMLDivElement>; centre: THREE.Vector3 }>();
 
   constructor(private host: HTMLElement, depts: SceneDept[], execs: SceneExec[], opts: { still: boolean; pmLitLabel: string; boardRoomLabel: string; rooms?: SceneRoom[] }) {
     this.still = opts.still;
@@ -350,7 +354,10 @@ export class OfficeScene {
     this.view.moved = true;
     this.host.dataset.camera = "moved";
     this.host.dataset.focus = id ?? "";
-    for (const [rid, r] of this.rooms) r.line.classList.toggle("on", rid === id);
+    for (const [rid, r] of this.rooms) {
+      r.line.classList.toggle("on", rid === id);
+      r.title.classList.toggle("focused", rid === id);
+    }
     this.draw();
   }
 
@@ -360,6 +367,7 @@ export class OfficeScene {
       const room = this.rooms.get(r.id);
       if (!room) continue;
       room.line.textContent = r.line ? `${r.who}: ${r.line}` : "";
+      room.say.textContent = r.line ? `${r.who}: ${r.line}` : "";
       for (const [who, el] of room.names) {
         const st = who === r.who ? "talking" : "listening";
         el.dataset.status = st;
@@ -435,9 +443,15 @@ export class OfficeScene {
         names.set(who, name);
       });
       const info = rooms.find(r => r.id === room.id);
-      const title = this.tag(info?.title ?? room.title_en, new THREE.Vector3(w / 2 - 1.2, 1.9, 0));
+      // Wide stages: at the end of the room, clear of the people. Phones look along the rooms, so the name goes over the glass front instead.
+      const title = this.tag(info?.title ?? room.title_en, this.small ? new THREE.Vector3(0, 1.9, -d / 2 - 0.2) : new THREE.Vector3(w / 2 - 1.2, 1.9, 0));
       title.el.classList.add("office-tag--room");
       title.el.dataset.room = room.id;
+      // Who is speaking and the start of what they say, under the room name, so every meeting reads at a glance (wide stages).
+      const say = document.createElement("span");
+      say.className = "office-room-say";
+      say.dataset.testid = "office-room-say";
+      title.el.append(say);
       g.add(title.obj);
       const lineEl = document.createElement("div");
       lineEl.className = "office-room-line";
@@ -445,7 +459,7 @@ export class OfficeScene {
       const lineObj = new CSS2DObject(lineEl);
       lineObj.position.set(0, 3.4, 0.4);
       g.add(lineObj);
-      this.rooms.set(room.id, { title: title.el, line: lineEl, names, centre });
+      this.rooms.set(room.id, { title: title.el, say, line: lineEl, names, centre });
     });
   }
 
@@ -533,7 +547,10 @@ export class OfficeScene {
     this.lookGoal.copy(this.home);
     this.host.dataset.camera = "auto";
     this.host.dataset.focus = "";
-    for (const r of this.rooms.values()) r.line.classList.remove("on");
+    for (const r of this.rooms.values()) {
+      r.line.classList.remove("on");
+      r.title.classList.remove("focused");
+    }
     this.draw();
   }
 
@@ -595,11 +612,11 @@ export class OfficeScene {
     const aspect = w / h;
     // Tall stages (phones): look along the long side of the office, so it fills the height and the
     // people come out larger; 29 units across keeps the side desks and their labels inside the stage.
-    this.base = aspect < 1 ? 0.04 : WIDE_ANGLE;
-    this.sway = aspect < 1 ? 0.12 : 0.22;
-    this.home.set(aspect < 1 ? 0 : FLOOR_X, 0, 0);
+    this.base = aspect < 1 ? 0 : WIDE_ANGLE;
+    this.sway = aspect < 1 ? 0.05 : 0.22;
+    this.home.set(aspect < 1 ? PHONE_X : FLOOR_X, 0, 0);
     if (!this.host.dataset.focus) this.lookGoal.copy(this.home);
-    const view = aspect < 1 ? 29 / aspect : VIEW;
+    const view = aspect < 1 ? PHONE_VIEW / aspect : VIEW;
     // The speaker strip covers the top of the stage and the status key its bottom left: frame the office between them.
     const top = Math.min(this.topInset, h * 0.4), bottom = Math.min(this.bottomInset, h * 0.2);
     const perPx = view / Math.max(1, h - top - bottom);

@@ -152,7 +152,7 @@ test("ST-097 3D office: linked from the board meeting page and back", { timeout:
   await closeAll(page);
 });
 
-test("ST-099 3D office: side meetings run in the glass rooms, and a room can be shown in 3D", { timeout: 60000 }, async () => {
+test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, are in the phone view, and a room can be shown in 3D", { timeout: 60000 }, async () => {
   const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
   await open(page, "/board-meeting/office");
   const kind = await sceneOrFallback(page);
@@ -167,6 +167,10 @@ test("ST-099 3D office: side meetings run in the glass rooms, and a room can be 
   if (kind === "scene") {
     // Eight people sit in the three rooms, each with a name tag; their desks keep an empty seat.
     assert.equal(await page.locator('[data-testid="office-room-person"]').count(), 8);
+    // On a wide stage every room shows who is speaking and the start of the line under its name.
+    const says = await page.locator('.office-tag--room [data-testid="office-room-say"]').evaluateAll(els => els.map(e => e.textContent));
+    assert.equal(says.length, 3);
+    for (const t of says) assert.match(t, /^\w+: \S/);
     const host = page.locator('[data-testid="office-stage"] > div').first();
     const show = page.locator('[data-room="campaign"] [data-testid="office-room-show"]');
     await show.click();
@@ -174,9 +178,26 @@ test("ST-099 3D office: side meetings run in the glass rooms, and a room can be 
     assert.equal(await host.getAttribute("data-focus"), "campaign");
     assert.equal(await host.getAttribute("data-camera"), "moved");
     assert.equal(await page.locator('.office-room-line.on[data-room="campaign"]').count(), 1);
+    // A focused room shows its full line, so the short one under its name is hidden.
+    assert.equal(await page.locator('.office-tag--room[data-room="campaign"] [data-testid="office-room-say"]').isVisible(), false);
     await page.click('[data-testid="office-reset-view"]');
     assert.equal(await host.getAttribute("data-focus"), "");
     assert.equal(await show.getAttribute("aria-pressed"), "false");
+  }
+  if (kind === "scene") {
+    // On a phone the three rooms are in the default view: their names sit inside the stage, with only the speaker's tag shown.
+    const phone = await newPage(browser, { viewport: { width: 390, height: 844 } });
+    await open(phone, "/board-meeting/office");
+    await sceneOrFallback(phone);
+    await phone.waitForTimeout(800);
+    const stage = await phone.locator('[data-testid="office-stage"]').boundingBox();
+    const titles = await phone.locator(".office-tag--room").evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON()));
+    assert.equal(titles.length, 3);
+    for (const t of titles) assert.ok(t.left >= stage.x && t.right <= stage.x + stage.width && t.top >= stage.y && t.bottom <= stage.y + stage.height, "room name inside the phone stage");
+    const shown = await phone.locator('[data-testid="office-room-person"]').evaluateAll(els => els.filter(e => getComputedStyle(e).display !== "none").map(e => e.dataset.status));
+    assert.deepEqual(shown, ["talking", "talking", "talking"]);
+    assert.deepEqual(phone.problems(), []);
+    await closeAll(phone);
   }
   await page.locator('[data-lang="ja"]').first().click();
   await page.waitForFunction(() => document.querySelector("#office-rooms-title")?.textContent?.includes("会議室 · 4"));
