@@ -330,7 +330,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
         <p data-testid="office-live" aria-live="polite" aria-atomic="true" className="sr-only">{announce}</p>
 
-        <div className="relative rounded-[22px] border border-line overflow-hidden bg-raised h-[46vh] sm:h-[62vh] min-h-[380px] max-h-[680px]"
+        <div className="relative rounded-[22px] border border-line overflow-hidden bg-raised h-[54vh] sm:h-[62vh] min-h-[400px] max-h-[680px]"
           data-testid="office-stage" data-still={still ? "true" : undefined} data-status={state.status} data-stage={view.stageIndex}>
           <div ref={host} className="absolute inset-0" />
           {!failed && (
