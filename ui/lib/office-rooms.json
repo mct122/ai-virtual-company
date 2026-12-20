@@ -1,0 +1,100 @@
+{
+  "rooms": [
+    {
+      "id": "sprint",
+      "x": 28.8,
+      "z": -10.6,
+      "title": "スプリント計画",
+      "title_en": "Sprint planning",
+      "people": [
+        "Alex",
+        "Drew",
+        "Blake"
+      ],
+      "lines": [
+        {
+          "who": "Alex",
+          "text": "今週はログイン画面の改修を先に片づけたい。",
+          "text_en": "I'd like to finish the login screen rework first this week."
+        },
+        {
+          "who": "Blake",
+          "text": "テストは水曜までに書きます。端末は3種類で確認します。",
+          "text_en": "I'll have the tests by Wednesday, checked on three devices."
+        },
+        {
+          "who": "Drew",
+          "text": "API の変更は小さいので、明日レビューに出せます。",
+          "text_en": "The API change is small; I can put it up for review tomorrow."
+        },
+        {
+          "who": "Alex",
+          "text": "じゃあ金曜にリリース、問題があれば翌週に回そう。",
+          "text_en": "Then we release on Friday; anything risky moves to next week."
+        }
+      ]
+    },
+    {
+      "id": "campaign",
+      "x": 28.8,
+      "z": 0,
+      "title": "キャンペーン振り返り",
+      "title_en": "Campaign review",
+      "people": [
+        "Sam",
+        "Jordan",
+        "Casey"
+      ],
+      "lines": [
+        {
+          "who": "Casey",
+          "text": "先月の広告はクリック率2.1%、目標の1.8%を上回りました。",
+          "text_en": "Last month's ads got a 2.1% click rate, above the 1.8% goal."
+        },
+        {
+          "who": "Sam",
+          "text": "動画の方が反応がいい。次は短い動画を3本作ろう。",
+          "text_en": "Video did better. Let's make three short videos next."
+        },
+        {
+          "who": "Jordan",
+          "text": "予算は今の範囲で収まります。CFO 確認は不要です。",
+          "text_en": "It fits the current budget, so no CFO sign-off is needed."
+        },
+        {
+          "who": "Casey",
+          "text": "2週間後にまた数字を見て判断しましょう。",
+          "text_en": "Let's look at the numbers again in two weeks."
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "x": 28.8,
+      "z": 10.6,
+      "title": "契約チェック",
+      "title_en": "Contract check",
+      "people": [
+        "Logan",
+        "Parker"
+      ],
+      "lines": [
+        {
+          "who": "Logan",
+          "text": "新しい取引先の契約、支払い条件が60日になっています。",
+          "text_en": "The new supplier's contract says payment in 60 days."
+        },
+        {
+          "who": "Parker",
+          "text": "うちの標準は30日です。資金繰りを考えると30日にしたい。",
+          "text_en": "Our standard is 30 days; for cash flow I'd rather keep 30."
+        },
+        {
+          "who": "Logan",
+          "text": "では30日で修正案を返します。ほかの条項は問題なしです。",
+          "text_en": "Then I'll send back a 30-day redline. The rest is fine."
+        }
+      ]
+    }
+  ]
+}

@@ -5,9 +5,9 @@ import { ChevronsRight, LayoutList, Pause, Play, RotateCcw, SkipForward } from "
 import { useLang } from "@/lib/i18n";
 import { DEPARTMENT_EN } from "@/lib/i18n-core";
 import { STAGES, TOTAL_MS, deriveView, initialState, replayReducer, toScript, type Meeting } from "@/lib/replay";
-import { bubblesAt, execStatus, liveSpeaker, planFlight, pmHasPlan, teamsInPlan, walkProgress, type ExecStatus } from "@/lib/office-3d";
+import { MEETING_ROOMS, ROOM_LINE_MS, bubblesAt, execStatus, liveSpeaker, planFlight, pmHasPlan, roomLineAt, teamsInPlan, walkProgress, type ExecStatus } from "@/lib/office-3d";
 import { useReducedMotion } from "@/components/board-replay/use-reduced-motion";
-import type { OfficeScene, SceneDept } from "./office-scene";
+import type { OfficeScene, SceneDept, SceneRoom } from "./office-scene";
 
 /** Timer resolution while playing (the scene draws at the screen's own rate in between). */
 export const OFFICE_TICK_MS = 50;
@@ -73,6 +73,14 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const scene = useRef<OfficeScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(0);
+  // Side meetings move on to their next line every few seconds (they stay on their first line when still).
+  const [roomTick, setRoomTick] = useState(0);
+  const [focus, setFocus] = useState<string | null>(null);
+  useEffect(() => {
+    if (still) return;
+    const id = setInterval(() => setRoomTick(n => n + 1), ROOM_LINE_MS);
+    return () => clearInterval(id);
+  }, [still]);
 
   useEffect(() => {
     if (!playing) return;
@@ -92,7 +100,12 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const depts = departmentsOf(agents, dept);
   const sceneKey = JSON.stringify([sceneExecs, depts]);
   const pmLit = tr("PM · 方針を受け取りました", "PM · plan received");
-  const boardRoom = tr("会議室", "Board room");
+  const boardRoom = tr("役員会議室", "Board room");
+  const rooms: SceneRoom[] = MEETING_ROOMS.map(r => {
+    const line = roomLineAt(r, still ? 0 : roomTick);
+    return { id: r.id, title: pick(r, "title"), who: line?.who ?? "", line: line ? pick(line, "text") : "" };
+  });
+  const roomTitles = rooms.map(r => r.title).join("|");
 
   // Build the scene once per language (names and labels are baked into it).
   useEffect(() => {
@@ -103,13 +116,14 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
       if (cancelled) return;
       if (!webglAvailable()) { setFailed(true); return; }
       try {
-        scene.current = new OfficeScene(el, depts, sceneExecs, { still, pmLitLabel: pmLit, boardRoomLabel: boardRoom });
+        scene.current = new OfficeScene(el, depts, sceneExecs, { still, pmLitLabel: pmLit, boardRoomLabel: boardRoom, rooms });
+        setFocus(null);
         setReady(r => r + 1);
       } catch { setFailed(true); }
     }).catch(() => setFailed(true));
     return () => { cancelled = true; scene.current?.dispose(); scene.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when names or labels change
-  }, [sceneKey, pmLit, boardRoom]);
+  }, [sceneKey, pmLit, boardRoom, roomTitles]);
 
   useEffect(() => { scene.current?.setStill(still); }, [still, ready]);
 
@@ -119,8 +133,20 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
     scene.current?.setTopInset(small ? 0 : STRIP_INSET, small ? 0 : LEGEND_INSET);
   }, [small, ready]);
 
+  const roomsKey = rooms.map(r => r.line).join("|");
+  useEffect(() => { scene.current?.updateRooms(rooms); },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rooms follows roomsKey
+    [roomsKey, ready]);
+
+  function showRoom(id: string | null) {
+    setFocus(id);
+    scene.current?.focusRoom(id);
+    // On phones the room list is below the stage: bring the stage into view to show the room.
+    if (small) host.current?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+  }
+
   function cameraAction(key: "in" | "out" | "reset") {
-    if (key === "reset") scene.current?.resetView();
+    if (key === "reset") { setFocus(null); scene.current?.resetView(); }
     else scene.current?.zoomBy(key === "in" ? 1.25 : 0.8);
   }
 
@@ -239,8 +265,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
           <div className="min-w-0">
             <h1 className="page-title text-[30px] md:text-[44px] text-fg">{tr("3D オフィス", "3D office")}</h1>
             <p className="hidden md:block text-sm text-soft mt-1 max-w-2xl">{tr(
-              "取締役会議を3Dで再生します。役員が会議室に集まって話し、決まった方針が PM に渡ります。",
-              "The board meeting, replayed in 3D: the executives meet in the board room, talk it through, and the plan goes to the PM.")}</p>
+              "取締役会議を3Dで再生します。役員が役員会議室に集まって話し、決まった方針が PM に渡ります。右側のガラスの会議室では、社員の別の会議が同時に進んでいます。",
+              "The board meeting, replayed in 3D: the executives meet in the board room, talk it through, and the plan goes to the PM. In the glass rooms on the right, staff hold their own meetings at the same time.")}</p>
           </div>
           <Link href="/board-meeting" data-testid="office-to-cards"
             className="inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full border border-line-strong text-sm font-semibold text-fg hover:border-neon">
@@ -335,9 +361,35 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
         {small && !failed && speakerStrip}
         {small && endCard}
         {small && legend}
+        {!failed && (
+          <section data-testid="office-rooms" aria-labelledby="office-rooms-title" className="mt-4">
+            <h2 id="office-rooms-title" className="text-base font-semibold text-fg mb-2">{tr(`会議室 · ${rooms.length + 1}`, `Meeting rooms · ${rooms.length + 1}`)}</h2>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <li data-testid="office-room" data-room="board" className={`rounded-[16px] border bg-panel p-3 text-sm ${focus === null ? "border-neon" : "border-line"}`}>
+                <p className="font-semibold text-fg">{boardRoom}</p>
+                <p className="text-xs text-soft mt-0.5">{tr("取締役会議（このリプレイ）", "Board meeting (this replay)")} · {execs.map(e => e.role).join(", ")}</p>
+                <p className="text-[12.5px] text-fg mt-1.5 line-clamp-2">{view.finished ? tr("方針が決まり PM に渡りました。", "The plan is decided and with the PM.") : speaker ? tr(`${speaker} が発言中`, `${speaker} is speaking`) : tr("役員が集まっています。", "The executives are gathering.")}</p>
+                <button type="button" onClick={() => showRoom(null)} aria-pressed={focus === null} data-testid="office-room-show"
+                  className="mt-2 text-xs font-semibold text-neon-text underline">{tr("フロア全体を見る", "Show the whole floor")}</button>
+              </li>
+              {rooms.map(r => {
+                const people = MEETING_ROOMS.find(m => m.id === r.id)?.people ?? [];
+                return (
+                  <li key={r.id} data-testid="office-room" data-room={r.id} className={`rounded-[16px] border bg-panel p-3 text-sm ${focus === r.id ? "border-neon" : "border-line"}`}>
+                    <p className="font-semibold text-fg">{r.title}</p>
+                    <p className="text-xs text-soft mt-0.5">{tr(`${people.length}人`, `${people.length} people`)} · {people.join(", ")}</p>
+                    <p data-testid="office-room-line" className="text-[12.5px] text-fg mt-1.5 line-clamp-3"><b>{r.who}</b>: {r.line}</p>
+                    <button type="button" onClick={() => showRoom(r.id)} aria-pressed={focus === r.id} data-testid="office-room-show"
+                      className="mt-2 text-xs font-semibold text-neon-text underline">{tr("3Dでこの部屋を見る", "Show this room in 3D")}</button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         <p className="text-xs text-dim mt-3">{tr(
-          "発言は要約です。全文はカード表示にあります。役員と社員はデモ用の架空の人物です。",
-          "Lines are shortened; the full text is in the card view. The executives and staff are fictional demo characters.")}</p>
+          "発言は要約です。全文はカード表示にあります。役員と社員、ほかの会議の内容はデモ用の架空のものです。",
+          "Lines are shortened; the full text is in the card view. The executives, staff and side meetings are fictional demo content.")}</p>
       </div>
     </div>
   );

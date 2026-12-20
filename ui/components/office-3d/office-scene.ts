@@ -12,10 +12,12 @@
 import * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EXEC_DOORS, EXEC_ROLES, deskPositions, execStatus, seatOf, separateBoxes, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
+import { EXEC_DOORS, EXEC_ROLES, MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, deskPositions, execStatus, inSideMeeting, roomSeats, seatOf, separateBoxes, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
 
 export type SceneDept = { id: string; label: string; members: string[] };
 export type SceneExec = { role: string; name: string };
+/** What a side meeting shows: its title, and who is speaking now and what they say. */
+export type SceneRoom = { id: string; title: string; who: string; line: string };
 export type SceneState = {
   walk: number;
   bubbles: Record<string, BubbleState>;
@@ -30,7 +32,11 @@ export type SceneState = {
 const ACCENT = 0x5b5fc7;
 const DEPT_COLORS = [0x5b5fc7, 0x4f6bed, 0x8764b8, 0x2aa0a4, 0x498205, 0x605e5c, 0xc239b3, 0xe3008c, 0x0078d4, 0x00a3ad, 0xca5010];
 const EXEC_COLORS: Record<string, number> = { COO: 0x5b5fc7, CTO: 0x3a3d9e, CMO: 0xc4157a, CFO: 0x3f7a0a };
-const VIEW = 24;
+const VIEW = 27;
+/** Where the camera looks when nothing is in focus: the middle of the floor, meeting rooms included. */
+const FLOOR_X = 5;
+/** Resting camera angle on wide stages: from the front, turned a little, so the long floor (rooms on the right) runs across the screen. */
+const WIDE_ANGLE = Math.PI / 2 - 0.3;
 /** Hair colours: executives by role, staff in turn. */
 const EXEC_HAIR: Record<string, number> = { COO: 0x3b2a20, CTO: 0x111111, CMO: 0x8a4b22, CFO: 0x5a5a5a };
 const STAFF_HAIR = [0x2b1d16, 0x6b3f22, 0x111111, 0xb07a3c, 0x4a3426, 0x8c8c8c];
@@ -58,9 +64,9 @@ export class OfficeScene {
   private disposed = false;
   private still: boolean;
   /** Camera the visitor can move: orbit angle, height factor and zoom. `moved` stops the drift until reset. */
-  private view = { angle: 0.6, tilt: 1, zoom: 1, moved: false };
+  private view = { angle: WIDE_ANGLE, tilt: 1, zoom: 1, moved: false };
   /** Resting camera angle and drift: diagonal on wide stages; on tall (phone) stages the long side of the office runs up the screen. */
-  private base = 0.6;
+  private base = WIDE_ANGLE;
   private sway = 0.35;
   private pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
@@ -81,8 +87,14 @@ export class OfficeScene {
   private fanStart: number | null = null;
   private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private resize: ResizeObserver;
+  /** Point the camera looks at (moves to a meeting room when one is in focus), and where it is heading. */
+  private look = new THREE.Vector3(3, 0, 0);
+  private lookGoal = new THREE.Vector3(3, 0, 0);
+  /** Resting look point: the whole floor on wide stages; the open office on tall (phone) stages, rooms a tap away. */
+  private home = new THREE.Vector3(3, 0, 0);
+  private rooms = new Map<string, { title: HTMLDivElement; line: HTMLDivElement; names: Map<string, HTMLDivElement>; centre: THREE.Vector3 }>();
 
-  constructor(private host: HTMLElement, depts: SceneDept[], execs: SceneExec[], opts: { still: boolean; pmLitLabel: string; boardRoomLabel: string }) {
+  constructor(private host: HTMLElement, depts: SceneDept[], execs: SceneExec[], opts: { still: boolean; pmLitLabel: string; boardRoomLabel: string; rooms?: SceneRoom[] }) {
     this.still = opts.still;
     this.small = Math.min(host.clientWidth, window.innerWidth) < 640;
     this.renderer = new THREE.WebGLRenderer({ antialias: !this.small, powerPreference: "high-performance" });
@@ -121,16 +133,16 @@ export class OfficeScene {
     this.scene.add(sun);
 
     // A warm wooden floor with plank lines, so the office reads as a room from above.
-    const floor = new THREE.Mesh(new RoundedBoxGeometry(46, 0.6, 32, 3, 0.3), new THREE.MeshStandardMaterial({ color: 0xead9bf, roughness: 0.85 }));
-    floor.position.y = -0.3;
+    const floor = new THREE.Mesh(new RoundedBoxGeometry(56, 0.6, 32, 3, 0.3), new THREE.MeshStandardMaterial({ color: 0xead9bf, roughness: 0.85 }));
+    floor.position.set(FLOOR_X, -0.3, 0);
     floor.receiveShadow = true;
     this.scene.add(floor);
     const planks: THREE.Vector3[] = [];
-    for (let z = -15.2; z <= 15.2; z += 0.8) planks.push(new THREE.Vector3(-22.6, 0.01, z), new THREE.Vector3(22.6, 0.01, z));
+    for (let z = -15.2; z <= 15.2; z += 0.8) planks.push(new THREE.Vector3(-22.6, 0.01, z), new THREE.Vector3(ROOM_WALL_X - 0.4, 0.01, z));
     this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(planks), new THREE.LineBasicMaterial({ color: 0xd9c4a3 })));
     // Low outer walls.
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.8 });
-    for (const [w, d, x, z] of [[46, 0.4, 0, -16], [46, 0.4, 0, 16], [0.4, 32, -23, 0], [0.4, 32, 23, 0]] as const) {
+    for (const [w, d, x, z] of [[56, 0.4, FLOOR_X, -16], [56, 0.4, FLOOR_X, 16], [0.4, 32, -23, 0], [0.4, 32, 33, 0]] as const) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), wallMat);
       m.position.set(x, 0.45, z);
       m.castShadow = m.receiveShadow = true;
@@ -173,6 +185,8 @@ export class OfficeScene {
     this.scene.add(edge);
     this.scene.add(this.tag(opts.boardRoomLabel, new THREE.Vector3(-6.2, 2.9, 0)).obj);
     this.furnish();
+    const away = inSideMeeting();
+    this.buildRooms(opts.rooms ?? []);
 
     // Department desks.
     const deskMat = new THREE.MeshStandardMaterial({ color: 0xf3f3f8, roughness: 0.5 });
@@ -195,12 +209,14 @@ export class OfficeScene {
       desk.castShadow = desk.receiveShadow = true;
       pod.add(desk);
       const screen = new THREE.MeshStandardMaterial({ color: 0x2b2b35, emissive: ACCENT, emissiveIntensity: 0 });
-      d.members.forEach((_, j) => {
+      d.members.forEach((_member, j) => {
         const x = (j - (d.members.length - 1) / 2) * 1.4;
         const s = new THREE.Mesh(screenGeo, screen);
         s.position.set(x, 1.25, 1.0);
         pod.add(s);
-        const fig = this.figure(DEPT_COLORS[i % DEPT_COLORS.length], 1.15, STAFF_HAIR[(i * 3 + j) % STAFF_HAIR.length]);
+        // Someone in a side meeting leaves an empty seat at the desk.
+        if (away.has(d.members[j])) return;
+        const fig = this.figure(DEPT_COLORS[i % DEPT_COLORS.length], 1.35, STAFF_HAIR[(i * 3 + j) % STAFF_HAIR.length]);
         fig.group.position.set(x, 0, -0.35);
         pod.add(fig.group);
         this.staff.push({ fig, phase: j * 1.7 + i, dept: d.id });
@@ -215,7 +231,7 @@ export class OfficeScene {
     // Executives: avatars with a status dot and their name at their feet.
     for (const ex of execs) {
       if (!(EXEC_ROLES as readonly string[]).includes(ex.role)) continue;
-      const fig = this.figure(EXEC_COLORS[ex.role] ?? ACCENT, 1.5, EXEC_HAIR[ex.role]);
+      const fig = this.figure(EXEC_COLORS[ex.role] ?? ACCENT, 1.7, EXEC_HAIR[ex.role]);
       const door = EXEC_DOORS[ex.role];
       const seat = seatOf(ex.role);
       fig.group.position.set(door.x, 0, door.z);
@@ -325,6 +341,114 @@ export class OfficeScene {
     }
   }
 
+  /** Bring a meeting room to the middle of the stage, close up; null goes back to the whole floor. */
+  focusRoom(id: string | null) {
+    const room = id ? this.rooms.get(id) : null;
+    if (!room) return this.resetView();
+    this.lookGoal.copy(room.centre);
+    this.view.zoom = 2;
+    this.view.moved = true;
+    this.host.dataset.camera = "moved";
+    this.host.dataset.focus = id ?? "";
+    for (const [rid, r] of this.rooms) r.line.classList.toggle("on", rid === id);
+    this.draw();
+  }
+
+  /** The current line of each side meeting: the speaker's name tag lights and the line shows over the room. */
+  updateRooms(rooms: SceneRoom[]) {
+    for (const r of rooms) {
+      const room = this.rooms.get(r.id);
+      if (!room) continue;
+      room.line.textContent = r.line ? `${r.who}: ${r.line}` : "";
+      for (const [who, el] of room.names) {
+        const st = who === r.who ? "talking" : "listening";
+        el.dataset.status = st;
+        (el.firstElementChild as HTMLElement | null)?.setAttribute("data-status", st);
+      }
+    }
+    if (this.still || !this.frame) this.draw();
+  }
+
+  /** Glass meeting rooms along the right-hand wall, each with a table, chairs, a screen and the people in that meeting. */
+  private buildRooms(rooms: SceneRoom[]) {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xd7e6f7, transparent: true, opacity: 0.25, roughness: 0.1, depthWrite: false });
+    const frame = new THREE.MeshStandardMaterial({ color: 0x9aa3b5, roughness: 0.5 });
+    const carpetMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: 0.95 });
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0xfafaff, roughness: 0.35 });
+    const chairMat = new THREE.MeshStandardMaterial({ color: 0x5c5f7a, roughness: 0.6 });
+    const screenMat = new THREE.MeshStandardMaterial({ color: 0x23244f, emissive: 0x4f6bed, emissiveIntensity: 0.4, roughness: 0.3 });
+    const { w, d } = ROOM_SIZE;
+    const H = 1.1;
+    MEETING_ROOMS.forEach((room, ri) => {
+      // Built in the room's own frame (x along the glass, z towards the back wall), then turned into place.
+      const g = new THREE.Group();
+      g.position.set(room.x, 0, room.z);
+      g.rotation.y = ROOM_ANGLE;
+      this.scene.add(g);
+      const pane = (len: number, alongX: boolean, x: number, z: number) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : 0.12, H, alongX ? 0.12 : len), glass);
+        m.position.set(x, H / 2, z);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : 0.16, 0.1, alongX ? 0.16 : len), frame);
+        top.position.set(x, H, z);
+        g.add(m, top);
+      };
+      const front = -d / 2 - 0.3;
+      // Front glass with a door gap near one end; glass between rooms.
+      const gap = 2;
+      const mainLen = w - gap - 1;
+      pane(mainLen, true, -w / 2 + mainLen / 2, front);
+      pane(1, true, w / 2 - 0.5, front);
+      if (ri === 0) pane(d + 0.6, false, w / 2 + 0.3, 0);
+      pane(d + 0.6, false, -w / 2 - 0.3, 0);
+      const carpet = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.4, d + 0.6), carpetMat);
+      carpet.rotation.x = -Math.PI / 2;
+      carpet.position.y = 0.02;
+      carpet.receiveShadow = true;
+      g.add(carpet);
+      const table = new THREE.Mesh(new RoundedBoxGeometry(Math.max(4.4, room.people.length * 1.6), 0.2, 2.2, 2, 0.08), tableMat);
+      table.position.y = 0.9;
+      table.castShadow = table.receiveShadow = true;
+      g.add(table);
+      const screen = new THREE.Mesh(new RoundedBoxGeometry(3.4, 1.7, 0.1, 2, 0.05), screenMat);
+      screen.position.set(0, 1.7, d / 2 + 0.1);
+      g.add(screen);
+      const names = new Map<string, HTMLDivElement>();
+      const centre = new THREE.Vector3(room.x, 0, room.z);
+      roomSeats(room, room.people.length).forEach((seat, i) => {
+        const who = room.people[i];
+        const fig = this.figure(DEPT_COLORS[(ri * 3 + i) % DEPT_COLORS.length], 1.35, STAFF_HAIR[(ri + i * 2) % STAFF_HAIR.length]);
+        fig.group.position.set(seat.x, 0, seat.z);
+        fig.group.lookAt(centre);
+        this.scene.add(fig.group);
+        const chair = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.16, 0.9, 2, 0.06), chairMat);
+        const out = new THREE.Vector3(seat.x, 0, seat.z).sub(centre).setY(0).normalize().multiplyScalar(0.35);
+        chair.position.set(seat.x + out.x, 0.55, seat.z + out.z);
+        this.scene.add(chair);
+        const name = document.createElement("div");
+        name.className = "office-name office-name--room";
+        name.dataset.testid = "office-room-person";
+        const dot = document.createElement("span");
+        dot.className = "office-dot";
+        dot.setAttribute("aria-hidden", "true");
+        name.append(dot, document.createTextNode(who));
+        fig.group.add(new CSS2DObject(name));
+        names.set(who, name);
+      });
+      const info = rooms.find(r => r.id === room.id);
+      const title = this.tag(info?.title ?? room.title_en, new THREE.Vector3(w / 2 - 1.2, 1.9, 0));
+      title.el.classList.add("office-tag--room");
+      title.el.dataset.room = room.id;
+      g.add(title.obj);
+      const lineEl = document.createElement("div");
+      lineEl.className = "office-room-line";
+      lineEl.dataset.room = room.id;
+      const lineObj = new CSS2DObject(lineEl);
+      lineObj.position.set(0, 3.4, 0.4);
+      g.add(lineObj);
+      this.rooms.set(room.id, { title: title.el, line: lineEl, names, centre });
+    });
+  }
+
   setStill(still: boolean) {
     this.still = still;
     if (!still && !this.frame) this.loop();
@@ -406,7 +530,10 @@ export class OfficeScene {
   /** Back to the starting view; the gentle drift resumes. */
   resetView() {
     this.view = { angle: this.driftAngle(), tilt: 1, zoom: 1, moved: false };
+    this.lookGoal.copy(this.home);
     this.host.dataset.camera = "auto";
+    this.host.dataset.focus = "";
+    for (const r of this.rooms.values()) r.line.classList.remove("on");
     this.draw();
   }
 
@@ -440,6 +567,7 @@ export class OfficeScene {
     this.token.rotation.y = T * 3;
     this.stepFan(T);
     if (!this.view.moved) this.view.angle = this.base + Math.sin(T * 0.08) * this.sway;
+    this.look.lerp(this.lookGoal, 0.08);
     this.place();
   }
 
@@ -447,8 +575,9 @@ export class OfficeScene {
     const { angle, tilt, zoom } = this.view;
     // A high, mostly top-down view (like a floor plan), turned a little so the avatars still read as 3D.
     const across = 26 / Math.sqrt(tilt);
-    this.cam.position.set(Math.cos(angle) * across, 44 * tilt, Math.sin(angle) * across);
-    this.cam.lookAt(0, 0, 0);
+    const L = this.look;
+    this.cam.position.set(L.x + Math.cos(angle) * across, 44 * tilt, L.z + Math.sin(angle) * across);
+    this.cam.lookAt(L);
     // Team tags go on the side of each desk that faces the camera: below the people on screen, whichever way the office is turned.
     for (const { pod, tagObj } of this.pods.values()) {
       const c = pod.localToWorld(new THREE.Vector3(0, 0, 0.1));
@@ -466,8 +595,10 @@ export class OfficeScene {
     const aspect = w / h;
     // Tall stages (phones): look along the long side of the office, so it fills the height and the
     // people come out larger; 29 units across keeps the side desks and their labels inside the stage.
-    this.base = aspect < 1 ? 0.04 : 0.6;
-    this.sway = aspect < 1 ? 0.12 : 0.35;
+    this.base = aspect < 1 ? 0.04 : WIDE_ANGLE;
+    this.sway = aspect < 1 ? 0.12 : 0.22;
+    this.home.set(aspect < 1 ? 0 : FLOOR_X, 0, 0);
+    if (!this.host.dataset.focus) this.lookGoal.copy(this.home);
     const view = aspect < 1 ? 29 / aspect : VIEW;
     // The speaker strip covers the top of the stage and the status key its bottom left: frame the office between them.
     const top = Math.min(this.topInset, h * 0.4), bottom = Math.min(this.bottomInset, h * 0.2);
@@ -483,6 +614,7 @@ export class OfficeScene {
   private draw() {
     if (this.disposed || !this.compiled) return;
     if (this.still && !this.view.moved) this.view.angle = this.base;
+    if (this.still || !this.frame) this.look.copy(this.lookGoal);
     this.place();
     this.renderer.render(this.scene, this.cam);
     this.labels.render(this.scene, this.cam);
