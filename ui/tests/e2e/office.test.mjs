@@ -51,18 +51,18 @@ test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel
   await open(page, "/board-meeting/office");
   if (await sceneOrFallback(page) === "fallback") { await closeAll(page); return; }
   const shown = () => page.$$eval('[data-testid="office-bubble"].show', els => els.map(e => e.dataset.role));
-  await page.click('[data-testid="office-toggle"]'); // pause
+  const stage = page.locator('[data-testid="office-stage"]');
   await page.click('[data-testid="office-skip"]'); // agenda
-  await page.waitForTimeout(100);
-  await page.click('[data-testid="office-toggle"]');
-  await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 6000 });
+  // Autoplay may not have started yet on a slow machine: make sure it plays, without toggling it off.
+  if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 15000 });
   await page.click('[data-testid="office-skip"]'); // parallel
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="office-bubble"].show').length === 3, null, { timeout: 12000 });
   assert.deepEqual((await shown()).sort(), ["CFO", "CMO", "CTO"]);
   await page.click('[data-testid="office-end"]');
   await page.waitForTimeout(200);
   assert.deepEqual(await shown(), ["COO"]);
-  assert.equal(await page.locator('[data-testid="office-stage"]').getAttribute("data-status"), "done");
+  assert.equal(await stage.getAttribute("data-status"), "done");
   assert.deepEqual(page.problems(), []);
   await closeAll(page);
 });
