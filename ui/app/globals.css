@@ -248,3 +248,6 @@ body {
   .office-room-say { display: none; }
   .office-name--room:not([data-status="talking"]) { display: none; }
 }
+
+/* Counts whose changed digits roll (NumberFlow): fixed-width digits so nothing next to them jitters. */
+.count-flow { font-variant-numeric: tabular-nums; }

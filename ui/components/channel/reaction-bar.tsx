@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { SmilePlus } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import type { Reaction } from "./types";
+import { CountFlow } from "@/components/motion/count-flow";
 
 const REACTION_EMOJIS = [
   "👍", "❤️", "🎉", "😂", "😮", "🙏", "🔥", "✅",
@@ -13,7 +14,7 @@ const REACTION_EMOJIS = [
 export function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
   reactions?: Reaction[]; msgId: string; channelId: string; onUpdate: () => void;
 }) {
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +49,9 @@ export function ReactionBar({ reactions, msgId, channelId, onUpdate }: {
               : "bg-panel border-line text-soft hover:border-neon"
           }`}>
           <span>{r.emoji}</span>
-          {r.users.length > 1 && <span className="tabular-nums text-xs">{r.users.length}</span>}
+          {r.users.length > 1 && <span className="tabular-nums text-xs">
+            <CountFlow value={r.users.length} text={String(r.users.length)} locale={lang === "ja" ? "ja-JP" : "en-US"} />
+          </span>}
         </button>
       ))}
       <div className="relative" ref={pickerRef}>

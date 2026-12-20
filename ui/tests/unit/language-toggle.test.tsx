@@ -58,4 +58,28 @@ describe("LanguageToggle", () => {
     render(<LanguageToggle />);
     for (const r of screen.getAllByRole("radio")) expect(r).toHaveAttribute("type", "button");
   });
+
+  it("UT-UI-285 one filled pill sits under the chosen option and moves to the new choice", async () => {
+    const user = userEvent.setup();
+    // jsdom has no layout: give the two buttons a place and a width.
+    const left = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetLeft")!;
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth")!;
+    Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get() { return this.dataset.lang === "ja" ? 40 : 2; } });
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get() { return this.dataset.lang === "ja" ? 50 : 30; } });
+    try {
+      render(<LanguageToggle />);
+      const pill = screen.getByTestId("language-pill");
+      expect(pill).toHaveAttribute("aria-hidden", "true");
+      expect(pill.style.transform).toBe("translateX(2px)");
+      expect(pill.style.width).toBe("30px");
+      expect(screen.getByRole("radio", { name: "EN" }).className).not.toMatch(/bg-neon/);
+      await user.click(screen.getByRole("radio", { name: "日本語" }));
+      expect(pill.style.transform).toBe("translateX(40px)");
+      expect(pill.style.width).toBe("50px");
+      expect(pill.className).toMatch(/motion-reduce:transition-none/);
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, "offsetLeft", left);
+      Object.defineProperty(HTMLElement.prototype, "offsetWidth", width);
+    }
+  });
 });

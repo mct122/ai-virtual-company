@@ -75,7 +75,9 @@ describe("ChannelPage", () => {
     expect(screen.getByRole("img", { name: "pic.png" })).toBeInTheDocument();
     expect(screen.getByText("2.0KB")).toBeInTheDocument();
     expect(screen.getByText("3.0MB")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument(); // 👍 count
+    // 👍 count: read once as plain text; the rolling digits are hidden from screen readers.
+    expect(screen.getByText("2", { selector: ".sr-only" })).toBeInTheDocument();
+    expect(document.querySelector("number-flow-react")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: "Manage members 1" })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("vc_lastRead")!).proj).toBe("2026-12-02T10:00:00Z");
   });
@@ -87,7 +89,7 @@ describe("ChannelPage", () => {
     await user.click(screen.getByRole("button", { name: "Search messages" }));
     const input = await screen.findByRole("searchbox", { name: "Search messages" });
     await user.type(input, "ship");
-    expect(screen.getByText("1 results")).toBeInTheDocument();
+    expect(screen.getByText("1 results", { selector: ".sr-only" })).toBeInTheDocument();
     expect(screen.queryByText("hello team")).not.toBeInTheDocument();
     await user.clear(input);
     await user.type(input, "zzz");
