@@ -14,6 +14,8 @@ export const OFFICE_TICK_MS = 50;
 export const MOTION_KEY = "vc_office_motion";
 /** Height (px) the desktop speaker strip can take over the stage, at most. */
 export const STRIP_INSET = 124;
+/** Height of the status key and camera hint at the bottom of the stage on wide screens (px). */
+export const LEGEND_INSET = 80;
 
 export type OfficeAgent = { key: string; department: string };
 
@@ -114,7 +116,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   // Desktop: the strip sits over the top of the stage, so the scene frames the office below it. The inset is
   // the strip's tallest size (a tile with a three-line quote), so the camera does not jump as quotes come and go.
   useEffect(() => {
-    scene.current?.setTopInset(small ? 0 : STRIP_INSET);
+    scene.current?.setTopInset(small ? 0 : STRIP_INSET, small ? 0 : LEGEND_INSET);
   }, [small, ready]);
 
   function cameraAction(key: "in" | "out" | "reset") {
@@ -220,6 +222,16 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
     </div>
   );
 
+  const legend = (
+    <ul data-testid="office-legend" aria-label={tr("状況の見方", "Status key")}
+      className={small ? "mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft" : "flex flex-wrap gap-x-3 gap-y-1 rounded-[14px] bg-panel/85 border border-line px-2.5 py-1.5 text-xs text-soft"}>
+      {(["talking", "thinking", "listening", "walking"] as const).map(k => (
+        <li key={k} className="inline-flex items-center gap-1.5"><span className="office-dot" data-status={k} aria-hidden="true" />{statusText[k]}</li>
+      ))}
+      <li className="inline-flex items-center gap-1.5"><span className="office-dot" data-status="working" aria-hidden="true" />{tr("方針を受けて作業中のチーム", "Team working on the plan")}</li>
+    </ul>
+  );
+
   return (
     <div className="h-full overflow-auto overflow-x-hidden" tabIndex={0} role="region" aria-label={tr("3D オフィス", "3D office")}>
       <div className="max-w-6xl mx-auto px-4 md:px-10 py-6 md:py-10 min-w-0">
@@ -299,9 +311,13 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             <>
               {!small && speakerStrip}
               {!small && cameraButtons}
-              {!view.finished && <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-xs text-soft" data-testid="office-camera-hint">
-                {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
-              </p>}
+              {/* Status key and camera hint sit inside the stage on wide screens, so they are never below the fold. */}
+              {!small && <div className="pointer-events-none absolute left-3 bottom-3 z-20 flex flex-col items-start gap-1.5 max-w-[70%]">
+                {legend}
+                {!view.finished && <p className="rounded-full bg-panel/85 border border-line px-2.5 py-1 text-xs text-soft" data-testid="office-camera-hint">
+                  {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
+                </p>}
+              </div>}
             </>
           )}
           {!small && endCard}
@@ -318,12 +334,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
         {small && !failed && cameraButtons}
         {small && !failed && speakerStrip}
         {small && endCard}
-        <ul data-testid="office-legend" aria-label={tr("状況の見方", "Status key")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">
-          {(["talking", "thinking", "listening", "walking"] as const).map(k => (
-            <li key={k} className="inline-flex items-center gap-1.5"><span className="office-dot" data-status={k} aria-hidden="true" />{statusText[k]}</li>
-          ))}
-          <li className="inline-flex items-center gap-1.5"><span className="office-dot" data-status="working" aria-hidden="true" />{tr("方針を受けて作業中のチーム", "Team working on the plan")}</li>
-        </ul>
+        {small && legend}
         <p className="text-xs text-dim mt-3">{tr(
           "発言は要約です。全文はカード表示にあります。役員と社員はデモ用の架空の人物です。",
           "Lines are shortened; the full text is in the card view. The executives and staff are fictional demo characters.")}</p>

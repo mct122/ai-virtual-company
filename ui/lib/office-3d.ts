@@ -183,3 +183,8 @@ export function teamStatus(id: string, pmLit: boolean, finished: boolean, teams:
   if (id === "PM") return pmLit ? "working" : "atDesk";
   return finished && teams.includes(id) ? "working" : "atDesk";
 }
+
+/** Where a team's tag goes: `dist` from the team's centre towards the camera (orbit `angle`), so on screen it sits below the people. */
+export function tagSpot(centre: { x: number; z: number }, angle: number, dist: number): { x: number; z: number } {
+  return { x: centre.x + Math.cos(angle) * dist, z: centre.z + Math.sin(angle) * dist };
+}

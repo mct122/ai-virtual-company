@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   BUBBLE_MAX, EXEC_DOORS, HANDOFF_MS, WALK_END, WALK_START, bubbleFor, bubbleText, bubblesAt, deskPositions,
-  easeInOut, execStatus, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, teamStatus, teamsInPlan, walkProgress,
+  easeInOut, execStatus, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, tagSpot, teamStatus, teamsInPlan, walkProgress,
 } from "@/lib/office-3d";
 import { FINAL_SLOT, PARALLEL_SLOTS, STAGE_START, TOTAL_MS, deriveView } from "@/lib/replay";
 
@@ -139,5 +139,16 @@ describe("status at a glance", () => {
     expect(teamStatus("開発", false, false, ["開発"])).toBe("atDesk"); // i18n-ignore: department key
     expect(teamStatus("開発", true, true, ["開発"])).toBe("working"); // i18n-ignore: department key
     expect(teamStatus("法務", true, true, ["開発"])).toBe("atDesk"); // i18n-ignore: department keys
+  });
+});
+
+describe("team tags", () => {
+  it("UT-UI-279 puts a team's tag on the camera side of its desk, whichever way the office is turned", () => {
+    const at = tagSpot({ x: 4, z: -2 }, 0, 2);
+    expect(at.x).toBeCloseTo(6);
+    expect(at.z).toBeCloseTo(-2);
+    const turned = tagSpot({ x: 4, z: -2 }, Math.PI / 2, 2);
+    expect(turned.x).toBeCloseTo(4);
+    expect(turned.z).toBeCloseTo(0);
   });
 });
