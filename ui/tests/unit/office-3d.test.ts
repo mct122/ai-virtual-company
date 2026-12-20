@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   BUBBLE_MAX, EXEC_DOORS, HANDOFF_MS, WALK_END, WALK_START, bubbleFor, bubbleText, bubblesAt, deskPositions,
-  easeInOut, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, teamsInPlan, walkProgress,
+  easeInOut, execStatus, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, teamStatus, teamsInPlan, walkProgress,
 } from "@/lib/office-3d";
 import { FINAL_SLOT, PARALLEL_SLOTS, STAGE_START, TOTAL_MS, deriveView } from "@/lib/replay";
 
@@ -120,5 +120,24 @@ describe("review fixes", () => {
     expect(teamsInPlan("Assignments: Engineering - template; marketing - case study. PM builds the WBS.", depts)).toEqual(["開発", "マーケ"]); // i18n-ignore: department keys
     expect(teamsInPlan("各部署への指示：開発＝テンプレート化、マーケ＝事例ページ", depts.map(d => ({ ...d, label: d.id })))).toEqual(["開発", "マーケ"]); // i18n-ignore: department keys
     expect(teamsInPlan("", depts)).toEqual([]);
+  });
+});
+
+describe("status at a glance", () => {
+  it("UT-UI-277 an executive is walking in, then talking, thinking or listening", () => {
+    const b = (visible: boolean, thinking = false) => ({ visible, thinking, text: "" });
+    expect(execStatus(b(true), 0.5)).toBe("walking");
+    expect(execStatus(b(true), 1)).toBe("talking");
+    expect(execStatus(b(true, true), 1)).toBe("thinking");
+    expect(execStatus(b(false), 1)).toBe("listening");
+    expect(execStatus(undefined, 1)).toBe("listening");
+  });
+
+  it("UT-UI-278 a team is working once the plan reaches it: the PM when lit, the named teams when the replay ends", () => {
+    expect(teamStatus("PM", false, false, [])).toBe("atDesk");
+    expect(teamStatus("PM", true, false, [])).toBe("working");
+    expect(teamStatus("開発", false, false, ["開発"])).toBe("atDesk"); // i18n-ignore: department key
+    expect(teamStatus("開発", true, true, ["開発"])).toBe("working"); // i18n-ignore: department key
+    expect(teamStatus("法務", true, true, ["開発"])).toBe("atDesk"); // i18n-ignore: department keys
   });
 });

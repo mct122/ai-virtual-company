@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1073 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests and the 3 3D-office camera tests added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1063 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1076 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests and the 3 speaker-strip and status tests added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1066 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,7 +16,7 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 230 | 275 | 275 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 233 | 278 | 278 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1073** | **1073** | **0** |
+| **Total** | | | **1076** | **1076** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -104,6 +104,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: review fixes (epic #48).** A review of the live page found overlapping speech bubbles with desk tags drawn on top, raw list markers in bubble text, a phone layout that put the scene below the first screen with labels cut at the edges, no visible ending, and a sparse room. Now bubbles stack above every tag and are nudged apart on screen (`separateBoxes`), seated name tags are nudged apart the same way, list lines read as one line (`flattenLines`), parallel bubbles are shorter, phones get icon buttons, a one-line step and a wider camera frame, the plan fans out from the PM to the teams it names (`teamsInPlan`) with an outcome card, and the board room has a light table, chairs, a wall screen and plants. Tested by UT-UI-270…273 (new) and ST-094…097 (re-run). Run on Linux: Vitest 408/408, `office.test.mjs` 5/5.
 
 **3D office: camera controls (epic #55).** Visitors can move the camera: drag to turn (the mouse also tilts; on touch only a sideways drag, so an up-down swipe still scrolls the page), wheel / pinch / + − buttons to zoom, and the reset button or a double-click to go back. Moving the camera stops the slow drift until reset. Without WebGL the buttons are not shown. Tested by UT-UI-274 (buttons and names), UT-UI-275 (none without WebGL) and ST-098 (drag, reset, zoom, double-click, wheel without page scroll, touch-action).
+
+**3D office: MetaLife-style speaker strip and status (epic #58).** The in-scene speech bubbles are replaced by a speaker strip: on desktop it sits over the top of the stage (the camera frames the office below it), on phones under the scene with the lines in full. Each executive is an avatar with a role tag at their feet and a status dot (walking in, talking, thinking, listening); desks that got work from the plan show a working dot, and a legend explains the dots. The floor, rugs per team and a walled board room make the areas easy to tell apart. Tested by UT-UI-268 (phones: strip under the scene), UT-UI-276 (desktop: strip over the stage, statuses, legend), UT-UI-277 and UT-UI-278 (status rules), and ST-094 / ST-095 (the strip and the 3D tags follow the replay in Chrome).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

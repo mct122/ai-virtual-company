@@ -5,7 +5,7 @@ import { ChevronsRight, LayoutList, Pause, Play, RotateCcw, SkipForward } from "
 import { useLang } from "@/lib/i18n";
 import { DEPARTMENT_EN } from "@/lib/i18n-core";
 import { STAGES, TOTAL_MS, deriveView, initialState, replayReducer, toScript, type Meeting } from "@/lib/replay";
-import { bubblesAt, liveSpeaker, planFlight, pmHasPlan, teamsInPlan, walkProgress } from "@/lib/office-3d";
+import { bubblesAt, execStatus, liveSpeaker, planFlight, pmHasPlan, teamsInPlan, walkProgress, type ExecStatus } from "@/lib/office-3d";
 import { useReducedMotion } from "@/components/board-replay/use-reduced-motion";
 import type { OfficeScene, SceneDept } from "./office-scene";
 
@@ -14,6 +14,9 @@ export const OFFICE_TICK_MS = 50;
 export const MOTION_KEY = "vc_office_motion";
 
 export type OfficeAgent = { key: string; department: string };
+
+/** Avatar colours in the speaker strip, matching the figures in the scene. */
+export const EXEC_SWATCH: Record<string, string> = { COO: "#5b5fc7", CTO: "#3a3d9e", CMO: "#c4157a", CFO: "#3f7a0a" };
 
 // "Motion" switch, remembered per browser. Off = the finished meeting, still (like prefers-reduced-motion).
 const SMALL = "(max-width: 640px)";
@@ -57,13 +60,14 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const osReduced = useReducedMotion();
   const motionOff = useSyncExternalStore(subscribeMotion, readMotionOff, () => false);
   const still = osReduced || motionOff;
-  // Phones: speech bubbles become captions under the scene, so the three parallel answers stay readable.
-  const captions = useSyncExternalStore(subscribeSmall, readSmall, () => false);
+  // Phones: the speaker strip goes under the scene instead of over it, so the office stays visible.
+  const small = useSyncExternalStore(subscribeSmall, readSmall, () => false);
   const [raw, dispatch] = useReducer(replayReducer, { autoplay: true }, initialState);
   const state = still ? initialState({ reduced: true }) : raw;
   const playing = state.status === "playing";
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<OfficeScene | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(0);
 
@@ -80,8 +84,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   const script = toScript(meeting);
   const execs = script ? [script.agenda, ...script.parallel].map(s => ({ role: s.role, name: pick(s, "name") })) : [];
-  // Phones: the 3D name tags show the role only (the full names are on the captions).
-  const sceneExecs = captions ? execs.map(e => ({ ...e, name: e.role })) : execs;
+  // The 3D name tags show the role only; the full names are in the speaker strip.
+  const sceneExecs = execs.map(e => ({ ...e, name: e.role }));
   const depts = departmentsOf(agents, dept);
   const sceneKey = JSON.stringify([sceneExecs, depts]);
   const pmLit = tr("PM · 方針を受け取りました", "PM · plan received");
@@ -106,6 +110,18 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   useEffect(() => { scene.current?.setStill(still); }, [still, ready]);
 
+  // Desktop: the strip sits over the top of the stage, so the scene frames the office below it.
+  useEffect(() => {
+    const el = strip.current;
+    if (small || !el) { scene.current?.setTopInset(0); return; }
+    const apply = () => scene.current?.setTopInset(el.offsetHeight + 8);
+    apply();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [small, ready]);
+
   function cameraAction(key: "in" | "out" | "reset") {
     if (key === "reset") scene.current?.resetView();
     else scene.current?.zoomBy(key === "in" ? 1.25 : 0.8);
@@ -122,7 +138,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   useEffect(() => {
     if (!view) return;
     const plan = planFlight(state.t);
-    scene.current?.update({ walk: walkProgress(state.t), bubbles: bubblesAt(view), plan, pmLit: pmHasPlan(state.t), captions, teams, finished: view.finished });
+    scene.current?.update({ walk: walkProgress(state.t), bubbles: bubblesAt(view), plan, pmLit: pmHasPlan(state.t), teams, finished: view.finished });
   });
 
   if (!script || !view) return <div role="alert" className="px-5 md:px-10 py-10 text-soft">{tr("サンプルの取締役会議を読み込めませんでした。", "Couldn't load the sample board meeting.")}</div>;
@@ -134,6 +150,13 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
     tr("最終方針 → PM", "Final plan → PM"),
   ];
   const bubbles = bubblesAt(view);
+  const walk = walkProgress(state.t);
+  const statusText: Record<ExecStatus, string> = {
+    walking: tr("入室中", "Walking in"),
+    talking: tr("発言中", "Talking"),
+    thinking: tr("考え中", "Thinking"),
+    listening: tr("聞いている", "Listening"),
+  };
   // Announced when a speaker changes, never per typed character.
   const speaker = liveSpeaker(view);
   const announce = still ? "" : view.finished ? tr("リプレイ終了：方針が PM に渡りました。", "Replay finished: the plan went to the PM.")
@@ -141,7 +164,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const btn = "inline-flex items-center justify-center gap-1.5 h-11 md:h-9 min-w-11 px-3 sm:px-4 rounded-full border text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
 
   const endCard = view.finished && !failed ? (
-            <div data-testid="office-end-card" className={`${captions ? "mt-3" : "absolute left-3 bottom-3 max-w-sm"} bg-panel border border-line rounded-[18px] p-4 shadow-lg`}>
+            <div data-testid="office-end-card" className={`${small ? "mt-3" : "absolute left-3 bottom-3 max-w-sm z-20"} bg-panel border border-line rounded-[18px] p-4 shadow-lg`}>
               <p className="text-xs font-semibold text-neon-text">{tr("会議の結果", "Outcome")}</p>
               <p className="font-semibold text-fg mt-0.5">{teams.length
                 ? tr(`方針が決まり、PM から ${teams.length} チームに仕事が渡りました`, `Plan decided: the PM passed work to ${teams.length} teams`)
@@ -157,6 +180,37 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
               </div>
             </div>
   ) : null;
+
+  // MetaLife-style speaker strip: who is in the meeting, what they are doing, and what they say.
+  const speakerStrip = (
+    <div ref={strip} data-testid="office-strip" aria-label={tr("参加者", "Participants")}
+      className={small ? "mt-3 grid gap-2" : "absolute inset-x-0 top-0 z-20 p-2 grid grid-cols-4 gap-2 pointer-events-none"}>
+      {execs.map(e => {
+        const b = bubbles[e.role];
+        const st = execStatus(b, walk);
+        return (
+          <div key={e.role} data-testid="office-speaker" data-role={e.role} data-status={st}
+            className={`min-w-0 rounded-[14px] border px-2.5 py-2 text-sm transition-colors ${
+              st === "talking" || st === "thinking" ? "bg-panel border-neon shadow-md" : small ? "bg-panel border-line" : "bg-panel/85 border-line"}`}>
+            <div className="flex items-center gap-2 min-w-0">
+              <span aria-hidden="true" className="grid place-items-center h-7 w-7 shrink-0 rounded-full text-[10px] font-bold text-white" style={{ background: EXEC_SWATCH[e.role] ?? "#5b5fc7" }}>{e.role}</span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-xs text-fg">{e.name}</b>
+                <span className="flex items-center gap-1 text-[11px] text-soft">
+                  <span className="office-dot" data-status={st} aria-hidden="true" />{statusText[st]}
+                </span>
+              </span>
+            </div>
+            {b?.visible && (
+              <p data-testid="office-line" className={`mt-1.5 text-[12.5px] leading-snug text-fg ${small ? "" : "line-clamp-3"}`}>
+                {b.thinking ? <span className="vc-dots inline-flex gap-[3px] text-dim" aria-label={tr("考え中", "Thinking")}><span /><span /><span /></span> : b.text}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="h-full overflow-auto overflow-x-hidden" tabIndex={0} role="region" aria-label={tr("3D オフィス", "3D office")}>
@@ -235,7 +289,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
           <div ref={host} className="absolute inset-0" />
           {!failed && (
             <>
-              <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5" data-testid="office-camera">
+              {!small && speakerStrip}
+              <div className="absolute right-3 bottom-3 z-20 flex flex-col gap-1.5" data-testid="office-camera">
                 {([["in", tr("拡大", "Zoom in"), "+"], ["out", tr("縮小", "Zoom out"), "−"], ["reset", tr("元の視点に戻す", "Reset the view"), "⟲"]] as const).map(([key, label, icon]) => (
                   <button key={key} type="button" onClick={() => cameraAction(key)} aria-label={label} title={label}
                     data-testid={key === "reset" ? "office-reset-view" : `office-zoom-${key}`}
@@ -244,12 +299,12 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
                   </button>
                 ))}
               </div>
-              <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-[11.5px] text-soft" data-testid="office-camera-hint">
+              {!view.finished && <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-[11.5px] text-soft" data-testid="office-camera-hint">
                 {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
-              </p>
+              </p>}
             </>
           )}
-          {!captions && endCard}
+          {!small && endCard}
           {failed && (
             <div role="status" data-testid="office-fallback" className="absolute inset-0 grid place-items-center p-6 text-center">
               <div className="max-w-sm">
@@ -260,20 +315,17 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
           )}
         </div>
-        {captions && endCard}
-        {captions && (
-          <ul data-testid="office-captions" className="mt-3 space-y-2">
-            {execs.filter(e => bubbles[e.role]?.visible).map(e => (
-              <li key={e.role} data-testid="office-caption" data-role={e.role} className="bg-panel border border-line rounded-[14px] px-3 py-2 text-sm">
-                <b className="block text-xs text-neon-text">{e.name}</b>
-                {bubbles[e.role].thinking ? <span className="vc-dots inline-flex gap-[3px] text-dim" aria-label={tr("考え中", "Thinking")}><span /><span /><span /></span> : bubbles[e.role].text}
-              </li>
-            ))}
-          </ul>
-        )}
+        {small && !failed && speakerStrip}
+        {small && endCard}
+        <ul data-testid="office-legend" aria-label={tr("状況の見方", "Status key")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">
+          {(["talking", "thinking", "listening", "walking"] as const).map(k => (
+            <li key={k} className="inline-flex items-center gap-1.5"><span className="office-dot" data-status={k} aria-hidden="true" />{statusText[k]}</li>
+          ))}
+          <li className="inline-flex items-center gap-1.5"><span className="office-dot" data-status="working" aria-hidden="true" />{tr("方針を受けて作業中のチーム", "Team working on the plan")}</li>
+        </ul>
         <p className="text-xs text-dim mt-3">{tr(
-          "吹き出しは要約です。全文はカード表示にあります。役員と社員はデモ用の架空の人物です。",
-          "Speech bubbles are shortened; the full text is in the card view. The executives and staff are fictional demo characters.")}</p>
+          "発言は要約です。全文はカード表示にあります。役員と社員はデモ用の架空の人物です。",
+          "Lines are shortened; the full text is in the card view. The executives and staff are fictional demo characters.")}</p>
       </div>
     </div>
   );
