@@ -223,3 +223,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse { animation: none; }
 }
+
+/* 3D office (components/office-3d): labels and speech bubbles drawn over the WebGL canvas. */
+.office-tag { font-size: 11px; font-weight: 600; color: var(--color-dim); background: rgba(255, 255, 255, .9); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; }
+.office-tag.lit { background: var(--color-neon); color: #fff; box-shadow: 0 0 14px rgba(91, 95, 199, .5); }
+.office-name { font-size: 11px; font-weight: 700; color: #fff; background: var(--color-neon); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; transform: translateY(-4px); }
+.office-bubble { width: 220px; background: #fff; color: var(--color-fg); border-radius: 14px; padding: 9px 11px; font-size: 12px; line-height: 1.45; box-shadow: 0 8px 28px rgba(36, 36, 36, .16); opacity: 0; transform: translateY(-14px) scale(.92); transition: opacity .3s, transform .3s; position: relative; }
+.office-bubble.show { opacity: 1; transform: translateY(-22px) scale(1); }
+.office-bubble b { display: block; color: var(--color-neon-text); font-size: 11px; margin-bottom: 2px; }
+.office-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+@media (max-width: 640px) { .office-bubble { width: 168px; font-size: 11px; padding: 7px 9px; } .office-tag { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .office-bubble { transition: none; } }

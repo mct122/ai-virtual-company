@@ -24,7 +24,7 @@ export const EXTRA_HEADERS = BYPASS
 
 /** Every page a visitor can reach in the demo. */
 export const PAGES = [
-  "/channels/general", "/channels/maple-bakery", "/channels/escalations", "/board-meeting",
+  "/channels/general", "/channels/maple-bakery", "/channels/escalations", "/board-meeting", "/board-meeting/office",
   "/roster", "/escalations", "/projects", "/dm/Morgan", "/inbox", "/chat",
 ];
 

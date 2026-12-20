@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Box } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import type { Meeting } from "@/lib/replay";
 import { BoardReplay } from "@/components/board-replay/board-replay";
@@ -53,7 +55,13 @@ export function BoardMeetingView({ initial, initialAutoplay = false }: { initial
     <div className="h-full overflow-auto overflow-x-hidden" tabIndex={0} role="region" aria-label={tr("取締役会議", "Board meeting")}>
       <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 min-w-0">
         <header className="mb-8">
-          <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h1 className="page-title text-[32px] md:text-[44px] text-fg">{tr("取締役会議", "Board meeting")}</h1>
+            <Link href="/board-meeting/office" data-testid="open-office"
+              className="inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full bg-neon text-ink border border-neon text-sm font-semibold hover:bg-neon-hover">
+              <Box size={14} aria-hidden="true" />{tr("3D オフィスで見る", "Watch in the 3D office")}
+            </Link>
+          </div>
           {pick(current, "_note") && <InfoNote label={tr("このデータについて", "About this data")} className="mt-3">{pick(current, "_note")}</InfoNote>}
         </header>
 

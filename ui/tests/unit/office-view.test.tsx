@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
+import type { Meeting } from "@/lib/replay";
+import { TOTAL_MS } from "@/lib/replay";
+
+// The Three.js scene needs WebGL; the view is tested against a stand-in that records what it is told.
+const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean }[] }));
+vi.mock("@/components/office-3d/office-scene", () => ({
+  webglAvailable: () => fake.webgl,
+  OfficeScene: class {
+    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false };
+    constructor(...args: unknown[]) {
+      if (fake.throws) throw new Error("no context");
+      this.rec.args = args;
+      fake.instances.push(this.rec);
+    }
+    update(s: unknown) { this.rec.updates.push(s); }
+    setStill(s: boolean) { this.rec.still.push(s); }
+    dispose() { this.rec.disposed = true; }
+  },
+}));
+
+import { OfficeView, MOTION_KEY, departmentsOf } from "@/components/office-3d/office-view";
+import { setLang } from "@/lib/i18n";
+
+const MEETING: Meeting = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "demo-data/board/sample_board_meeting.json"), "utf-8"));
+const AGENTS = [{ key: "Morgan", department: "PM" }, { key: "Alex", department: "開発" }, { key: "Drew", department: "開発" }]; // i18n-ignore: roster data
+
+const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await new Promise(r => setTimeout(r, 0)); });
+
+function mockReducedMotion(matches: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  fake.webgl = true; fake.throws = false; fake.instances.length = 0;
+  mockReducedMotion(false);
+  setLang("en");
+});
+afterEach(() => { vi.useRealTimers(); });
+
+describe("departmentsOf", () => {
+  it("UT-UI-261 groups the roster by department in a fixed order and drops empty ones", () => {
+    const d = departmentsOf(AGENTS, x => `L:${x}`);
+    expect(d.map(x => x.id)).toEqual(["PM", "開発"]); // i18n-ignore: roster data
+    expect(d[1]).toEqual({ id: "開発", label: "L:開発", members: ["Alex", "Drew"] }); // i18n-ignore: roster data
+  });
+});
+
+describe("OfficeView", () => {
+  it("UT-UI-262 builds the scene with the desks and the four executives, and feeds it the replay", async () => {
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    expect(fake.instances).toHaveLength(1);
+    const [, depts, execs, opts] = fake.instances[0].args as [unknown, { id: string }[], { role: string }[], { still: boolean }];
+    expect(depts.map(d => d.id)).toEqual(["PM", "開発"]); // i18n-ignore: roster data
+    expect(execs.map(e => e.role)).toEqual(["COO", "CTO", "CMO", "CFO"]);
+    expect(opts.still).toBe(false);
+    expect(fake.instances[0].updates.length).toBeGreaterThan(0);
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("playing");
+    expect(screen.getByRole("link", { name: /Cards and full text/ })).toHaveAttribute("href", "/board-meeting");
+  });
+
+  it("UT-UI-263 plays, pauses, skips to the end (plan at the PM) and restarts", async () => {
+    vi.useFakeTimers();
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    act(() => { vi.advanceTimersByTime(10000); });
+    expect(screen.getByTestId("office-live").textContent).toBe("COO is speaking");
+    fireEvent.click(screen.getByTestId("office-toggle"));
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("paused");
+    fireEvent.click(screen.getByTestId("office-skip"));
+    expect(screen.getByTestId("office-stage").dataset.stage).toBe("2");
+    fireEvent.click(screen.getByTestId("office-end"));
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("done");
+    expect(screen.getByTestId("office-live").textContent).toMatch(/plan went to the PM/);
+    const last = fake.instances[0].updates.at(-1) as { pmLit: boolean; walk: number };
+    expect(last).toMatchObject({ pmLit: true, walk: 1 });
+    fireEvent.click(screen.getByTestId("office-restart"));
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("playing");
+    act(() => { vi.advanceTimersByTime(TOTAL_MS + 1000); });
+    expect(screen.getByTestId("office-stage").dataset.status).toBe("done");
+  });
+
+  it("UT-UI-264 Motion off shows the finished meeting still and is remembered", async () => {
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    const sw = screen.getByTestId("office-motion");
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(sw);
+    expect(localStorage.getItem(MOTION_KEY)).toBe("off");
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByTestId("office-stage").dataset.still).toBe("true");
+    expect(screen.getByTestId("office-toggle")).toBeDisabled();
+    expect(fake.instances[0].still.at(-1)).toBe(true);
+    fireEvent.click(sw);
+    expect(localStorage.getItem(MOTION_KEY)).toBe("on");
+  });
+
+  it("UT-UI-265 follows prefers-reduced-motion: still, and the switch cannot turn motion on", async () => {
+    mockReducedMotion(true);
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    expect(screen.getByTestId("office-stage").dataset.still).toBe("true");
+    expect(screen.getByTestId("office-motion")).toBeDisabled();
+    expect(screen.getByTestId("office-live").textContent).toBe("");
+  });
+
+  it("UT-UI-266 shows a fallback with a link to the cards when WebGL is missing or fails", async () => {
+    fake.webgl = false;
+    const { unmount } = render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    expect(screen.getByTestId("office-fallback")).toHaveTextContent("3D isn't available on this device.");
+    unmount();
+    fake.webgl = true; fake.throws = true;
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    expect(screen.getByTestId("office-fallback")).toBeInTheDocument();
+  });
+
+  it("UT-UI-267 disposes the scene on unmount and rebuilds it in Japanese", async () => {
+    const { unmount } = render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    act(() => setLang("ja"));
+    await flush();
+    expect(fake.instances).toHaveLength(2);
+    expect(fake.instances[0].disposed).toBe(true);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("3D オフィス");
+    unmount();
+    expect(fake.instances[1].disposed).toBe(true);
+  });
+
+  it("UT-UI-268 on phones shows the bubbles as captions under the scene, not in 3D", async () => {
+    window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+    vi.useFakeTimers();
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    act(() => { vi.advanceTimersByTime(17000); }); // the parallel stage: all three are thinking
+    expect(screen.getAllByTestId("office-caption").map(c => c.dataset.role)).toEqual(["CTO", "CMO", "CFO"]);
+    expect(screen.getAllByLabelText("Thinking")).toHaveLength(3);
+    act(() => { vi.advanceTimersByTime(23000); });
+    expect(screen.getAllByTestId("office-caption")[0].textContent).toMatch(/Maple Bakery/);
+    expect((fake.instances[0].updates.at(-1) as { captions: boolean }).captions).toBe(true);
+  });
+
+  it("UT-UI-269 says so when the meeting has no steps", () => {
+    render(<OfficeView meeting={{ instruction: "", steps: [] }} agents={[]} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the sample board meeting.");
+  });
+});

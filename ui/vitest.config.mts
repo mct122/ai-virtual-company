@@ -14,7 +14,9 @@ export default defineConfig({
       provider: "v8",
       // App pages are covered by the Playwright system tests; Vitest owns lib, components and API routes.
       include: ["lib/**", "components/**", "app/api/**"],
-      exclude: ["components/ui/**"],
+      // office-scene.ts is the WebGL drawing code (no WebGL in Node); its rules are in lib/office-3d.ts (unit
+      // tested) and the page is covered by tests/e2e/office.test.mjs.
+      exclude: ["components/ui/**", "components/office-3d/office-scene.ts"],
       reporter: ["text", "text-summary", "json-summary"],
       // A few points below what the suite reached when these were set (Dec 2026):
       // total 88 / 84 / 81 / 89, lib 99 / 96 / 97 / 100, app/api 98 / 95 / 97 / 98, components 69 / 65 / 63 / 72
