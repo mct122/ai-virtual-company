@@ -9,7 +9,7 @@
 ![Demo (fictional data, sped up): on Start here the board-meeting preview fills in next to the headline, then a board meeting replays as the CTO, CMO and CFO answer in parallel and the COO merges them into a final plan, then the maple-bakery channel opens with the PM delegating to the team](docs/images/demo.webp)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1077%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1078%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -474,7 +474,7 @@ About **$0.05–0.20 per board meeting** in API tokens. Staff tasks have a per-d
 
 **Results (verifiable from this repo).**
 - 21 agents in 11 departments, plus 4 board executives and a PM.
-- 1077 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 1067 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
+- 1078 automated tests across unit, integration, system/E2E, visual, accessibility and security levels ([test report](docs/testing/TEST_REPORT.md)). CI (Ubuntu) runs 1068 of them on every push; the 10 visual-regression tests compare against Windows screenshots, so they run locally on Windows and are skipped in CI.
 - Python line coverage 98.9% (was 21%), UI 98.9%; 0 serious accessibility issues; Lighthouse 93–100.
 - Parallel executives cut the board meeting's critical path from 6 sequential model calls to 4 (agenda → 3 opinions at once → plan → WBS). With each call mocked at 0.2 s, the three opinions finish in about 0.2 s instead of 0.6 s (checked by a test).
 - Board meeting cost: about $0.05–0.20 per meeting in API tokens. This is an estimate from the original project notes, not a measurement in this repo.
@@ -498,18 +498,18 @@ Every change must meet the [Definition of Done](DEFINITION_OF_DONE.md) before it
 
 **Testing found and fixed 43 defects before release**, including path traversal in API routes, a dispatch crash and a delegation loop, and a mobile layout that was unusable ([test report](docs/testing/TEST_REPORT.md), [test plan](docs/testing/TEST_PLAN.md)). The model is always replaced by a fake, so **tests never call the paid API**.
 
-1077 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
+1078 automated tests, 0 failures. Each test is counted once, by the runner that executes it:
 
 | Suite | What it covers | Tool | Tests |
 |---|---|---|---|
 | Python backend | Unit: routing, prompts, state, scheduler, memory, RTM. Integration: board meeting with a fake model (parallel, error, timeout, bad output), dispatch end to end, inbox formats, evaluation metrics, board-or-single route suggestion, one staff department on a fake local model server, expense calculator (omissions, duplicates, unknown categories, exact budget, retry, refunds, needs-review flags incl. the exact 5% edge and the optional confidence field), Finance evaluation and holdout sets and scoring | pytest | 509 |
-| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 414 |
+| UI unit + integration | Components, hooks, i18n, replay state machine; every API route in demo and local mode (validation, path traversal) | Vitest + Testing Library | 415 |
 | Browser system tests | Every page in Chrome, navigation, EN/JA, refused demo writes, keyboard, phone/tablet/desktop, motion and reduced motion, the 3D office (85); visual regression (10); accessibility with axe, EN + JA (36); security headers, CSP, no secrets in the bundle (8) | Playwright | 139 |
 | Static checks | No untranslated UI text (6); demo data is fictional and complete (9) | node:test | 15 |
 
 - **Coverage:** Python **98.9%** (CI gate 95%); UI 98.9% lines.
 - **Lighthouse:** performance 93–100, accessibility / best practices / SEO 100. `npm audit` and `pip-audit` clean.
-- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 1067 of the 1077 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
+- GitHub Actions (`.github/workflows/ci.yml`, Ubuntu) runs 1068 of the 1078 tests on each push and pull request. The 10 visual-regression tests run locally on Windows only, because their baseline screenshots are Windows renders; CI skips them.
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

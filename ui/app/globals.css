@@ -236,3 +236,6 @@ body {
 .office-name[data-status="talking"], .office-name[data-status="thinking"] { border-color: var(--color-neon); }
 .office-tag[data-status="working"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 9999px; background: currentColor; vertical-align: 1px; }
 @media (max-width: 640px) { .office-tag { font-size: 11px; } }
+
+/* Counts whose changed digits roll (NumberFlow): fixed-width digits so nothing next to them jitters. */
+.count-flow { font-variant-numeric: tabular-nums; }

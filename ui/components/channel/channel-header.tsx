@@ -3,6 +3,7 @@ import { Folder, Globe, Hash, Pin, Search, Settings, Siren, Users, X } from "luc
 import { Avatar } from "@/components/avatar";
 import { useLang } from "@/lib/i18n";
 import type { Agent, Channel } from "./types";
+import { CountFlow } from "@/components/motion/count-flow";
 
 const CH_ICON: Record<string, typeof Hash> = { general: Globe, escalation: Siren, project: Folder, custom: Hash };
 
@@ -106,7 +107,7 @@ export function ChannelSearchBar({ inputRef, query, resultCount, onChange, onClo
   inputRef: React.RefObject<HTMLInputElement | null>; query: string; resultCount: number;
   onChange: (q: string) => void; onClose: () => void;
 }) {
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
   return (
     <div className="flex-shrink-0 px-6 py-2.5 border-b border-line">
       <div className="flex items-center gap-2 bg-panel border border-neon rounded-[16px] px-3 py-1.5">
@@ -118,7 +119,10 @@ export function ChannelSearchBar({ inputRef, query, resultCount, onChange, onClo
           onKeyDown={e => { if (e.key === "Escape") onClose(); }}
         />
         {query && (
-          <span className="tabular-nums text-xs text-neon-text">{tr(`${resultCount}件`, `${resultCount} results`)}</span>
+          <span className="tabular-nums text-xs text-neon-text" aria-live="polite">
+            <CountFlow value={resultCount} text={tr(`${resultCount}件`, `${resultCount} results`)}
+              suffix={tr("件", " results")} locale={lang === "ja" ? "ja-JP" : "en-US"} />
+          </span>
         )}
         {query && (
           <button onClick={() => onChange("")} aria-label={tr("検索をクリア", "Clear search")}
