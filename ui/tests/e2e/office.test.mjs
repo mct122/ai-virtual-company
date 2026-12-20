@@ -54,9 +54,13 @@ test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel
   const stage = page.locator('[data-testid="office-stage"]');
   await page.click('[data-testid="office-skip"]'); // agenda
   await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === "1");
-  // On a slow runner autoplay may not have started: start it only once React shows it is not playing.
-  if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
-  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing");
+  // On a slow runner autoplay may start late. Give it a few seconds first; clicking Play while it is
+  // about to start would pause it again. Then press Play until React reports "playing".
+  const isPlaying = () => page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing", null, { timeout: 4000 }).then(() => true, () => false);
+  for (let tries = 0; !(await isPlaying()) && tries < 4; tries++) {
+    if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
+  }
+  assert.equal(await stage.getAttribute("data-status"), "playing");
   await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 15000 });
   await page.click('[data-testid="office-skip"]'); // parallel
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="office-bubble"].show').length === 3, null, { timeout: 12000 });
