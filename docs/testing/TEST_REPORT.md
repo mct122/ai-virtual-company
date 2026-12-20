@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1070 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests and the 4 3D-office review-fix tests added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1060 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1073 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests and the 3 3D-office camera tests added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1063 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 228 | 273 | 273 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 230 | 275 | 275 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion, 3D office | 81 | 84 | 84 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion, 3D office | 82 | 85 | 85 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1070** | **1070** | **0** |
+| **Total** | | | **1073** | **1073** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -102,6 +102,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: the board meeting in a 3D board room.** `/board-meeting/office` plays the sample meeting in a WebGL board room (Three.js 0.187, orthographic camera): the staff sit at department desks, the four executives walk in, and speech bubbles follow the same replay timeline as the cards (`lib/replay.ts`); the COO's plan flies to the PM's desk at the end. The rules (seats, walk, bubble text and timing, hand-off) are pure functions in `lib/office-3d.ts`; the scene itself (`components/office-3d/office-scene.ts`, excluded from unit coverage because jsdom has no WebGL) is checked in Chrome. Phones (≤ 640 px) get a lower pixel ratio, no shadows and the bubbles as captions under the scene. A Motion switch (remembered) and prefers-reduced-motion show the finished meeting as a still picture; without WebGL a fallback links to the cards. Tested by UT-UI-250…269 (new), ST-094…097 (new, ST-094 desktop + phone), ST-001 and NF-001/002 (axe, EN + JA) now include the page, and the security header checks cover it. Run on Linux: Vitest 404/404, `test:e2e` 92/92, `test:a11y` 28/28, `test:security` 8/8.
 
 **3D office: review fixes (epic #48).** A review of the live page found overlapping speech bubbles with desk tags drawn on top, raw list markers in bubble text, a phone layout that put the scene below the first screen with labels cut at the edges, no visible ending, and a sparse room. Now bubbles stack above every tag and are nudged apart on screen (`separateBoxes`), seated name tags are nudged apart the same way, list lines read as one line (`flattenLines`), parallel bubbles are shorter, phones get icon buttons, a one-line step and a wider camera frame, the plan fans out from the PM to the teams it names (`teamsInPlan`) with an outcome card, and the board room has a light table, chairs, a wall screen and plants. Tested by UT-UI-270…273 (new) and ST-094…097 (re-run). Run on Linux: Vitest 408/408, `office.test.mjs` 5/5.
+
+**3D office: camera controls (epic #55).** Visitors can move the camera: drag to turn (the mouse also tilts; on touch only a sideways drag, so an up-down swipe still scrolls the page), wheel / pinch / + − buttons to zoom, and the reset button or a double-click to go back. Moving the camera stops the slow drift until reset. Without WebGL the buttons are not shown. Tested by UT-UI-274 (buttons and names), UT-UI-275 (none without WebGL) and ST-098 (drag, reset, zoom, double-click, wheel without page scroll, touch-action).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

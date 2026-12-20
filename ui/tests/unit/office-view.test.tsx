@@ -7,11 +7,11 @@ import type { Meeting } from "@/lib/replay";
 import { TOTAL_MS } from "@/lib/replay";
 
 // The Three.js scene needs WebGL; the view is tested against a stand-in that records what it is told.
-const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean }[] }));
+const fake = vi.hoisted(() => ({ webgl: true, throws: false, instances: [] as { args: unknown[]; updates: unknown[]; still: boolean[]; disposed: boolean; camera: string[] }[] }));
 vi.mock("@/components/office-3d/office-scene", () => ({
   webglAvailable: () => fake.webgl,
   OfficeScene: class {
-    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false };
+    rec = { args: [] as unknown[], updates: [] as unknown[], still: [] as boolean[], disposed: false, camera: [] as string[] };
     constructor(...args: unknown[]) {
       if (fake.throws) throw new Error("no context");
       this.rec.args = args;
@@ -20,6 +20,8 @@ vi.mock("@/components/office-3d/office-scene", () => ({
     update(s: unknown) { this.rec.updates.push(s); }
     setStill(s: boolean) { this.rec.still.push(s); }
     dispose() { this.rec.disposed = true; }
+    zoomBy(f: number) { this.rec.camera.push(`zoom ${f}`); }
+    resetView() { this.rec.camera.push("reset"); }
   },
 }));
 
@@ -168,5 +170,22 @@ describe("OfficeView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Watch again" }));
     expect(screen.getByTestId("office-stage").dataset.status).toBe("playing");
     expect(screen.queryByTestId("office-end-card")).toBeNull();
+  });
+
+  it("UT-UI-274 camera buttons: zoom in, zoom out and reset, each with a name, hidden without WebGL", async () => {
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset the view" }));
+    expect(fake.instances[0].camera).toEqual(["zoom 1.25", "zoom 0.8", "reset"]);
+    expect(screen.getByTestId("office-camera-hint")).toHaveTextContent("Drag to turn");
+  });
+
+  it("UT-UI-275 no camera buttons when 3D is not available", async () => {
+    fake.webgl = false;
+    render(<OfficeView meeting={MEETING} agents={AGENTS} />);
+    await flush();
+    expect(screen.queryByTestId("office-camera")).toBeNull();
   });
 });

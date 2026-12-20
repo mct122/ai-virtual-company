@@ -106,6 +106,11 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   useEffect(() => { scene.current?.setStill(still); }, [still, ready]);
 
+  function cameraAction(key: "in" | "out" | "reset") {
+    if (key === "reset") scene.current?.resetView();
+    else scene.current?.zoomBy(key === "in" ? 1.25 : 0.8);
+  }
+
   const finalText = script ? pick(script.final, "content") : "";
   const teams = teamsInPlan(finalText, depts);
   const view = script ? deriveView(state.t, {
@@ -228,6 +233,22 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
         <div className="relative rounded-[22px] border border-line overflow-hidden bg-raised h-[46vh] sm:h-[62vh] min-h-[380px] max-h-[680px]"
           data-testid="office-stage" data-still={still ? "true" : undefined} data-status={state.status} data-stage={view.stageIndex}>
           <div ref={host} className="absolute inset-0" />
+          {!failed && (
+            <>
+              <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5" data-testid="office-camera">
+                {([["in", tr("拡大", "Zoom in"), "+"], ["out", tr("縮小", "Zoom out"), "−"], ["reset", tr("元の視点に戻す", "Reset the view"), "⟲"]] as const).map(([key, label, icon]) => (
+                  <button key={key} type="button" onClick={() => cameraAction(key)} aria-label={label} title={label}
+                    data-testid={key === "reset" ? "office-reset-view" : `office-zoom-${key}`}
+                    className="grid h-9 w-9 place-items-center rounded-full bg-panel/90 border border-line text-lg font-bold leading-none text-fg shadow-sm hover:bg-panel">
+                    <span aria-hidden="true">{icon}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-[11.5px] text-soft" data-testid="office-camera-hint">
+                {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
+              </p>
+            </>
+          )}
           {!captions && endCard}
           {failed && (
             <div role="status" data-testid="office-fallback" className="absolute inset-0 grid place-items-center p-6 text-center">
