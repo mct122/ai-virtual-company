@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1078 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests and the 1 team-tag test and the 1 language-pill test added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1068 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1084 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1074 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 233 | 280 | 280 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 285 | 285 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion, 3D office | 82 | 85 | 85 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion, 3D office | 83 | 86 | 86 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1078** | **1078** | **0** |
+| **Total** | | | **1084** | **1084** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -108,6 +108,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: MetaLife-style speaker strip and status (epic #58).** The in-scene speech bubbles are replaced by a speaker strip: on desktop it sits over the top of the stage (the camera frames the office below it), on phones under the scene with the lines in full. Each executive is an avatar with a role tag at their feet and a status dot (walking in, talking, thinking, listening); desks that got work from the plan show a working dot, and a legend explains the dots. The floor, rugs per team and a walled board room make the areas easy to tell apart. Tested by UT-UI-268 (phones: strip under the scene), UT-UI-276 (desktop: strip over the stage, statuses, legend), UT-UI-277 and UT-UI-278 (status rules), and ST-094 / ST-095 (the strip and the 3D tags follow the replay in Chrome).
 
 **3D office: round 4 (epic #74).** Team tags were fixed to the front edge of each desk (towards the board room); on the near side of the office that edge faces away from the camera, so the tag landed on the people. Each tag is now placed on the camera side of its desk every frame (`tagSpot`), so on screen it is always below the team. On wide screens the status key moved into the stage (bottom left, above the camera hint), so it is never below the fold at 1280x860; phones keep it under the scene. Tested by UT-UI-279 (new), UT-UI-268 and ST-094…097 (re-run).
+
+**3D office: meeting rooms (epic #78).** The office now looks like a company floor: three glass meeting rooms stand along the right-hand wall (`MEETING_ROOMS`, fictional data in `ui/lib/office-rooms.json`, Japanese with English), and while the board meets, staff hold their own meetings there (sprint planning, a campaign review, a contract check). Each side meeting moves to its next line every 4.5 s (`roomLineAt`); with Motion off or reduced motion it stays on its first line. The eight people in them come from the roster and leave an empty seat at their desk (`inSideMeeting`); the PM stays at the desk, so the plan still lands there. A room list under the stage shows every meeting, who is in it and what is being said, and "Show this room in 3D" turns the camera to that room (`focusRoom`; reset goes back to the whole floor). The floor framing changed to fit the wider office, and avatars are drawn about 15 % larger. Tested by UT-UI-280…284 (new) and ST-099 (new), with ST-094…098 and UT-UI-261…279 re-run.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

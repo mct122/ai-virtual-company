@@ -1,4 +1,4 @@
-// System tests (ST-090 – ST-097) for the 3D office (/board-meeting/office): the scene draws on desktop
+// System tests (ST-090 – ST-099) for the 3D office (/board-meeting/office): the scene draws on desktop
 // and on a 390 px phone, the speaker strip and the status dots follow the replay, the Motion switch and
 // prefers-reduced-motion show the finished meeting still, and the page links both ways with the card
 // replay. A browser without WebGL gets the fallback notice instead (also accepted here, since CI
@@ -148,6 +148,39 @@ test("ST-097 3D office: linked from the board meeting page and back", { timeout:
   await sceneOrFallback(page);
   await page.click('[data-testid="office-to-cards"]');
   await page.waitForURL(/\/board-meeting$/);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-099 3D office: side meetings run in the glass rooms, and a room can be shown in 3D", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await open(page, "/board-meeting/office");
+  const kind = await sceneOrFallback(page);
+  const rooms = page.locator('[data-testid="office-room"]');
+  assert.deepEqual(await rooms.evaluateAll(els => els.map(e => e.getAttribute("data-room"))), ["board", "sprint", "campaign", "contract"]);
+  assert.match(await page.textContent("#office-rooms-title"), /Meeting rooms · 4/);
+  const line = page.locator('[data-room="sprint"] [data-testid="office-room-line"]');
+  const first = await line.textContent();
+  assert.match(first, /^(Alex|Drew|Blake): /);
+  // The meeting moves on to its next line by itself while Motion is on.
+  await page.waitForFunction((t) => document.querySelector('[data-room="sprint"] [data-testid="office-room-line"]')?.textContent !== t, first, { timeout: 8000 });
+  if (kind === "scene") {
+    // Eight people sit in the three rooms, each with a name tag; their desks keep an empty seat.
+    assert.equal(await page.locator('[data-testid="office-room-person"]').count(), 8);
+    const host = page.locator('[data-testid="office-stage"] > div').first();
+    const show = page.locator('[data-room="campaign"] [data-testid="office-room-show"]');
+    await show.click();
+    assert.equal(await show.getAttribute("aria-pressed"), "true");
+    assert.equal(await host.getAttribute("data-focus"), "campaign");
+    assert.equal(await host.getAttribute("data-camera"), "moved");
+    assert.equal(await page.locator('.office-room-line.on[data-room="campaign"]').count(), 1);
+    await page.click('[data-testid="office-reset-view"]');
+    assert.equal(await host.getAttribute("data-focus"), "");
+    assert.equal(await show.getAttribute("aria-pressed"), "false");
+  }
+  await page.locator('[data-lang="ja"]').first().click();
+  await page.waitForFunction(() => document.querySelector("#office-rooms-title")?.textContent?.includes("会議室 · 4"));
+  assert.match(await page.textContent('[data-room="sprint"]'), /スプリント計画/);
   assert.deepEqual(page.problems(), []);
   await closeAll(page);
 });

@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   BUBBLE_MAX, EXEC_DOORS, HANDOFF_MS, WALK_END, WALK_START, bubbleFor, bubbleText, bubblesAt, deskPositions,
   easeInOut, execStatus, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, tagSpot, teamStatus, teamsInPlan, walkProgress,
+  MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, inSideMeeting, roomLineAt, roomSeats, roomToWorld,
 } from "@/lib/office-3d";
+import fs from "node:fs";
+import path from "node:path";
 import { FINAL_SLOT, PARALLEL_SLOTS, STAGE_START, TOTAL_MS, deriveView } from "@/lib/replay";
 
 const TEXTS = { agenda: "Agenda text", parallel: ["CTO says", "CMO says", "CFO says"], final: "The plan" };
@@ -150,5 +153,60 @@ describe("team tags", () => {
     const turned = tagSpot({ x: 4, z: -2 }, Math.PI / 2, 2);
     expect(turned.x).toBeCloseTo(4);
     expect(turned.z).toBeCloseTo(0);
+  });
+});
+
+describe("other meeting rooms", () => {
+  const roster = [...fs.readFileSync(path.resolve(process.cwd(), "../company/agents/roster.py"), "utf-8").matchAll(/^ {4}"([A-Za-z]+)": \{/gm)].map(m => m[1]);
+
+  it("UT-UI-280 three glass rooms beside the open office, each with roster staff who say their own lines in Japanese and English", () => {
+    expect(roster.length).toBe(21);
+    expect(MEETING_ROOMS).toHaveLength(3);
+    const everyone = MEETING_ROOMS.flatMap(r => r.people);
+    expect(new Set(everyone).size).toBe(everyone.length);
+    for (const r of MEETING_ROOMS) {
+      expect(r.title && r.title_en).toBeTruthy();
+      expect(r.people.length).toBeGreaterThanOrEqual(2);
+      for (const who of r.people) expect(roster).toContain(who);
+      expect(r.lines.length).toBeGreaterThanOrEqual(3);
+      for (const l of r.lines) {
+        expect(r.people).toContain(l.who);
+        expect(l.text.length).toBeGreaterThan(5);
+        expect(l.text_en).toMatch(/^[\x20-\x7e]+$/);
+      }
+      // The whole room stands beyond the office wall, and rooms do not overlap.
+      expect(r.x - ROOM_SIZE.d / 2).toBeGreaterThan(ROOM_WALL_X);
+    }
+    const zs = MEETING_ROOMS.map(r => r.z).sort((a, b) => a - b);
+    for (let i = 1; i < zs.length; i++) expect(zs[i] - zs[i - 1]).toBeGreaterThanOrEqual(ROOM_SIZE.w);
+    // The PM and the board stay out of side meetings: the plan still reaches the PM desk.
+    expect(inSideMeeting().has("Morgan")).toBe(false);
+    expect(inSideMeeting().has("Alex")).toBe(true);
+  });
+
+  it("UT-UI-281 a side meeting moves through its lines and loops", () => {
+    const room = { lines: [{ who: "A", text: "1", text_en: "1" }, { who: "B", text: "2", text_en: "2" }] };
+    expect(roomLineAt(room, 0)?.who).toBe("A");
+    expect(roomLineAt(room, 1)?.who).toBe("B");
+    expect(roomLineAt(room, 2)?.who).toBe("A");
+    expect(roomLineAt(room, -1)?.who).toBe("B");
+    expect(roomLineAt({ lines: [] }, 3)).toBeNull();
+  });
+
+  it("UT-UI-282 seats people round the table inside the room, turned with the room", () => {
+    const flat = roomToWorld({ x: 10, z: 0 }, { x: 1, z: 2 }, 0);
+    expect(flat).toEqual({ x: 11, z: 2 });
+    const turned = roomToWorld({ x: 10, z: 0 }, { x: 1, z: 2 }, ROOM_ANGLE);
+    expect(turned.x).toBeCloseTo(12);
+    expect(turned.z).toBeCloseTo(-1);
+    for (const r of MEETING_ROOMS) {
+      const seats = roomSeats(r, r.people.length);
+      expect(seats).toHaveLength(r.people.length);
+      expect(new Set(seats.map(p => `${p.x},${p.z}`)).size).toBe(seats.length);
+      for (const p of seats) {
+        expect(Math.abs(p.x - r.x)).toBeLessThan(ROOM_SIZE.d / 2);
+        expect(Math.abs(p.z - r.z)).toBeLessThan(ROOM_SIZE.w / 2);
+      }
+    }
   });
 });

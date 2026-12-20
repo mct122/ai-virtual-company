@@ -59,7 +59,7 @@ describe("LanguageToggle", () => {
     for (const r of screen.getAllByRole("radio")) expect(r).toHaveAttribute("type", "button");
   });
 
-  it("UT-UI-280 one filled pill sits under the chosen option and moves to the new choice", async () => {
+  it("UT-UI-285 one filled pill sits under the chosen option and moves to the new choice", async () => {
     const user = userEvent.setup();
     // jsdom has no layout: give the two buttons a place and a width.
     const left = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetLeft")!;
