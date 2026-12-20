@@ -1,0 +1,107 @@
+// System tests (ST-090 – ST-097) for the 3D office (/board-meeting/office): the scene draws on desktop
+// and on a 390 px phone, the executives' bubbles follow the replay, the Motion switch and
+// prefers-reduced-motion show the finished meeting still, and the page links both ways with the card
+// replay. A browser without WebGL gets the fallback notice instead (also accepted here, since CI
+// machines may lack a GPU). All content is fictional demo data; no AI is called.
+//
+//   Local (after `DEMO_MODE=true npm run build`):  node --test tests/e2e/office.test.mjs
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { VIEWPORTS, closeAll, launchBrowser, newPage, open, startServer, stopServer } from "./helpers.mjs";
+
+let browser;
+before(async () => { await startServer(); browser = await launchBrowser(); });
+after(async () => { await browser?.close(); await stopServer(); });
+
+/** Wait until either the WebGL canvas or the no-WebGL fallback is on the page; returns which. */
+async function sceneOrFallback(page) {
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-canvas"], [data-testid="office-fallback"]'), null, { timeout: 20000 });
+  return (await page.locator('[data-testid="office-canvas"]').count()) ? "scene" : "fallback";
+}
+
+for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["mobile", VIEWPORTS.mobile]]) {
+  test(`ST-094 3D office (${name}): the scene fills the stage without widening the page`, { timeout: 60000 }, async () => {
+    const page = await newPage(browser, { viewport });
+    await open(page, "/board-meeting/office");
+    const kind = await sceneOrFallback(page);
+    const box = await page.locator('[data-testid="office-stage"]').boundingBox();
+    assert.ok(box && box.width > 300 && box.height >= 380, JSON.stringify(box));
+    if (kind === "scene") {
+      const c = await page.locator('[data-testid="office-canvas"]').boundingBox();
+      assert.ok(Math.abs(c.width - box.width) < 4, `canvas ${c.width} vs stage ${box.width}`);
+      // Phones draw at most at 1.5x.
+      const ratio = await page.$eval('[data-testid="office-canvas"]', el => el.width / el.getBoundingClientRect().width);
+      assert.ok(ratio <= (name === "mobile" ? 1.51 : 2.01), `pixel ratio ${ratio}`);
+    }
+    if (kind === "scene" && name === "mobile") {
+      // Phones: the bubbles are captions under the scene.
+      await page.click('[data-testid="office-end"]');
+      await page.waitForSelector('[data-testid="office-caption"][data-role="COO"]');
+      assert.equal(await page.locator('[data-testid="office-bubble"].show').count(), 0);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 1, `page is ${overflow}px wider than the screen`);
+    assert.deepEqual(page.problems(), []);
+    await closeAll(page);
+  });
+}
+
+test("ST-095 3D office: bubbles follow the replay (COO agenda, three in parallel, plan to the PM)", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await open(page, "/board-meeting/office");
+  if (await sceneOrFallback(page) === "fallback") { await closeAll(page); return; }
+  const shown = () => page.$$eval('[data-testid="office-bubble"].show', els => els.map(e => e.dataset.role));
+  const stage = page.locator('[data-testid="office-stage"]');
+  await page.click('[data-testid="office-skip"]'); // agenda
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === "1");
+  // On a slow runner autoplay may not have started: start it only once React shows it is not playing.
+  if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing");
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-bubble"][data-role="COO"].show'), null, { timeout: 15000 });
+  await page.click('[data-testid="office-skip"]'); // parallel
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="office-bubble"].show').length === 3, null, { timeout: 12000 });
+  assert.deepEqual((await shown()).sort(), ["CFO", "CMO", "CTO"]);
+  await page.click('[data-testid="office-end"]');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await shown(), ["COO"]);
+  assert.equal(await stage.getAttribute("data-status"), "done");
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
+test("ST-096 3D office: Motion off and prefers-reduced-motion show the finished meeting still", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await open(page, "/board-meeting/office");
+  await sceneOrFallback(page);
+  await page.click('[data-testid="office-motion"]');
+  const stage = page.locator('[data-testid="office-stage"]');
+  assert.equal(await stage.getAttribute("data-still"), "true");
+  assert.equal(await stage.getAttribute("data-status"), "done");
+  assert.equal(await page.locator('[data-testid="office-toggle"]').isDisabled(), true);
+  // Remembered on the next visit.
+  await page.reload();
+  await sceneOrFallback(page);
+  assert.equal(await page.locator('[data-testid="office-motion"]').getAttribute("aria-checked"), "false");
+  await page.click('[data-testid="office-motion"]'); // back on for the other tests
+  await closeAll(page);
+
+  const reduced = await newPage(browser, { viewport: VIEWPORTS.mobile, reducedMotion: "reduce" });
+  await open(reduced, "/board-meeting/office");
+  await sceneOrFallback(reduced);
+  assert.equal(await reduced.locator('[data-testid="office-stage"]').getAttribute("data-still"), "true");
+  assert.equal(await reduced.locator('[data-testid="office-motion"]').isDisabled(), true);
+  assert.deepEqual(reduced.problems(), []);
+  await closeAll(reduced);
+});
+
+test("ST-097 3D office: linked from the board meeting page and back", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await open(page, "/board-meeting");
+  await page.click('[data-testid="open-office"]');
+  await page.waitForURL(/\/board-meeting\/office$/);
+  await sceneOrFallback(page);
+  await page.click('[data-testid="office-to-cards"]');
+  await page.waitForURL(/\/board-meeting$/);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});

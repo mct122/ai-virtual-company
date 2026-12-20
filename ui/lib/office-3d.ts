@@ -1,0 +1,114 @@
+/**
+ * 3D board-room view: the pure, framework-free part.
+ *
+ * The scene (components/office-3d/office-scene.ts) draws what this module decides, so the rules
+ * are testable without WebGL: where each department desk and executive stands, how far the
+ * executives have walked at time `t`, what each speech bubble says, and when the plan reaches
+ * the PM desk. Times use the replay timeline in lib/replay.ts, so the 3D view and the card
+ * replay always agree.
+ */
+import { FINAL_SLOT, PARALLEL_ROLES, STAGE_START, TOTAL_MS, type CardView, type ReplayView } from "@/lib/replay";
+
+export type Point = { x: number; z: number };
+
+/** Executives at the board-room table, in seat order around it (angle in radians). */
+export const EXEC_SEATS: Record<string, number> = { COO: -Math.PI / 2, CTO: 0, CMO: Math.PI / 2, CFO: Math.PI };
+export const EXEC_ROLES = ["COO", ...PARALLEL_ROLES] as const;
+/** Where each executive enters the floor from. */
+export const EXEC_DOORS: Record<string, Point> = { COO: { x: -20, z: 12 }, CTO: { x: 20, z: 12 }, CMO: { x: 20, z: -12 }, CFO: { x: -20, z: -12 } };
+export const SEAT_RADIUS = 3.4;
+
+/** Department desks sit on an ellipse around the board room, first one at the front. */
+export function deskPositions(count: number, rx = 14.5, rz = 10): Point[] {
+  return Array.from({ length: count }, (_, i) => {
+    const a = (i / Math.max(1, count)) * Math.PI * 2 + Math.PI / 2;
+    return { x: round(Math.cos(a) * rx), z: round(Math.sin(a) * rz) };
+  });
+}
+
+export function seatOf(role: string): Point {
+  const a = EXEC_SEATS[role] ?? 0;
+  return { x: round(Math.cos(a) * SEAT_RADIUS), z: round(Math.sin(a) * SEAT_RADIUS) };
+}
+
+/** The executives walk in while the CEO hands over the instruction (stage "ceo"): 0 → 1. */
+export const WALK_START = 500;
+export const WALK_END = STAGE_START.agenda - 500;
+export function walkProgress(t: number): number {
+  if (t <= WALK_START) return 0;
+  if (t >= WALK_END) return 1;
+  return easeInOut((t - WALK_START) / (WALK_END - WALK_START));
+}
+
+export function easeInOut(x: number): number {
+  const v = Math.min(1, Math.max(0, x));
+  return v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2;
+}
+
+/** Longest bubble text, in characters; the full text stays in the card replay and the transcript. */
+export const BUBBLE_MAX = 140;
+
+/** Bubble text: one line, cut at a word (or anywhere for Japanese) with an ellipsis. Code points, never split. */
+export function bubbleText(text: string, max = BUBBLE_MAX): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const chars = Array.from(flat);
+  if (chars.length <= max) return flat;
+  const cut = chars.slice(0, max).join("");
+  const atSpace = cut.lastIndexOf(" ");
+  return `${atSpace > max * 0.6 ? cut.slice(0, atSpace) : cut}…`;
+}
+
+export type BubbleState = { visible: boolean; thinking: boolean; text: string };
+
+/** One executive's bubble from the card the replay shows for them. A bubble stays up only while it is current. */
+export function bubbleFor(card: CardView, current: boolean): BubbleState {
+  if (!current || card.phase === "waiting") return { visible: false, thinking: false, text: "" };
+  if (card.phase === "thinking") return { visible: true, thinking: true, text: "" };
+  return { visible: true, thinking: false, text: bubbleText(card.text) };
+}
+
+/**
+ * Every executive's bubble at time `t`. The COO speaks twice (agenda, then the plan) from one bubble;
+ * the CTO, CMO and CFO speak at the same time during the parallel stage. Once the replay is over the
+ * COO's plan stays up.
+ */
+export function bubblesAt(view: ReplayView): Record<string, BubbleState> {
+  const stage = view.stageIndex; // 0 ceo, 1 agenda, 2 parallel, 3 final, 4 finished
+  const out: Record<string, BubbleState> = {
+    COO: stage >= 3 ? bubbleFor(view.final, true) : bubbleFor(view.agenda, stage === 1),
+  };
+  PARALLEL_ROLES.forEach((role, i) => {
+    const card = view.parallel[i];
+    out[role] = card ? bubbleFor(card, stage === 2) : { visible: false, thinking: false, text: "" };
+  });
+  return out;
+}
+
+/** The plan token flies from the table to the PM desk at the end of the COO's plan: 0 → 1, null before. */
+export const HANDOFF_MS = 1600;
+export function planFlight(t: number): number | null {
+  const start = FINAL_SLOT.done;
+  if (t < start) return null;
+  return Math.min(1, (t - start) / HANDOFF_MS);
+}
+
+/** True once the PM has the plan (the desk lights up). */
+export function pmHasPlan(t: number): boolean {
+  return t >= Math.min(TOTAL_MS, FINAL_SLOT.done + HANDOFF_MS);
+}
+
+/** The speaker the live text line announces at time `t` (the role whose bubble is writing, else null). */
+export function liveSpeaker(view: ReplayView): string | null {
+  if (view.stageIndex === 1 && view.agenda.phase !== "waiting") return "COO";
+  if (view.stageIndex >= 3 && view.final.phase !== "waiting") return "COO";
+  if (view.stageIndex === 2) {
+    const i = view.parallel.findIndex(c => c.phase === "writing");
+    return i >= 0 ? PARALLEL_ROLES[i] : null;
+  }
+  return null;
+}
+
+
+function round(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}

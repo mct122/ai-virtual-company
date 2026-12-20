@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1038 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19 and the suites they touch, re-run on Linux). CI (Ubuntu) runs 1028 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1066 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19 and the 28 3D-office tests added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1056 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,15 +16,15 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 204 | 249 | 249 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 224 | 269 | 269 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
-| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion | 77 | 78 | 78 | 0 |
+| System / E2E | `ST` incl. language switch, responsive, start page, replay, motion, 3D office | 81 | 84 | 84 | 0 |
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
-| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 34 | 34 | 0 |
+| Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1038** | **1038** | **0** |
+| **Total** | | | **1066** | **1066** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -98,6 +98,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **Polish: expense table, collapsed reply JSON, escalation colour (round 16).** The demo staff run now lists the 12 expenses in a table (item, amount, the model's category as the code read it from the reply, that category's budget verdict, the code's review flag); `scripts/build_demo_data.py` adds the recorded `calculation.assigned` map to `board/staff-runs.json` (no new numbers). The model's verbatim JSON moved behind a button (`aria-expanded` / `aria-controls`, collapsed at first); on a 375 px phone the table scrolls inside its own focusable box. The sidebar's two escalation links are red with a count badge only while `/api/escalations` lists open items, neutral otherwise. Tested by UT-UI-240…243 (new), UT-PY-156, UT-UI-231/232, ST-089/090 and NF-024 (updated); ST-074 and ST-086 skip the table's own scroll box in their overflow check. The five desktop visual baselines with the sidebar were regenerated (the demo has one open escalation, so the badge shows).
 
 **Start page: a live board-meeting preview (design refresh).** Next to the headline of `/start`, a card shows the CEO's instruction and the first line of each step of the sample meeting (`lib/board-data.ts` `readBoardPreview`, from `demo-data/board/sample_board_meeting.json`), arriving one by one (`components/start-board-preview.tsx`; every row is rendered from the start and hidden until its turn, so nothing shifts; each row fades in with the existing 200 ms `Arrival`; reduced motion shows all rows at once). Two columns from `lg`, stacked on phones. Tested by UT-UI-244…249 and ST-067/068 (new); ST-083 (no layout shift on `/start`) and NF-010/011 (axe on `/start`) pass unchanged. Run on Linux: Vitest 384/384, `start` + `motion` browser suites 17/17.
+
+**3D office: the board meeting in a 3D board room.** `/board-meeting/office` plays the sample meeting in a WebGL board room (Three.js 0.187, orthographic camera): the staff sit at department desks, the four executives walk in, and speech bubbles follow the same replay timeline as the cards (`lib/replay.ts`); the COO's plan flies to the PM's desk at the end. The rules (seats, walk, bubble text and timing, hand-off) are pure functions in `lib/office-3d.ts`; the scene itself (`components/office-3d/office-scene.ts`, excluded from unit coverage because jsdom has no WebGL) is checked in Chrome. Phones (≤ 640 px) get a lower pixel ratio, no shadows and the bubbles as captions under the scene. A Motion switch (remembered) and prefers-reduced-motion show the finished meeting as a still picture; without WebGL a fallback links to the cards. Tested by UT-UI-250…269 (new), ST-094…097 (new, ST-094 desktop + phone), ST-001 and NF-001/002 (axe, EN + JA) now include the page, and the security header checks cover it. Run on Linux: Vitest 404/404, `test:e2e` 92/92, `test:a11y` 28/28, `test:security` 8/8.
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
