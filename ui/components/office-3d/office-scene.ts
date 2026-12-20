@@ -54,6 +54,10 @@ export class OfficeScene {
   private frame = 0;
   private disposed = false;
   private still: boolean;
+  /** Camera the visitor can move: orbit angle, height factor and zoom. `moved` stops the drift until reset. */
+  private view = { angle: 0.6, tilt: 1, zoom: 1, moved: false };
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinch = 0;
   private small: boolean;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
   private execs = new Map<string, { fig: Figure; name: HTMLDivElement; anchor: HTMLDivElement; bubble: HTMLDivElement; text: HTMLSpanElement; dots: HTMLSpanElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
@@ -78,6 +82,17 @@ export class OfficeScene {
     this.renderer.domElement.setAttribute("aria-hidden", "true");
     this.renderer.domElement.dataset.testid = "office-canvas";
     host.appendChild(this.renderer.domElement);
+    host.dataset.camera = "auto";
+    const canvas = this.renderer.domElement;
+    // One finger: a sideways drag turns the room, an up-down swipe still scrolls the page; two fingers zoom.
+    canvas.style.touchAction = "pan-y";
+    canvas.style.cursor = "grab";
+    canvas.addEventListener("pointerdown", this.onDown);
+    canvas.addEventListener("pointermove", this.onMove);
+    canvas.addEventListener("pointerup", this.onUp);
+    canvas.addEventListener("pointercancel", this.onUp);
+    canvas.addEventListener("wheel", this.onWheel, { passive: false });
+    canvas.addEventListener("dblclick", this.onDouble);
     Object.assign(this.labels.domElement.style, { position: "absolute", inset: "0", pointerEvents: "none" });
     this.labels.domElement.setAttribute("aria-hidden", "true");
     host.appendChild(this.labels.domElement);
@@ -303,6 +318,13 @@ export class OfficeScene {
     cancelAnimationFrame(this.frame);
     this.resize.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
+    const canvas = this.renderer.domElement;
+    canvas.removeEventListener("pointerdown", this.onDown);
+    canvas.removeEventListener("pointermove", this.onMove);
+    canvas.removeEventListener("pointerup", this.onUp);
+    canvas.removeEventListener("pointercancel", this.onUp);
+    canvas.removeEventListener("wheel", this.onWheel);
+    canvas.removeEventListener("dblclick", this.onDouble);
     this.scene.traverse(o => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
@@ -312,6 +334,66 @@ export class OfficeScene {
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.labels.domElement.remove();
+  }
+
+  private onDown = (e: PointerEvent) => {
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.pinch = 0;
+  };
+  private onMove = (e: PointerEvent) => {
+    const last = this.pointers.get(e.pointerId);
+    if (!last) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (this.pinch) this.zoomBy(d / this.pinch);
+      this.pinch = d;
+      return;
+    }
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (!dx && !dy) return;
+    this.view.angle -= dx * 0.008;
+    // Mouse only: up and down tilts (on touch it scrolls the page).
+    if (e.pointerType === "mouse") this.view.tilt = Math.min(1.8, Math.max(0.35, this.view.tilt - dy * 0.006));
+    this.renderer.domElement.style.cursor = "grabbing";
+    this.moved();
+  };
+  private onUp = (e: PointerEvent) => {
+    this.pointers.delete(e.pointerId);
+    this.pinch = 0;
+    this.renderer.domElement.style.cursor = "grab";
+  };
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.zoomBy(Math.exp(-e.deltaY * 0.0012));
+  };
+  private onDouble = () => this.resetView();
+
+  private moved() {
+    if (!this.view.moved) {
+      // Take over from wherever the drift had the camera.
+      this.view.moved = true;
+      this.host.dataset.camera = "moved";
+    }
+    this.draw();
+  }
+
+  /** Zoom by a factor (above 1 comes closer), within limits. */
+  zoomBy(factor: number) {
+    this.view.zoom = Math.min(2.6, Math.max(0.7, this.view.zoom * factor));
+    this.moved();
+  }
+
+  /** Back to the starting view; the gentle drift resumes. */
+  resetView() {
+    this.view = { angle: this.driftAngle(), tilt: 1, zoom: 1, moved: false };
+    this.host.dataset.camera = "auto";
+    this.draw();
+  }
+
+  private driftAngle() {
+    return this.still ? 0.6 : 0.6 + Math.sin(this.clock.getElapsedTime() * 0.08) * 0.35;
   }
 
   private onVisibility = () => {
@@ -333,12 +415,19 @@ export class OfficeScene {
     this.ring.material.opacity = 0.3 + Math.sin(T * 3) * 0.12;
     this.token.rotation.y = T * 3;
     this.stepFan(T);
-    this.place(0.6 + Math.sin(T * 0.08) * 0.35);
+    if (!this.view.moved) this.view.angle = 0.6 + Math.sin(T * 0.08) * 0.35;
+    this.place();
   }
 
-  private place(orbit: number) {
-    this.cam.position.set(Math.cos(orbit) * 40, 34, Math.sin(orbit) * 40);
+  private place() {
+    const { angle, tilt, zoom } = this.view;
+    const across = 40 / Math.sqrt(tilt);
+    this.cam.position.set(Math.cos(angle) * across, 34 * tilt, Math.sin(angle) * across);
     this.cam.lookAt(0, 0, 0);
+    if (this.cam.zoom !== zoom) {
+      this.cam.zoom = zoom;
+      this.cam.updateProjectionMatrix();
+    }
   }
 
   private fit() {
@@ -351,12 +440,13 @@ export class OfficeScene {
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
-    if (this.still) { this.place(0.6); this.draw(); }
+    if (this.still) this.draw();
   }
 
   private draw() {
     if (this.disposed) return;
-    if (this.still) this.place(0.6);
+    if (this.still && !this.view.moved) this.view.angle = 0.6;
+    this.place();
     this.renderer.render(this.scene, this.cam);
     this.labels.render(this.scene, this.cam);
     this.layoutBubbles();

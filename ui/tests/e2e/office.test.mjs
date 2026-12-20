@@ -98,6 +98,42 @@ test("ST-096 3D office: Motion off and prefers-reduced-motion show the finished 
   await closeAll(reduced);
 });
 
+test("ST-098 3D office: drag turns the camera, zoom and reset buttons, wheel without page scroll", { timeout: 60000 }, async () => {
+  const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await open(page, "/board-meeting/office");
+  if (await sceneOrFallback(page) === "fallback") {
+    assert.equal(await page.locator('[data-testid="office-camera"]').count(), 0);
+    await closeAll(page); return;
+  }
+  const host = page.locator('[data-testid="office-stage"] > div').first();
+  const canvas = page.locator('[data-testid="office-canvas"]');
+  for (const [id, name] of [["office-zoom-in", "Zoom in"], ["office-zoom-out", "Zoom out"], ["office-reset-view", "Reset the view"]]) {
+    assert.equal(await page.locator(`[data-testid="${id}"]`).getAttribute("aria-label"), name);
+  }
+  assert.equal(await host.getAttribute("data-camera"), "auto");
+  // One finger up and down still scrolls the page on a phone.
+  assert.equal(await canvas.evaluate(el => el.style.touchAction), "pan-y");
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 80, box.y + box.height - 80);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300, box.y + box.height - 110, { steps: 8 });
+  await page.mouse.up();
+  assert.equal(await host.getAttribute("data-camera"), "moved");
+  await page.click('[data-testid="office-reset-view"]');
+  assert.equal(await host.getAttribute("data-camera"), "auto");
+  await page.click('[data-testid="office-zoom-in"]');
+  assert.equal(await host.getAttribute("data-camera"), "moved");
+  await canvas.dblclick({ position: { x: 40, y: box.height - 40 } });
+  assert.equal(await host.getAttribute("data-camera"), "auto");
+  const scroll = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -300);
+  assert.equal(await host.getAttribute("data-camera"), "moved");
+  assert.equal(await page.evaluate(() => window.scrollY), scroll);
+  assert.deepEqual(page.problems(), []);
+  await closeAll(page);
+});
+
 test("ST-097 3D office: linked from the board meeting page and back", { timeout: 60000 }, async () => {
   const page = await newPage(browser, { viewport: { width: 1280, height: 900 } });
   await open(page, "/board-meeting");
