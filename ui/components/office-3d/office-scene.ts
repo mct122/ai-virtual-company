@@ -67,7 +67,9 @@ export class OfficeScene {
   private small: boolean;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
   private execs = new Map<string, { fig: Figure; name: HTMLDivElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
-  private staff: { fig: Figure; phase: number }[] = [];
+  private staff: { fig: Figure; phase: number; dept: string }[] = [];
+  /** False until the shaders are compiled off the main thread (no long task on first paint). */
+  private compiled = false;
   private pm?: { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement; label: string; lit: string };
   private pods = new Map<string, { pod: THREE.Group; screen: THREE.MeshStandardMaterial; tag: HTMLDivElement }>();
   /** Pixels at the top of the stage covered by the speaker strip: the scene is framed below them. */
@@ -200,7 +202,7 @@ export class OfficeScene {
         const fig = this.figure(DEPT_COLORS[i % DEPT_COLORS.length], 1.15, STAFF_HAIR[(i * 3 + j) % STAFF_HAIR.length]);
         fig.group.position.set(x, 0, -0.35);
         pod.add(fig.group);
-        this.staff.push({ fig, phase: j * 1.7 + i });
+        this.staff.push({ fig, phase: j * 1.7 + i, dept: d.id });
       });
       // The tag sits on the front edge of the desk, below the people, so it never hides their heads.
       const t = this.tag(d.label, new THREE.Vector3(0, 0.4, 1.7));
@@ -239,7 +241,15 @@ export class OfficeScene {
     this.resize.observe(host);
     this.fit();
     document.addEventListener("visibilitychange", this.onVisibility);
-    this.loop();
+    // Compile the shaders in parallel (KHR_parallel_shader_compile) before the first frame, instead of
+    // in one long blocking task inside the first render.
+    const compile = typeof this.renderer.compileAsync === "function" ? this.renderer.compileAsync(this.scene, this.cam) : Promise.resolve();
+    compile.catch(() => undefined).then(() => {
+      this.compiled = true;
+      if (this.disposed) return;
+      this.draw();
+      if (!this.still && !this.frame) this.loop();
+    });
   }
 
   /** New replay state from React. */
@@ -408,7 +418,7 @@ export class OfficeScene {
   };
 
   private loop = () => {
-    if (this.disposed || this.still) { this.frame = 0; return; }
+    if (this.disposed || this.still || !this.compiled) { this.frame = 0; return; }
     this.animate(this.clock.getElapsedTime());
     this.draw();
     this.frame = requestAnimationFrame(this.loop);
@@ -418,7 +428,13 @@ export class OfficeScene {
   private animate(T: number) {
     const walking = this.state.walk > 0 && this.state.walk < 1;
     for (const e of this.execs.values()) e.fig.body.position.y = 0.72 + (walking ? Math.abs(Math.sin(T * 9)) * 0.12 : 0);
-    for (const s of this.staff) s.fig.body.position.y = 0.72 + Math.abs(Math.sin(T * 1.2 + s.phase)) * 0.03;
+    // Staff look busy: a small typing bob and a look round now and then; a team that got work from the
+    // plan types fast.
+    for (const s of this.staff) {
+      const working = this.pods.get(s.dept)?.tag.dataset.status === "working";
+      s.fig.group.position.y = working ? Math.abs(Math.sin(T * 7 + s.phase)) * 0.09 : Math.abs(Math.sin(T * 2.2 + s.phase)) * 0.04;
+      s.fig.group.rotation.y = working ? Math.sin(T * 5 + s.phase) * 0.06 : Math.sin(T * 0.6 + s.phase) * 0.35;
+    }
     this.ring.material.opacity = 0.3 + Math.sin(T * 3) * 0.12;
     this.token.rotation.y = T * 3;
     this.stepFan(T);
@@ -458,7 +474,7 @@ export class OfficeScene {
   }
 
   private draw() {
-    if (this.disposed) return;
+    if (this.disposed || !this.compiled) return;
     if (this.still && !this.view.moved) this.view.angle = this.base;
     this.place();
     this.renderer.render(this.scene, this.cam);

@@ -12,6 +12,8 @@ import type { OfficeScene, SceneDept } from "./office-scene";
 /** Timer resolution while playing (the scene draws at the screen's own rate in between). */
 export const OFFICE_TICK_MS = 50;
 export const MOTION_KEY = "vc_office_motion";
+/** Height (px) the desktop speaker strip can take over the stage, at most. */
+export const STRIP_INSET = 124;
 
 export type OfficeAgent = { key: string; department: string };
 
@@ -67,7 +69,6 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
   const playing = state.status === "playing";
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<OfficeScene | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(0);
 
@@ -110,16 +111,10 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   useEffect(() => { scene.current?.setStill(still); }, [still, ready]);
 
-  // Desktop: the strip sits over the top of the stage, so the scene frames the office below it.
+  // Desktop: the strip sits over the top of the stage, so the scene frames the office below it. The inset is
+  // the strip's tallest size (a tile with a three-line quote), so the camera does not jump as quotes come and go.
   useEffect(() => {
-    const el = strip.current;
-    if (small || !el) { scene.current?.setTopInset(0); return; }
-    const apply = () => scene.current?.setTopInset(el.offsetHeight + 8);
-    apply();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    return () => ro.disconnect();
+    scene.current?.setTopInset(small ? 0 : STRIP_INSET);
   }, [small, ready]);
 
   function cameraAction(key: "in" | "out" | "reset") {
@@ -196,8 +191,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
 
   // MetaLife-style speaker strip: who is in the meeting, what they are doing, and what they say.
   const speakerStrip = (
-    <div ref={strip} data-testid="office-strip" aria-label={tr("参加者", "Participants")}
-      className={small ? "mt-3 grid gap-2" : "absolute inset-x-0 top-0 z-20 p-2 grid grid-cols-4 gap-2 pointer-events-none"}>
+    <div data-testid="office-strip" aria-label={tr("参加者", "Participants")}
+      className={small ? "mt-3 grid gap-2" : "absolute inset-x-0 top-0 z-20 p-2 grid grid-cols-4 items-start gap-2 pointer-events-none"}>
       {execs.map(e => {
         const b = bubbles[e.role];
         const st = execStatus(b, walk);
