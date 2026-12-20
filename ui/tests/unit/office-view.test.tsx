@@ -153,6 +153,8 @@ describe("OfficeView", () => {
     // The 3D tags carry the role only; the full names are in the strip.
     expect((fake.instances[0].args[2] as { name: string }[]).map(e => e.name)).toEqual(["COO", "CTO", "CMO", "CFO"]);
     expect(fake.instances[0].insets).toContain(0);
+    // Phones: the camera buttons sit under the stage, so they never cover a desk.
+    expect(screen.getByTestId("office-stage").contains(screen.getByTestId("office-camera"))).toBe(false);
   });
 
   it("UT-UI-276 desktop: the speaker strip sits over the stage and shows each executive's status, then the legend explains it", async () => {

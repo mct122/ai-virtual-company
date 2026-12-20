@@ -181,6 +181,19 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
   ) : null;
 
+  // Desktop: a column at the bottom right of the stage. Phones: a row under the stage, so no desk is covered.
+  const cameraButtons = (
+    <div className={small ? "mt-2 flex justify-end gap-2" : "absolute z-20 right-3 bottom-3 flex flex-col gap-1.5"} data-testid="office-camera">
+      {([["in", tr("拡大", "Zoom in"), "+"], ["out", tr("縮小", "Zoom out"), "−"], ["reset", tr("元の視点に戻す", "Reset the view"), "⟲"]] as const).map(([key, label, icon]) => (
+        <button key={key} type="button" onClick={() => cameraAction(key)} aria-label={label} title={label}
+          data-testid={key === "reset" ? "office-reset-view" : `office-zoom-${key}`}
+          className="grid h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-full bg-panel/90 border border-line text-lg font-bold leading-none text-fg shadow-sm hover:bg-panel">
+          <span aria-hidden="true">{icon}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   // MetaLife-style speaker strip: who is in the meeting, what they are doing, and what they say.
   const speakerStrip = (
     <div ref={strip} data-testid="office-strip" aria-label={tr("参加者", "Participants")}
@@ -193,10 +206,10 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             className={`min-w-0 rounded-[14px] border px-2.5 py-2 text-sm transition-colors ${
               st === "talking" || st === "thinking" ? "bg-panel border-neon shadow-md" : small ? "bg-panel border-line" : "bg-panel/85 border-line"}`}>
             <div className="flex items-center gap-2 min-w-0">
-              <span aria-hidden="true" className="grid place-items-center h-7 w-7 shrink-0 rounded-full text-[10px] font-bold text-white" style={{ background: EXEC_SWATCH[e.role] ?? "#5b5fc7" }}>{e.role}</span>
+              <span aria-hidden="true" className="grid place-items-center h-9 w-9 shrink-0 rounded-full text-xs font-bold text-white" style={{ background: EXEC_SWATCH[e.role] ?? "#5b5fc7" }}>{e.role}</span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-xs text-fg">{e.name}</b>
-                <span className="flex items-center gap-1 text-[11px] text-soft">
+                <span className="flex items-center gap-1 text-xs text-soft">
                   <span className="office-dot" data-status={st} aria-hidden="true" />{statusText[st]}
                 </span>
               </span>
@@ -290,16 +303,8 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
           {!failed && (
             <>
               {!small && speakerStrip}
-              <div className="absolute right-3 bottom-3 z-20 flex flex-col gap-1.5" data-testid="office-camera">
-                {([["in", tr("拡大", "Zoom in"), "+"], ["out", tr("縮小", "Zoom out"), "−"], ["reset", tr("元の視点に戻す", "Reset the view"), "⟲"]] as const).map(([key, label, icon]) => (
-                  <button key={key} type="button" onClick={() => cameraAction(key)} aria-label={label} title={label}
-                    data-testid={key === "reset" ? "office-reset-view" : `office-zoom-${key}`}
-                    className="grid h-9 w-9 place-items-center rounded-full bg-panel/90 border border-line text-lg font-bold leading-none text-fg shadow-sm hover:bg-panel">
-                    <span aria-hidden="true">{icon}</span>
-                  </button>
-                ))}
-              </div>
-              {!view.finished && <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-[11.5px] text-soft" data-testid="office-camera-hint">
+              {!small && cameraButtons}
+              {!view.finished && <p className="pointer-events-none absolute left-3 bottom-3 z-20 hidden sm:block rounded-full bg-panel/85 border border-line px-2.5 py-1 text-xs text-soft" data-testid="office-camera-hint">
                 {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
               </p>}
             </>
@@ -315,6 +320,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
           )}
         </div>
+        {small && !failed && cameraButtons}
         {small && !failed && speakerStrip}
         {small && endCard}
         <ul data-testid="office-legend" aria-label={tr("状況の見方", "Status key")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">

@@ -30,7 +30,7 @@ export type SceneState = {
 const ACCENT = 0x5b5fc7;
 const DEPT_COLORS = [0x5b5fc7, 0x4f6bed, 0x8764b8, 0x2aa0a4, 0x498205, 0x605e5c, 0xc239b3, 0xe3008c, 0x0078d4, 0x00a3ad, 0xca5010];
 const EXEC_COLORS: Record<string, number> = { COO: 0x5b5fc7, CTO: 0x3a3d9e, CMO: 0xc4157a, CFO: 0x3f7a0a };
-const VIEW = 27;
+const VIEW = 24;
 /** Hair colours: executives by role, staff in turn. */
 const EXEC_HAIR: Record<string, number> = { COO: 0x3b2a20, CTO: 0x111111, CMO: 0x8a4b22, CFO: 0x5a5a5a };
 const STAFF_HAIR = [0x2b1d16, 0x6b3f22, 0x111111, 0xb07a3c, 0x4a3426, 0x8c8c8c];
@@ -59,6 +59,9 @@ export class OfficeScene {
   private still: boolean;
   /** Camera the visitor can move: orbit angle, height factor and zoom. `moved` stops the drift until reset. */
   private view = { angle: 0.6, tilt: 1, zoom: 1, moved: false };
+  /** Resting camera angle and drift: diagonal on wide stages; on tall (phone) stages the long side of the office runs up the screen. */
+  private base = 0.6;
+  private sway = 0.35;
   private pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private small: boolean;
@@ -194,12 +197,13 @@ export class OfficeScene {
         const s = new THREE.Mesh(screenGeo, screen);
         s.position.set(x, 1.25, 1.0);
         pod.add(s);
-        const fig = this.figure(DEPT_COLORS[i % DEPT_COLORS.length], 0.85, STAFF_HAIR[(i * 3 + j) % STAFF_HAIR.length]);
+        const fig = this.figure(DEPT_COLORS[i % DEPT_COLORS.length], 1.15, STAFF_HAIR[(i * 3 + j) % STAFF_HAIR.length]);
         fig.group.position.set(x, 0, -0.35);
         pod.add(fig.group);
         this.staff.push({ fig, phase: j * 1.7 + i });
       });
-      const t = this.tag(d.label, new THREE.Vector3(0, 2.5, 0.6));
+      // The tag sits on the front edge of the desk, below the people, so it never hides their heads.
+      const t = this.tag(d.label, new THREE.Vector3(0, 0.4, 1.7));
       pod.add(t.obj);
       this.pods.set(d.id, { pod, screen, tag: t.el });
       if (d.id === "PM") this.pm = { pod, screen, tag: t.el, label: d.label, lit: opts.pmLitLabel };
@@ -208,7 +212,7 @@ export class OfficeScene {
     // Executives: avatars with a status dot and their name at their feet.
     for (const ex of execs) {
       if (!(EXEC_ROLES as readonly string[]).includes(ex.role)) continue;
-      const fig = this.figure(EXEC_COLORS[ex.role] ?? ACCENT, 1.15, EXEC_HAIR[ex.role]);
+      const fig = this.figure(EXEC_COLORS[ex.role] ?? ACCENT, 1.5, EXEC_HAIR[ex.role]);
       const door = EXEC_DOORS[ex.role];
       const seat = seatOf(ex.role);
       fig.group.position.set(door.x, 0, door.z);
@@ -396,7 +400,7 @@ export class OfficeScene {
   }
 
   private driftAngle() {
-    return this.still ? 0.6 : 0.6 + Math.sin(this.clock.getElapsedTime() * 0.08) * 0.35;
+    return this.still ? this.base : this.base + Math.sin(this.clock.getElapsedTime() * 0.08) * this.sway;
   }
 
   private onVisibility = () => {
@@ -418,7 +422,7 @@ export class OfficeScene {
     this.ring.material.opacity = 0.3 + Math.sin(T * 3) * 0.12;
     this.token.rotation.y = T * 3;
     this.stepFan(T);
-    if (!this.view.moved) this.view.angle = 0.6 + Math.sin(T * 0.08) * 0.35;
+    if (!this.view.moved) this.view.angle = this.base + Math.sin(T * 0.08) * this.sway;
     this.place();
   }
 
@@ -437,9 +441,11 @@ export class OfficeScene {
   private fit() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
     const aspect = w / h;
-    // On narrow screens frame by width, so the whole floor stays in view.
-    // 34 units across keeps the side desks and their labels inside a phone-width stage.
-    const view = aspect < 1 ? 34 / aspect : VIEW;
+    // Tall stages (phones): look along the long side of the office, so it fills the height and the
+    // people come out larger; 29 units across keeps the side desks and their labels inside the stage.
+    this.base = aspect < 1 ? 0.04 : 0.6;
+    this.sway = aspect < 1 ? 0.12 : 0.35;
+    const view = aspect < 1 ? 29 / aspect : VIEW;
     // The speaker strip covers the top of the stage: frame the office in the part below it.
     const inset = Math.min(this.topInset, h * 0.4);
     const extra = (view * inset) / Math.max(1, h - inset);
@@ -453,7 +459,7 @@ export class OfficeScene {
 
   private draw() {
     if (this.disposed) return;
-    if (this.still && !this.view.moved) this.view.angle = 0.6;
+    if (this.still && !this.view.moved) this.view.angle = this.base;
     this.place();
     this.renderer.render(this.scene, this.cam);
     this.labels.render(this.scene, this.cam);
