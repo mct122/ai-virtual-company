@@ -225,9 +225,9 @@ body {
 }
 
 /* 3D office (components/office-3d): labels and speech bubbles drawn over the WebGL canvas. */
-.office-tag { font-size: 11px; font-weight: 600; color: var(--color-dim); background: rgba(255, 255, 255, .9); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; }
+.office-tag { font-size: 12px; font-weight: 600; color: var(--color-dim); background: rgba(255, 255, 255, .9); padding: 2px 8px; border-radius: 9999px; white-space: nowrap; }
 .office-tag.lit { background: var(--color-neon); color: #fff; box-shadow: 0 0 14px rgba(91, 95, 199, .5); }
-.office-name { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--color-fg); background: rgba(255, 255, 255, .94); border: 1px solid var(--color-line); padding: 1px 7px 1px 5px; border-radius: 9999px; white-space: nowrap; transform: translateY(14px); box-shadow: 0 2px 6px rgba(36, 36, 36, .12); }
+.office-name { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-fg); background: rgba(255, 255, 255, .94); border: 1px solid var(--color-line); padding: 1px 7px 1px 5px; border-radius: 9999px; white-space: nowrap; transform: translateY(14px); box-shadow: 0 2px 6px rgba(36, 36, 36, .12); }
 .office-dot { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background: #8a8886; flex: none; }
 .office-dot[data-status="talking"] { background: #13a10e; box-shadow: 0 0 0 2px rgba(19, 161, 14, .25); }
 .office-dot[data-status="thinking"] { background: #c19c00; }
@@ -235,4 +235,4 @@ body {
 .office-dot[data-status="working"] { background: var(--color-neon); }
 .office-name[data-status="talking"], .office-name[data-status="thinking"] { border-color: var(--color-neon); }
 .office-tag[data-status="working"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 9999px; background: currentColor; vertical-align: 1px; }
-@media (max-width: 640px) { .office-tag { font-size: 10px; } }
+@media (max-width: 640px) { .office-tag { font-size: 11px; } }

@@ -38,6 +38,9 @@ for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["mobile", VIEWP
       await page.click('[data-testid="office-end"]');
       await page.waitForSelector('[data-testid="office-speaker"][data-role="COO"][data-status="talking"]');
       assert.equal(await page.locator('[data-testid="office-stage"] [data-testid="office-strip"]').count(), 0);
+      // The camera buttons are under the stage, not over the desks.
+      const cam = await page.locator('[data-testid="office-camera"]').boundingBox();
+      assert.ok(cam.y >= box.y + box.height, `camera buttons at ${cam.y}, stage ends at ${box.y + box.height}`);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 1, `page is ${overflow}px wider than the screen`);
