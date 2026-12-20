@@ -26,7 +26,7 @@ vi.mock("@/components/office-3d/office-scene", () => ({
   },
 }));
 
-import { OfficeView, MOTION_KEY, departmentsOf } from "@/components/office-3d/office-view";
+import { OfficeView, MOTION_KEY, STRIP_INSET, departmentsOf } from "@/components/office-3d/office-view";
 import { setLang } from "@/lib/i18n";
 
 const MEETING: Meeting = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "demo-data/board/sample_board_meeting.json"), "utf-8"));
@@ -169,7 +169,7 @@ describe("OfficeView", () => {
     const status = () => Object.fromEntries(screen.getAllByTestId("office-speaker").map(t => [t.dataset.role, t.dataset.status]));
     expect(status()).toEqual({ COO: "talking", CTO: "listening", CMO: "listening", CFO: "listening" });
     expect(screen.getAllByTestId("office-line")).toHaveLength(1);
-    expect(fake.instances[0].insets.length).toBeGreaterThan(0);
+    expect(fake.instances[0].insets).toContain(STRIP_INSET);
     expect(within(screen.getByTestId("office-legend")).getAllByRole("listitem").map(li => li.textContent)).toEqual(["Talking", "Thinking", "Listening", "Walking in", "Team working on the plan"]);
   });
 
