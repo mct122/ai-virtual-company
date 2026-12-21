@@ -7,14 +7,14 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1084 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1074 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1087 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1077 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
 | Level | Suite | Cases (IDs) | Executed | Pass | Fail |
 |---|---|---|---|---|---|
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
-| Integration | Python `IT-PY` (fake model) | 66 | 74 | 74 | 0 |
+| Integration | Python `IT-PY` (fake model) | 69 | 77 | 77 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
 | Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 285 | 285 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1084** | **1084** | **0** |
+| **Total** | | | **1087** | **1087** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 

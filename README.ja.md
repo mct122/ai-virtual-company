@@ -9,7 +9,7 @@
 ![デモ（架空データ・早送り）：「Start here」の見出し横で役員会議のプレビューが進み、続けて役員会議のリプレイを再生し、CTO・CMO・CFO が並列で回答、COO が最終方針にまとめた後、PM が担当に振り分ける maple-bakery チャンネルを開く](docs/images/demo.webp)
 
 [![CI](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/ai-virtual-company/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1084%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1087%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.9%25%20(Python)-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -70,7 +70,7 @@ flowchart TD
 | 役割 | 担当 | コード | 内容 |
 |---|---|---|---|
 | プランナー | COO | `agents/board_meeting.py` | CEO の指示を議題にし、3人の意見を1つの実行計画にまとめる |
-| 助言役 | CTO・CMO・CFO | `agents/board_meeting.py` | 同じ議題に同時に回答（`anyio` タスクグループ）。ツールなし、最大3ターン。1 人ごとに制限時間あり（`BOARD_AGENT_TIMEOUT_S`。Claude では既定 180 秒、ローカルモデルでは既定なし）。遅れた役員は「回答なし」のメモに置き換わり、COO はその意見なしで計画を立て、会議の記録に時間切れの役員が残ります |
+| 助言役 | CTO・CMO・CFO | `agents/board_meeting.py` | 同じ議題に同時に回答（`anyio` タスクグループ）。ツールなし、最大3ターン。1 人ごとに制限時間あり（`BOARD_AGENT_TIMEOUT_S`。Claude では既定 180 秒、ローカルモデルでは既定なし）。遅れた役員は「回答なし」のメモに置き換わり、COO はその意見なしで計画を立て、会議の記録に時間切れの役員が残ります。作業中は任意の `on_state`（`StateLog`）で、各役員が作業中 -> 完了・回答なし・エラーと変わるのを受け取れるので、止まっている役員がステップの終わりを待たずに分かります |
 | タスク計画・振り分け | PM（Morgan） | `board_meeting.py`（WBS）、`company/agents/dispatch.py`、`routing.py` | WBS（担当・期限・優先度・依存関係）を作り、インボックスの各タスクをチャンネルのメンバーから1人に割り当てる |
 | 実行者 | 11部署・21名の社員 | `company/agents/roster.py`、`agent_runner.py` | Claude Agent SDK で作業。部署ごとのツール（`DEPT_TOOLS`）・モデル（`DEPT_MODEL`）・コスト上限（`DEPT_MAX_BUDGET`）・30ターン |
 | 評価者 | Checker としての QA エージェント | `agent_runner.run_checker_task` | 成果物を仕様と突き合わせ、決まった形式（一致・不一致・仕様外の追加・未実装・判定）で報告する。PM の流れから呼ぶための関数で、`dispatch.py` からはまだ自動では呼ばれない |
@@ -474,7 +474,7 @@ python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff
 
 **結果（このリポジトリで確認できる数字）.**
 - 11部署・21名のエージェントに加え、役員4名と PM。
-- 自動テスト 1084 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 1074 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
+- 自動テスト 1087 件（単体・結合・総合／E2E・見た目・アクセシビリティ・セキュリティ。[テスト報告書](docs/testing/TEST_REPORT.ja.md)）。CI（Ubuntu）は push のたびにこのうち 1077 件を実行します。見た目の回帰テスト 10 件は Windows の画面を基準にしているため、Windows の手元でだけ実行し、CI ではスキップします。
 - Python の行カバレッジ 98.9%（もとは 21%）、UI 98.9%。アクセシビリティの重大な指摘 0 件。Lighthouse 93〜100。
 - 役員を並列にしたことで、取締役会議のクリティカルパスは逐次6回のモデル呼び出しから4回（議題 → 3人の意見を同時に → 方針 → WBS）に減りました。各呼び出しを 0.2秒のモックにすると、3人の意見は 0.6秒ではなく約 0.2秒で終わります（テストで確認）。
 - 取締役会議のコストは1回あたり約 $0.05〜0.20（API トークン代）。元のプロジェクトのメモにある見積もりで、このリポジトリで測った値ではありません。
@@ -498,18 +498,18 @@ python scripts/run_local_staff.py             # 本番 1 回 -> eval/local-staff
 
 **リリース前のテストで 43 件の不具合を見つけて直しました。** API ルートのパストラバーサル、ディスパッチのクラッシュと委任ループ、スマホで使えなかったレイアウトなどです（[テスト報告書](docs/testing/TEST_REPORT.ja.md)、[テスト計画書](docs/testing/TEST_PLAN.ja.md)）。モデルは常に偽物に置き換えるので、**テストが有料 API を呼ぶことはありません。**
 
-自動テスト 1084 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
+自動テスト 1087 件、失敗 0 件。各テストは、実行するツールごとに1回だけ数えています。
 
 | スイート | 対象 | ツール | 件数 |
 |---|---|---|---|
-| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標、役員会議か単発かの提案、偽のローカルモデルサーバーでの社員 1 部門、経費の計算（抜け・重複・知らない区分・予算ちょうど・出し直し・返金、ちょうど 5% の境目と任意の確信度を含む要確認の印）、経理の評価セット・ホールドアウトと採点 | pytest | 509 |
+| Python バックエンド | 単体：ルーティング、プロンプト、状態、スケジューラ、メモリ、RTM。結合：偽モデルでの役員会議（並列・エラー・タイムアウト・不正出力）、ディスパッチ全体、受信箱の形式、評価指標、役員会議か単発かの提案、偽のローカルモデルサーバーでの社員 1 部門、経費の計算（抜け・重複・知らない区分・予算ちょうど・出し直し・返金、ちょうど 5% の境目と任意の確信度を含む要確認の印）、経理の評価セット・ホールドアウトと採点 | pytest | 512 |
 | UI 単体＋結合 | コンポーネント、フック、i18n、再生の状態遷移。デモ／ローカル両モードの全 API ルート（入力チェック・パストラバーサル） | Vitest + Testing Library | 420 |
 | ブラウザでの総合テスト | Chrome での全ページ、画面遷移、日英切り替え、デモでの書き込み拒否、キーボード、スマホ／タブレット／PC、動きと動きを減らす設定、3D オフィス（86）。見た目の回帰（10）。axe でのアクセシビリティ、日英（36）。セキュリティヘッダー・CSP・バンドルに秘密情報がないこと（8） | Playwright | 140 |
 | 静的チェック | 翻訳漏れの UI 文言がない（6）。デモデータが架空で欠けがない（9） | node:test | 15 |
 
 - **カバレッジ：** Python **98.9%**（CI の基準 95%）、UI は行 98.9%。
 - **Lighthouse：** パフォーマンス 93〜100、アクセシビリティ／ベストプラクティス／SEO 100。`npm audit` と `pip-audit` は問題なし。
-- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 1084 件のうち 1074 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
+- GitHub Actions（`.github/workflows/ci.yml`、Ubuntu）が push と PR のたびに 1087 件のうち 1077 件を実行します。見た目の回帰テスト 10 件は基準画像が Windows の画面なので、Windows の手元でだけ実行し、CI ではスキップします。
 
 ```bash
 python -X utf8 -m pytest -q --cov=agents --cov=company/agents --cov=scripts --cov-fail-under=95

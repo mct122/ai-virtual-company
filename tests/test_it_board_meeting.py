@@ -143,6 +143,63 @@ def test_execution_phase_role_times_out(monkeypatch):
     assert out["engineer"] == "<engineer>" and out["test_spec"] == "<qa>"
 
 
+def test_executive_states_working_then_done_or_no_answer(monkeypatch):
+    """IT-PY-067: each executive reports "working" when its call starts, then "done"; a slow one goes to "no_answer"."""
+    async def hang(agent_key, prompt):
+        await anyio.sleep(10 if agent_key == "cfo" else 0.05)
+        return f"<{agent_key}>"
+    monkeypatch.setattr(board, "call_agent", hang)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0.3")
+    states = board.StateLog()
+    seen_during = []
+
+    async def run():
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(board.board_meeting, "x", states)
+            await anyio.sleep(0.15)  # cto/cmo done, cfo still working
+            seen_during.append(states.stalled())
+    anyio.run(run)
+    assert seen_during == [["cfo"]]
+    for role in ("cto", "cmo"):
+        assert [s for k, s, _ in states.events if k == role] == ["working", "done"]
+    assert [s for k, s, _ in states.events if k == "cfo"] == ["working", "no_answer"]
+    assert states.current() == {"cto": "done", "cmo": "done", "cfo": "no_answer"}
+    assert states.stalled() == []
+    t = {(k, s): sec for k, s, sec in states.events}
+    assert t[("cfo", "no_answer")] >= 0.3 > t[("cto", "done")]
+
+
+def test_executive_error_state_and_the_error_still_raises(monkeypatch):
+    """IT-PY-068: an executive whose call raises reports "error", and the meeting still raises as before."""
+    async def fail(agent_key, prompt):
+        if agent_key == "cmo":
+            raise RuntimeError("CMO model overloaded")
+        await anyio.sleep(0.05 if agent_key in ("cto", "cfo") else 0)
+        return f"<{agent_key}>"
+    monkeypatch.setattr(board, "call_agent", fail)
+    states = board.StateLog()
+    with pytest.raises(BaseException) as ei:
+        anyio.run(board.board_meeting, "x", states)
+    assert any("CMO model overloaded" in str(e) for e in getattr(ei.value, "exceptions", [ei.value]))
+    assert [s for k, s, _ in states.events if k == "cmo"] == ["working", "error"]
+
+
+def test_states_without_time_limit_and_in_execution_phase(monkeypatch):
+    """IT-PY-069: with the limit off the states are still reported; the execution team reports its own states; no listener changes nothing."""
+    async def quick(agent_key, prompt):
+        return f"<{agent_key}>"
+    monkeypatch.setattr(board, "call_agent", quick)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0")
+    states = board.StateLog()
+    anyio.run(board.board_meeting, "x", states)
+    assert states.current() == {"cto": "done", "cmo": "done", "cfo": "done"}
+    team = board.StateLog()
+    out = anyio.run(board.execute_tasks, "wbs", "plan", team)
+    assert team.current() == {role: "done" for role in board.EXECUTION_ROLES}
+    assert out == anyio.run(board.execute_tasks, "wbs", "plan")
+    assert set(board.FINAL_STATES) == {"done", "no_answer", "error"}
+
+
 @pytest.mark.parametrize("reply", ["", "   ", "}{ not json ]["])
 def test_empty_or_malformed_output_is_passed_through(monkeypatch, reply):
     """IT-PY-039: empty/garbage model text does not crash the flow; every log key exists and later prompts still include the instruction."""
