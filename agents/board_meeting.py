@@ -9,6 +9,10 @@ states how they will carry it out.
 
 import datetime
 import os
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Literal
 
 import anyio
 import anyio.to_thread
@@ -29,6 +33,41 @@ EXIT_WORDS = ("exit", "quit", "終了")  # "終了" = "quit" for Japanese-speaki
 # recorded local meetings took about 17-22 minutes for 6 calls), so set the variable yourself.
 AGENT_TIMEOUT_ENV = "BOARD_AGENT_TIMEOUT_S"
 DEFAULT_AGENT_TIMEOUT_S = 180.0
+
+
+# Live state of each agent in a parallel step (issue #35, part of #34). A listener gets
+# (agent_key, state) when the agent's call starts ("working") and when it ends:
+# "done", "no_answer" (the time limit ran out) or "error" (the call raised; the error
+# still propagates as before). With no listener nothing changes.
+AgentState = Literal["working", "done", "no_answer", "error"]
+StateListener = Callable[[str, AgentState], None]
+FINAL_STATES: tuple[AgentState, ...] = ("done", "no_answer", "error")
+
+
+@dataclass
+class StateLog:
+    """A listener that keeps every state change with the seconds since it was created.
+
+    Pass it as ``on_state`` and read ``events`` or ``current()`` from the CLI or the UI.
+    """
+    events: list[tuple[str, AgentState, float]] = field(default_factory=list)
+    started: float = field(default_factory=time.monotonic)
+
+    def __call__(self, agent_key: str, state: AgentState) -> None:
+        self.events.append((agent_key, state, round(time.monotonic() - self.started, 3)))
+
+    def current(self) -> dict[str, AgentState]:
+        """The latest state of each agent seen so far."""
+        return {key: state for key, state, _ in self.events}
+
+    def stalled(self) -> list[str]:
+        """Agents still working: the ones to look at while a step runs."""
+        return [key for key, state in self.current().items() if state == "working"]
+
+
+def _emit(on_state: StateListener | None, agent_key: str, state: AgentState) -> None:
+    if on_state is not None:
+        on_state(agent_key, state)
 
 
 def agent_timeout() -> float | None:
@@ -76,13 +115,27 @@ async def call_agent(agent_key: str, prompt: str) -> str:
     return result_text
 
 
-async def call_agent_limited(agent_key: str, prompt: str) -> tuple[str, bool]:
-    """call_agent with the per-agent time limit. Returns (text, timed_out)."""
+async def call_agent_limited(agent_key: str, prompt: str,
+                             on_state: StateListener | None = None) -> tuple[str, bool]:
+    """call_agent with the per-agent time limit. Returns (text, timed_out).
+
+    ``on_state`` hears "working" at the start, then "done", "no_answer" or "error".
+    """
     limit = agent_timeout()
-    if limit is None:
-        return await call_agent(agent_key, prompt), False
-    with anyio.move_on_after(limit):
-        return await call_agent(agent_key, prompt), False
+    _emit(on_state, agent_key, "working")
+    try:
+        if limit is None:
+            text = await call_agent(agent_key, prompt)
+            _emit(on_state, agent_key, "done")
+            return text, False
+        with anyio.move_on_after(limit):
+            text = await call_agent(agent_key, prompt)
+            _emit(on_state, agent_key, "done")
+            return text, False
+    except Exception:
+        _emit(on_state, agent_key, "error")
+        raise
+    _emit(on_state, agent_key, "no_answer")
     return no_answer_note(agent_key, limit), True
 
 
@@ -101,8 +154,11 @@ def _staff_guide() -> str:
     ])
 
 
-async def board_meeting(ceo_instruction: str) -> dict:
-    """Run the board meeting and return every contribution."""
+async def board_meeting(ceo_instruction: str, on_state: StateListener | None = None) -> dict:
+    """Run the board meeting and return every contribution.
+
+    ``on_state`` hears each executive's state as it changes (see StateLog).
+    """
 
     print("\n" + "=" * 60)
     print("📋 Board meeting in session...")
@@ -132,6 +188,7 @@ async def board_meeting(ceo_instruction: str) -> dict:
             role,
             "The following is on the board meeting agenda. Give a concrete opinion from your area of "
             f"expertise.\n\n{context}",
+            on_state,
         )
         if late:
             timed_out.append(role)
@@ -194,8 +251,11 @@ Write the WBS like this:
     return log
 
 
-async def execute_tasks(wbs: str, final_plan: str) -> dict:
-    """Each member of the execution team states how they will carry out their part of the WBS."""
+async def execute_tasks(wbs: str, final_plan: str, on_state: StateListener | None = None) -> dict:
+    """Each member of the execution team states how they will carry out their part of the WBS.
+
+    ``on_state`` hears each member's state as it changes (see StateLog).
+    """
 
     print("\n" + "=" * 60)
     print("🚀 Execution phase...")
@@ -216,6 +276,7 @@ async def execute_tasks(wbs: str, final_plan: str) -> dict:
 
 Stick to your own scope and describe concretely how you will proceed.
 If you own nothing in this project, answer "No tasks for me in this project".""",
+            on_state,
         )
         print(f"\n{AGENTS[role]['name']} (approach):\n{execution_log[role]}")
 
