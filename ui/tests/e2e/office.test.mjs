@@ -55,18 +55,32 @@ test("ST-095 3D office: the speaker strip follows the replay (COO agenda, three 
   if (await sceneOrFallback(page) === "fallback") { await closeAll(page); return; }
   const shown = () => page.$$eval('[data-testid="office-speaker"]', els => els.filter(e => e.dataset.status === "talking" || e.dataset.status === "thinking").map(e => e.dataset.role));
   const stage = page.locator('[data-testid="office-stage"]');
-  await page.click('[data-testid="office-skip"]'); // agenda
-  await page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === "1");
-  // On a slow runner autoplay may start late. Give it a few seconds first; clicking Play while it is
-  // about to start would pause it again. Then press Play until React reports "playing".
-  const isPlaying = () => page.waitForFunction(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing", null, { timeout: 4000 }).then(() => true, () => false);
-  for (let tries = 0; !(await isPlaying()) && tries < 4; tries++) {
-    if (await stage.getAttribute("data-status") !== "playing") await page.click('[data-testid="office-toggle"]');
+  // Skip to the agenda with the replay paused, so it cannot move past step 1 on its own while a slow
+  // runner is still catching up. Waits poll on a timer: a busy WebGL page can starve
+  // requestAnimationFrame, Playwright's default polling.
+  const until = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
+  const status = () => stage.getAttribute("data-status");
+  await until(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing", null, 4000);
+  for (let tries = 0; (await status()) === "playing" && tries < 4; tries++) {
+    await page.click('[data-testid="office-toggle"]');
+    await until(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status !== "playing", null, 4000);
+  }
+  assert.notEqual(await status(), "playing");
+  // A click that lands while the page is still busy can be lost: press again only while the step is still 0.
+  for (let tries = 0; tries < 4; tries++) {
+    if (await stage.getAttribute("data-stage") === "0") await page.click('[data-testid="office-skip"]');
+    if (await until((v) => document.querySelector('[data-testid="office-stage"]')?.dataset.stage === v, "1", 6000)) break;
+  }
+  assert.equal(await stage.getAttribute("data-stage"), "1");
+  // Play again, pressing until React reports "playing".
+  for (let tries = 0; (await status()) !== "playing" && tries < 4; tries++) {
+    await page.click('[data-testid="office-toggle"]');
+    await until(() => document.querySelector('[data-testid="office-stage"]')?.dataset.status === "playing", null, 4000);
   }
   assert.equal(await stage.getAttribute("data-status"), "playing");
-  await page.waitForFunction(() => document.querySelector('[data-testid="office-speaker"][data-role="COO"][data-status="talking"]'), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="office-speaker"][data-role="COO"][data-status="talking"]'), null, { timeout: 15000, polling: 100 });
   await page.click('[data-testid="office-skip"]'); // parallel
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="office-speaker"]')].filter(e => /talking|thinking/.test(e.dataset.status)).length === 3, null, { timeout: 12000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="office-speaker"]')].filter(e => /talking|thinking/.test(e.dataset.status)).length === 3, null, { timeout: 12000, polling: 100 });
   assert.deepEqual((await shown()).sort(), ["CFO", "CMO", "CTO"]);
   await page.click('[data-testid="office-end"]');
   await page.waitForTimeout(200);
@@ -185,6 +199,28 @@ test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, 
     assert.equal(await show.getAttribute("aria-pressed"), "false");
   }
   if (kind === "scene") {
+    // At a medium width each room name sits clear of the name tags in its room; the short line is left out for lack of room.
+    const mid = await newPage(browser, { viewport: { width: 960, height: 700 } });
+    await open(mid, "/board-meeting/office");
+    await sceneOrFallback(mid);
+    await mid.waitForTimeout(800);
+    const clash = await mid.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const hits = [];
+      for (const t of document.querySelectorAll(".office-tag--room")) {
+        const a = box(t);
+        for (const n of document.querySelectorAll('[data-testid="office-room-person"]')) {
+          if (n.offsetParent === null) continue;
+          const b = box(n);
+          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits.push(`${t.textContent} / ${n.textContent}`);
+        }
+      }
+      return hits;
+    });
+    assert.deepEqual(clash, [], "room names clear of the room's name tags at 960 px");
+    assert.equal(await mid.locator('[data-testid="office-room-say"]').first().isVisible(), false);
+    assert.deepEqual(mid.problems(), []);
+    await closeAll(mid);
     // On a phone the three rooms are in the default view: their names sit inside the stage, with only the speaker's tag shown.
     const phone = await newPage(browser, { viewport: { width: 390, height: 844 } });
     await open(phone, "/board-meeting/office");

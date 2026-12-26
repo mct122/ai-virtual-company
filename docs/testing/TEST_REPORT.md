@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1087 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1077 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1088 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1078 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,7 +16,7 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 69 | 77 | 77 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 285 | 285 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 286 | 286 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1087** | **1087** | **0** |
+| **Total** | | | **1088** | **1088** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -112,6 +112,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: meeting rooms (epic #78).** The office now looks like a company floor: three glass meeting rooms stand along the right-hand wall (`MEETING_ROOMS`, fictional data in `ui/lib/office-rooms.json`, Japanese with English), and while the board meets, staff hold their own meetings there (sprint planning, a campaign review, a contract check). Each side meeting moves to its next line every 4.5 s (`roomLineAt`); with Motion off or reduced motion it stays on its first line. The eight people in them come from the roster and leave an empty seat at their desk (`inSideMeeting`); the PM stays at the desk, so the plan still lands there. A room list under the stage shows every meeting, who is in it and what is being said, and "Show this room in 3D" turns the camera to that room (`focusRoom`; reset goes back to the whole floor). The floor framing changed to fit the wider office, and avatars are drawn about 15 % larger. Tested by UT-UI-280…284 (new) and ST-099 (new), with ST-094…098 and UT-UI-261…279 re-run.
 
 **3D office: rooms on phones and at a glance (epic #88).** On phones the default view now looks along the floor with the glass rooms along the bottom (look point `PHONE_X`, `PHONE_VIEW` units across, a taller phone stage), each room showing its name over the glass and only the speaker's tag. On wide stages each room name carries who is speaking and the start of the line (`office-room-say`, cut with an ellipsis; hidden for a focused room, which shows the full line). ST-099 now also checks the three short lines on desktop, that a focused room hides its short line, and that on a 390 px phone the three room names are inside the stage with only the speakers' tags shown. No new test was added, so the counts are unchanged.
+
+**3D office: room names at medium widths (epic #93).** At about 960 px the short line under each room name ran over the people's name tags. Each room name is now moved up past the visible name tags in its room and kept inside the stage (`roomLabelShift` in `lib/office-3d.ts`, re-checked every sixth frame), and stages narrower than 760 px leave the short line out (the speaker's tag still shows who talks). Tested by UT-UI-286 (new) and ST-099, which now also checks at 960 px that no room name overlaps a name tag in its room. ST-095 was made reliable on slow runners: it presses Skip again only while the replay is still at step 0 and its waits poll on a timer. Counts: 1088 tests (Vitest 421).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
