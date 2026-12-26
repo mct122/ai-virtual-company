@@ -347,7 +347,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
               {!small && speakerStrip}
               {!small && cameraButtons}
               {/* Status key and camera hint sit inside the stage on wide screens, so they are never below the fold. */}
-              {!small && <div className="pointer-events-none absolute left-3 bottom-3 z-20 flex flex-col items-start gap-1.5 max-w-[70%]">
+              {!small && <div className="pointer-events-none absolute left-3 bottom-3 z-20 flex flex-col items-start gap-1.5 max-w-[calc(100%-5rem)]">
                 {legend}
                 {!view.finished && <p className="rounded-full bg-panel/85 border border-line px-2.5 py-1 text-xs text-soft" data-testid="office-camera-hint">
                   {cameraHint}

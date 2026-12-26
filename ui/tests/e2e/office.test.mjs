@@ -234,6 +234,9 @@ test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, 
     };
     const clash = await settle(roomClash);
     assert.deepEqual(clash, [], "room names clear of the room's name tags at 960 px");
+    // The status key stays on one line (it would cover the bottom of the office on two).
+    const keyH = await mid.locator('[data-testid="office-legend"]').evaluate(e => e.getBoundingClientRect().height);
+    assert.ok(keyH < 40, `status key on one line at 960 px (${keyH}px)`);
     const tagClash = await settle(() => mid.evaluate(() => {
       const tags = [...document.querySelectorAll('[data-testid="office-room-person"]')].filter(n => n.offsetParent !== null);
       const hits = [];
