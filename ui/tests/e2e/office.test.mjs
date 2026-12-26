@@ -239,6 +239,23 @@ test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, 
       }).map(n => n.textContent);
     });
     assert.deepEqual(boardHits, [], "board room name clear of desk names and executive tags at 960 px");
+    // Desk names step clear of the executives' name tags and of each other, and stay above the status key.
+    const deskHits = await mid.evaluate(() => {
+      const shown = (sel) => [...document.querySelectorAll(sel)].filter(n => n.offsetParent !== null && getComputedStyle(n).visibility !== "hidden");
+      const desks = shown('.office-tag:not(.office-tag--room):not([data-testid="office-board-tag"])');
+      const others = [...desks, ...shown('.office-name:not(.office-name--room)')];
+      const hits = [];
+      for (const d of desks) {
+        const a = d.getBoundingClientRect();
+        for (const n of others) {
+          if (n === d) continue;
+          const b = n.getBoundingClientRect();
+          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits.push(`${d.textContent} / ${n.textContent}`);
+        }
+      }
+      return hits;
+    });
+    assert.deepEqual(deskHits, [], "desk names clear of executive tags and each other at 960 px");
     // Too tight to name everyone there: only who is talking in each room keeps a tag, as on phones.
     await mid.waitForFunction(() => document.querySelector('[data-roomtags]')?.dataset.roomtags === "talking", null, { polling: 100, timeout: 5000 });
     const midShown = await mid.locator('[data-testid="office-room-person"]').evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.dataset.status));

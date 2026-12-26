@@ -692,7 +692,20 @@ export class OfficeScene {
     separateBoxes(boxes, 2, host.top).forEach((dy, i) => { people[i].style.translate = dy ? `0 ${dy}px` : ""; });
     const placed: Box[] = [];
     let crowded = false;
-    const desks = [...this.pods.values()].map(p => p.tag).filter(t => t.offsetParent !== null).map(t => t.getBoundingClientRect());
+    // Desk names step clear of the executives' name tags and of each other (on medium stages the middle is tight).
+    const execNames = [...this.execs.values()].map(e => e.name).filter(n => n.offsetParent !== null).map(n => n.getBoundingClientRect());
+    const deskEls = [...this.pods.values()].map(p => p.tag).filter(t => t.offsetParent !== null);
+    const desks: Box[] = [];
+    // Between the speaker strip and the status key, so a desk name never steps under either.
+    const floor = { ...stage, top: stage.top + this.topInset, bottom: stage.bottom - this.bottomInset };
+    for (const el of deskEls) {
+      const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
+      const r = el.getBoundingClientRect();
+      const box = { left: r.left - (px || 0), right: r.right - (px || 0), top: r.top - (py || 0), bottom: r.bottom - (py || 0) };
+      const { dx, dy } = roomLabelShift(box, [], floor, 2, [...execNames, ...desks]);
+      el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+      desks.push({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
+    }
     for (const room of this.rooms.values()) {
       const el = room.title;
       const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
@@ -712,7 +725,6 @@ export class OfficeScene {
       const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
       const r = el.getBoundingClientRect();
       const label = { left: r.left - (px || 0), right: r.right - (px || 0), top: r.top - (py || 0), bottom: r.bottom - (py || 0) };
-      const execNames = [...this.execs.values()].map(e => e.name).filter(n => n.offsetParent !== null).map(n => n.getBoundingClientRect());
       const { dx, dy, crowded: noSpot } = roomLabelShift(label, [], stage, 2, [...desks, ...execNames]);
       el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
       // No clear spot near the table: leave the name out rather than cover a desk or a person (the ring still marks the room).

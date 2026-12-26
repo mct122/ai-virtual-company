@@ -119,6 +119,8 @@ JavaScript（gzip、Chrome で計測）：/start は変化なし（初回 150.3 
 
 **3D オフィス：役員会議室の名前（エピック #102）。** 幅 960px 前後で、中央の「Board room」の札がまわりのデスク名（Data Analytics、Marketing）に重なっていました。会議室の名前と同じ配置（`roomLabelShift`。自分の名札がない札では、乗っている札のすぐ上か下も試す）を使い、デスク名と役員の名札を避け、横には自分の幅までだけずらします。テーブルの近くに空きがないときは札を出さず（会議室は輪でわかります）、空きができると戻します。UT-UI-288（新規）と ST-099 でテストし、ST-099 では 960px で、表示中の役員会議室の名前がデスク名や役員の名札に重ならないことも確認します。件数: 1090 件（Vitest 423）。
 
+**3D オフィス：中央のデスク名（エピック #107）。** 幅 960px 前後で、役員テーブルのまわりのデスク名（Research、Personal Support、Marketing）が役員の名札の下に隠れていました。各デスク名は、会議室の名前と同じ方法（`roomLabelShift`）で役員の名札と先に置いたデスク名を避け、話者帯と状況の凡例のあいだに収めます。ST-099 で、960px でデスク名が役員の名札やほかのデスク名に重ならないことも確認します。件数は変わらず 1090 件です。
+
 **セキュリティ。**
 - 追加したレスポンスヘッダー：Content-Security-Policy（`default-src 'self'`、`object-src 'none'`、`frame-ancestors 'none'`）、X-Frame-Options DENY、X-Content-Type-Options nosniff、Referrer-Policy、Permissions-Policy、Cross-Origin-Opener-Policy、HSTS。`X-Powered-By` は消しました。全画面で CSP 違反がないこと、iframe に埋め込めないことを確認しています。
 - 配布される JS に秘密情報はありません（API キーの形、秘密鍵、メールアドレスを検索）。
