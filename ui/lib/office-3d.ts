@@ -155,6 +155,24 @@ export function separateBoxes(boxes: Box[], gap = 6, minTop = 0): number[] {
 }
 
 /**
+ * How far (px) to move a meeting room's name label so it clears the name tags of the people in that
+ * room (it goes up past them) and stays inside the stage sideways. The people's tags never move.
+ */
+export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2): { dx: number; dy: number } {
+  let dx = 0;
+  if (label.right > stage.right - gap) dx = stage.right - gap - label.right;
+  if (label.left + dx < stage.left + gap) dx = stage.left + gap - label.left;
+  const l = label.left + dx, r = label.right + dx;
+  let dy = 0;
+  for (let pass = 0; pass <= names.length; pass++) {
+    const hit = names.find(n => l < n.right + gap && r > n.left - gap && label.top + dy < n.bottom + gap && label.bottom + dy > n.top - gap);
+    if (!hit) break;
+    dy = hit.top - gap - label.bottom;
+  }
+  return { dx: Math.round(dx), dy: Math.round(dy) };
+}
+
+/**
  * Departments the final plan hands work to, in the order of the desks: a desk counts when its label (or,
  * for Japanese text, its department key) appears in the plan text.
  */

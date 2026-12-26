@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EXEC_DOORS, EXEC_ROLES, MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, deskPositions, execStatus, inSideMeeting, roomSeats, seatOf, separateBoxes, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
+import { EXEC_DOORS, EXEC_ROLES, MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, deskPositions, execStatus, inSideMeeting, roomSeats, seatOf, separateBoxes, roomLabelShift, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
 
 export type SceneDept = { id: string; label: string; members: string[] };
 export type SceneExec = { role: string; name: string };
@@ -39,6 +39,8 @@ const FLOOR_X = 5;
 const PHONE_X = 9.5;
 /** Units across a tall stage: the side desks, their labels and the room glass all fit. */
 const PHONE_VIEW = 34;
+/** Narrowest stage (px) that shows the short line under each room name. */
+const ROOM_SAY_MIN_W = 760;
 /** Resting camera angle on wide stages: from the front, turned a little, so the long floor (rooms on the right) runs across the screen. */
 const WIDE_ANGLE = Math.PI / 2 - 0.3;
 /** Hair colours: executives by role, staff in turn. */
@@ -75,6 +77,7 @@ export class OfficeScene {
   private pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private small: boolean;
+  private roomLayoutTick = 0;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
   private execs = new Map<string, { fig: Figure; name: HTMLDivElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
   private staff: { fig: Figure; phase: number; dept: string }[] = [];
@@ -610,6 +613,8 @@ export class OfficeScene {
   private fit() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
     const aspect = w / h;
+    // The short line under each room name needs room beside the open office: on narrower stages only the speaker's tag shows who talks.
+    this.host.dataset.roomsay = w >= ROOM_SAY_MIN_W ? "on" : "off";
     // Tall stages (phones): look along the long side of the office, so it fills the height and the
     // people come out larger; 29 units across keeps the side desks and their labels inside the stage.
     this.base = aspect < 1 ? 0 : WIDE_ANGLE;
@@ -659,6 +664,22 @@ export class OfficeScene {
       return { left: r.left - host.left, right: r.right - host.left, top: r.top - host.top - dy, bottom: r.bottom - host.top - dy };
     });
     separateBoxes(boxes, 2, 0).forEach((dy, i) => { names[i].name.style.translate = dy ? `0 ${dy}px` : ""; });
+    // The rooms barely move on screen: re-check their labels every few frames, not every frame, to keep frames cheap.
+    if (this.still || this.roomLayoutTick++ % 6 === 0) this.layoutRoomLabels(host);
+  }
+
+  /** Each room's name (and the short line under it) goes above the name tags of the people in that room, inside the stage. */
+  private layoutRoomLabels(host: DOMRect) {
+    const stage = { left: host.left, right: host.right, top: host.top, bottom: host.bottom };
+    for (const room of this.rooms.values()) {
+      const el = room.title;
+      const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
+      const r = el.getBoundingClientRect();
+      const label = { left: r.left - (px || 0), right: r.right - (px || 0), top: r.top - (py || 0), bottom: r.bottom - (py || 0) };
+      const names = [...room.names.values()].filter(n => n.offsetParent !== null).map(n => n.getBoundingClientRect());
+      const { dx, dy } = roomLabelShift(label, names, stage);
+      el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+    }
   }
 
   /** Chairs round the table, a wall screen in the board room, plants on the floor: shared geometry, no extra lights. */

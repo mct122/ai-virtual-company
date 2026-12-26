@@ -242,7 +242,7 @@ body {
 @media (max-width: 640px) { .office-tag { font-size: 11px; } }
 @media (max-width: 640px) { .office-room-line { display: none; } }
 .office-room-say { display: block; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--color-soft); }
-.office-room-say:empty, .office-tag--room.focused .office-room-say { display: none; }
+.office-room-say:empty, .office-tag--room.focused .office-room-say, [data-roomsay="off"] .office-room-say { display: none; }
 /* Phones: the rooms are in the default view; each shows its name and only the person speaking, so the small rooms stay readable. */
 @media (max-width: 640px) {
   .office-room-say { display: none; }

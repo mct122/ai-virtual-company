@@ -2,7 +2,7 @@
 // Source: docs/testing/TEST_REPORT.md (section 1 "Summary of executed tests" and section 2 "Coverage").
 export const PROJECT_STATS = {
   /** Automated tests executed in the last full test report, all suites. */
-  automatedTests: 1087,
+  automatedTests: 1088,
   /** Python backend line coverage, percent. */
   backendCoveragePct: 98.9,
 } as const;

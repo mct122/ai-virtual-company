@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   BUBBLE_MAX, EXEC_DOORS, HANDOFF_MS, WALK_END, WALK_START, bubbleFor, bubbleText, bubblesAt, deskPositions,
   easeInOut, execStatus, flattenLines, liveSpeaker, planFlight, pmHasPlan, seatOf, separateBoxes, tagSpot, teamStatus, teamsInPlan, walkProgress,
-  MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, inSideMeeting, roomLineAt, roomSeats, roomToWorld,
+  MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, inSideMeeting, roomLabelShift, roomLineAt, roomSeats, roomToWorld,
 } from "@/lib/office-3d";
 import fs from "node:fs";
 import path from "node:path";
@@ -208,5 +208,18 @@ describe("other meeting rooms", () => {
         expect(Math.abs(p.z - r.z)).toBeLessThan(ROOM_SIZE.w / 2);
       }
     }
+  });
+
+  it("UT-UI-286 a room's name goes above the name tags in that room and stays inside the stage", () => {
+    const stage = { left: 0, top: 0, right: 600, bottom: 400 };
+    // Clear of everything: stays put.
+    expect(roomLabelShift({ left: 100, top: 100, right: 200, bottom: 130 }, [{ left: 300, top: 100, right: 360, bottom: 120 }], stage)).toEqual({ dx: 0, dy: 0 });
+    // Over a name tag: moves up past it, the tag stays.
+    expect(roomLabelShift({ left: 100, top: 100, right: 200, bottom: 130 }, [{ left: 150, top: 120, right: 210, bottom: 140 }], stage)).toEqual({ dx: 0, dy: -12 });
+    // Two stacked tags: clears both.
+    const { dy } = roomLabelShift({ left: 100, top: 100, right: 200, bottom: 130 }, [{ left: 150, top: 120, right: 210, bottom: 140 }, { left: 120, top: 96, right: 180, bottom: 116 }], stage);
+    expect(130 + dy).toBeLessThanOrEqual(94);
+    // Poking out on the right: slid back inside.
+    expect(roomLabelShift({ left: 550, top: 10, right: 650, bottom: 40 }, [], stage)).toEqual({ dx: -52, dy: 0 });
   });
 });
