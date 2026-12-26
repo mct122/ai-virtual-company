@@ -228,6 +228,17 @@ test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, 
       return hits;
     });
     assert.deepEqual(tagClash, [], "name tags in the rooms clear of each other at 960 px");
+    // The board room's name, when shown, covers no desk name or executive name tag.
+    const boardHits = await mid.evaluate(() => {
+      const t = document.querySelector('[data-testid="office-board-tag"]');
+      if (!t || getComputedStyle(t).visibility === "hidden") return [];
+      const a = t.getBoundingClientRect();
+      return [...document.querySelectorAll(".office-tag:not(.office-tag--room), .office-name:not(.office-name--room)")].filter(n => n !== t && n.offsetParent !== null).filter(n => {
+        const b = n.getBoundingClientRect();
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      }).map(n => n.textContent);
+    });
+    assert.deepEqual(boardHits, [], "board room name clear of desk names and executive tags at 960 px");
     // Too tight to name everyone there: only who is talking in each room keeps a tag, as on phones.
     await mid.waitForFunction(() => document.querySelector('[data-roomtags]')?.dataset.roomtags === "talking", null, { polling: 100, timeout: 5000 });
     const midShown = await mid.locator('[data-testid="office-room-person"]').evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.dataset.status));

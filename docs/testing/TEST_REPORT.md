@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1089 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1079 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1090 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1080 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,7 +16,7 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 69 | 77 | 77 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 287 | 287 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 288 | 288 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1089** | **1089** | **0** |
+| **Total** | | | **1090** | **1090** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -116,6 +116,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: room names at medium widths (epic #93).** At about 960 px the short line under each room name ran over the people's name tags. Each room name is now moved up past the visible name tags in its room and kept inside the stage (`roomLabelShift` in `lib/office-3d.ts`, re-checked every sixth frame), and stages narrower than 760 px leave the short line out (the speaker's tag still shows who talks). Tested by UT-UI-286 (new) and ST-099, which now also checks at 960 px that no room name overlaps a name tag in its room. ST-095 was made reliable on slow runners: it presses Skip again only while the replay is still at step 0 and its waits poll on a timer. Counts: 1088 tests (Vitest 421).
 
 **3D office: name tags in the meeting rooms (epic #98).** At about 960 px two name tags in a room could overlap (Parker over Logan), and a room name could sit on the next room's tags. Overlapping name tags in the rooms are now nudged apart like the executives' tags (`separateBoxes`), and each room name goes above its own tags, clear of other rooms' tags, the desk names and the room names placed before it, sliding sideways by at most its own width (`roomLabelShift`). When no clear spot is left (three checks in a row), only the person talking in each room keeps a name tag, as on phones (`data-roomtags="talking"`), until the stage grows or the camera comes closer. Tested by UT-UI-287 (new) and ST-099, which now also checks at 960 px that no two room name tags overlap and that only speakers are named. Counts: 1089 tests (Vitest 422).
+
+**3D office: the board room's name (epic #102).** At about 960 px the "Board room" name in the middle covered desk names round it (Data Analytics, Marketing). It now gets the same placement as the room names (`roomLabelShift`, which for a label with no tags of its own also tries just above or below what it sits on): clear of the desk names and the executives' tags, slid sideways at most its own width; when no clear spot is left near the table it is left out (the ring still marks the board room) and comes back once there is room. Tested by UT-UI-288 (new) and ST-099, which now also checks at 960 px that the board room's name, when shown, covers no desk name or executive tag. Counts: 1090 tests (Vitest 423).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

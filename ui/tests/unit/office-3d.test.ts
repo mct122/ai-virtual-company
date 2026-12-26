@@ -226,12 +226,22 @@ describe("other meeting rooms", () => {
   it("UT-UI-287 a room's name dodges another room's tags and names without leaving its room, and says when the stage is too tight", () => {
     const stage = { left: 0, top: 0, right: 600, bottom: 400 };
     const label = { left: 400, top: 200, right: 500, bottom: 230 };
-    // A neighbour's tag under the name: slides left at the same height.
-    expect(roomLabelShift(label, [], stage, 2, [{ left: 450, top: 210, right: 520, bottom: 228 }])).toMatchObject({ dx: -52, dy: 0, crowded: false });
+    // A neighbour's tag under the name: slides left at the same height when that is the shortest way out.
+    expect(roomLabelShift(label, [], stage, 2, [{ left: 480, top: 196, right: 540, bottom: 240 }])).toMatchObject({ dx: -22, dy: 0, crowded: false });
     // A room name already placed above its own tags, and too wide to slide past: goes below its own tags instead.
     const own = [{ left: 420, top: 220, right: 480, bottom: 240 }];
     expect(roomLabelShift(label, own, stage, 2, [{ left: 380, top: 180, right: 520, bottom: 210 }])).toMatchObject({ dx: 0, dy: 42, crowded: true });
-    // Nowhere clear: stays where it covers the least, never past the left edge of the stage.
-    expect(roomLabelShift({ left: 10, top: 10, right: 110, bottom: 40 }, [], stage, 2, [{ left: 0, top: 0, right: 200, bottom: 50 }])).toMatchObject({ dx: 0, dy: 0, crowded: true });
+    // Nowhere clear: stays where it covers the least, never past the edges of the stage.
+    expect(roomLabelShift({ left: 10, top: 10, right: 110, bottom: 40 }, [], stage, 2, [{ left: 0, top: 0, right: 200, bottom: 400 }])).toMatchObject({ dx: 0, dy: 0, crowded: true });
+  });
+
+  it("UT-UI-288 the board room's name steps just above or below a desk name it sits on, else says there is no spot", () => {
+    const stage = { left: 0, top: 0, right: 600, bottom: 400 };
+    const label = { left: 200, top: 200, right: 300, bottom: 220 };
+    // A wide desk name under it, no way round sideways: just above it.
+    expect(roomLabelShift(label, [], stage, 2, [{ left: 50, top: 210, right: 450, bottom: 230 }])).toMatchObject({ dx: 0, dy: -12, crowded: false });
+    // Boxed in above and below too: no spot.
+    const walls = [{ left: 50, top: 150, right: 450, bottom: 250 }];
+    expect(roomLabelShift(label, [], stage, 2, walls).crowded).toBe(true);
   });
 });
