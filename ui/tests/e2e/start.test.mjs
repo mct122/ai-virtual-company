@@ -117,7 +117,7 @@ describe("ST-06x Start here page", () => {
     const stat = id => page.getByTestId(id).locator("dd").innerText();
     assert.equal(await stat("stat-agents"), String(roster.length));
     assert.equal(await stat("stat-departments"), String(depts));
-    assert.equal(await stat("stat-tests"), "1088");
+    assert.equal(await stat("stat-tests"), "1089");
     assert.equal(await stat("stat-coverage"), "98.9%");
     await closeAll(page);
   });
