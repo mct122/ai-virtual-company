@@ -239,7 +239,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
             {b?.visible && (
               <p data-testid="office-line" className={`mt-1.5 text-[12.5px] leading-snug text-fg ${small ? "" : "line-clamp-3"}`}>
-                {b.thinking ? <span className="vc-dots inline-flex gap-[3px] text-dim" aria-label={tr("考え中", "Thinking")}><span /><span /><span /></span> : b.text}
+                {b.thinking ? <span className="vc-dots inline-flex gap-[3px] text-dim" role="img" aria-label={tr("考え中", "Thinking")}><span /><span /><span /></span> : b.text}
               </p>
             )}
           </div>
