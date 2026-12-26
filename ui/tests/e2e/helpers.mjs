@@ -83,8 +83,8 @@ export function appFetch(path, init = {}) {
  * HTTP >= 400 responses. Expected noise (SSE 204 in demo, 403 demo answers we trigger on
  * purpose) is filtered out by `problems()`.
  */
-export async function newPage(browser, { viewport = VIEWPORTS.desktop, lang, reducedMotion = "no-preference", deviceScaleFactor = 1 } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor, extraHTTPHeaders: EXTRA_HEADERS, reducedMotion });
+export async function newPage(browser, { viewport = VIEWPORTS.desktop, lang, reducedMotion = "no-preference", deviceScaleFactor = 1, touch = false } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor, extraHTTPHeaders: EXTRA_HEADERS, reducedMotion, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
   if (lang) await ctx.addInitScript(l => { try { localStorage.setItem("vc_lang", l); } catch { /* ignore */ } }, lang);
   const page = await ctx.newPage();
   const log = [];
