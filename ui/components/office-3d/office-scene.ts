@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EXEC_DOORS, EXEC_ROLES, MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, deskPositions, execStatus, inSideMeeting, roomSeats, seatOf, separateBoxes, roomLabelShift, tagSpot, teamStatus, type BubbleState } from "@/lib/office-3d";
+import { EXEC_DOORS, EXEC_ROLES, MEETING_ROOMS, ROOM_ANGLE, ROOM_SIZE, ROOM_WALL_X, deskPositions, execStatus, inSideMeeting, roomSeats, seatOf, separateBoxes, roomLabelShift, tagSpot, teamStatus, type BubbleState, type Box } from "@/lib/office-3d";
 
 export type SceneDept = { id: string; label: string; members: string[] };
 export type SceneExec = { role: string; name: string };
@@ -78,6 +78,8 @@ export class OfficeScene {
   private pinch = 0;
   private small: boolean;
   private roomLayoutTick = 0;
+  private compactZoom = Infinity;
+  private crowdedRuns = 0;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
   private execs = new Map<string, { fig: Figure; name: HTMLDivElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
   private staff: { fig: Figure; phase: number; dept: string }[] = [];
@@ -355,6 +357,7 @@ export class OfficeScene {
     this.lookGoal.copy(room.centre);
     this.view.zoom = 2;
     this.view.moved = true;
+    this.allRoomTags();
     this.host.dataset.camera = "moved";
     this.host.dataset.focus = id ?? "";
     for (const [rid, r] of this.rooms) {
@@ -541,6 +544,7 @@ export class OfficeScene {
   /** Zoom by a factor (above 1 comes closer), within limits. */
   zoomBy(factor: number) {
     this.view.zoom = Math.min(2.6, Math.max(0.7, this.view.zoom * factor));
+    if (this.view.zoom > this.compactZoom * 1.15) this.allRoomTags();
     this.moved();
   }
 
@@ -615,6 +619,7 @@ export class OfficeScene {
     const aspect = w / h;
     // The short line under each room name needs room beside the open office: on narrower stages only the speaker's tag shows who talks.
     this.host.dataset.roomsay = w >= ROOM_SAY_MIN_W ? "on" : "off";
+    this.allRoomTags();
     // Tall stages (phones): look along the long side of the office, so it fills the height and the
     // people come out larger; 29 units across keeps the side desks and their labels inside the stage.
     this.base = aspect < 1 ? 0 : WIDE_ANGLE;
@@ -668,18 +673,50 @@ export class OfficeScene {
     if (this.still || this.roomLayoutTick++ % 6 === 0) this.layoutRoomLabels(host);
   }
 
-  /** Each room's name (and the short line under it) goes above the name tags of the people in that room, inside the stage. */
+  /**
+   * Name tags of people in the rooms that would overlap are nudged apart (like the executives' tags), then each
+   * room's name (and the short line under it) goes above the name tags under it and the room names placed before it, inside the stage.
+   */
   private layoutRoomLabels(host: DOMRect) {
     const stage = { left: host.left, right: host.right, top: host.top, bottom: host.bottom };
+    const people = [...this.rooms.values()].flatMap(room => [...room.names.values()]).filter(n => n.offsetParent !== null);
+    const boxes = people.map(n => {
+      const r = n.getBoundingClientRect();
+      const dy = parseFloat(n.style.translate.split(" ")[1] || "0") || 0;
+      return { left: r.left, right: r.right, top: r.top - dy, bottom: r.bottom - dy };
+    });
+    separateBoxes(boxes, 2, host.top).forEach((dy, i) => { people[i].style.translate = dy ? `0 ${dy}px` : ""; });
+    const placed: Box[] = [];
+    let crowded = false;
+    const desks = [...this.pods.values()].map(p => p.tag).filter(t => t.offsetParent !== null).map(t => t.getBoundingClientRect());
     for (const room of this.rooms.values()) {
       const el = room.title;
       const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
       const r = el.getBoundingClientRect();
       const label = { left: r.left - (px || 0), right: r.right - (px || 0), top: r.top - (py || 0), bottom: r.bottom - (py || 0) };
-      const names = [...room.names.values()].filter(n => n.offsetParent !== null).map(n => n.getBoundingClientRect());
-      const { dx, dy } = roomLabelShift(label, names, stage);
+      // Above its own room's tags; clear of a neighbour's tags, the desk names and the room names placed before it.
+      const own = new Set<Element>(room.names.values());
+      const others = [...people.filter(n => !own.has(n)).map(n => n.getBoundingClientRect()), ...desks, ...placed];
+      const { dx, dy, crowded: tight } = roomLabelShift(label, people.filter(n => own.has(n)).map(n => n.getBoundingClientRect()), stage, 2, others);
+      crowded ||= tight;
       el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+      placed.push({ left: label.left + dx, right: label.right + dx, top: label.top + dy, bottom: label.bottom + dy });
     }
+    // Too tight to name everyone in the rooms (three checks in a row, so a frame mid-resize does not count): show only who is talking (as on phones) until the stage grows or the camera comes closer.
+    this.crowdedRuns = crowded ? this.crowdedRuns + 1 : 0;
+    if (this.crowdedRuns >= 3 && this.host.dataset.roomtags !== "talking") {
+      this.host.dataset.roomtags = "talking";
+      this.compactZoom = this.view.zoom;
+      this.roomLayoutTick = 0;
+    }
+  }
+
+  /** Name everyone in the rooms again; the next room layout hides the listeners if it is still too tight. */
+  private allRoomTags() {
+    if (this.host.dataset.roomtags === "all") return;
+    this.host.dataset.roomtags = "all";
+    this.crowdedRuns = 0;
+    this.roomLayoutTick = 0;
   }
 
   /** Chairs round the table, a wall screen in the board room, plants on the floor: shared geometry, no extra lights. */

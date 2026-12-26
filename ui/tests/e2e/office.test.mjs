@@ -218,6 +218,20 @@ test("ST-099 3D office: side meetings run in the glass rooms, read at a glance, 
       return hits;
     });
     assert.deepEqual(clash, [], "room names clear of the room's name tags at 960 px");
+    const tagClash = await mid.evaluate(() => {
+      const tags = [...document.querySelectorAll('[data-testid="office-room-person"]')].filter(n => n.offsetParent !== null);
+      const hits = [];
+      tags.forEach((n, i) => tags.slice(i + 1).forEach(m => {
+        const a = n.getBoundingClientRect(), b = m.getBoundingClientRect();
+        if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits.push(`${n.textContent} / ${m.textContent}`);
+      }));
+      return hits;
+    });
+    assert.deepEqual(tagClash, [], "name tags in the rooms clear of each other at 960 px");
+    // Too tight to name everyone there: only who is talking in each room keeps a tag, as on phones.
+    await mid.waitForFunction(() => document.querySelector('[data-roomtags]')?.dataset.roomtags === "talking", null, { polling: 100, timeout: 5000 });
+    const midShown = await mid.locator('[data-testid="office-room-person"]').evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.dataset.status));
+    assert.ok(midShown.length >= 1 && midShown.every(s => s === "talking"), `only speakers named at 960 px: ${midShown}`);
     assert.equal(await mid.locator('[data-testid="office-room-say"]').first().isVisible(), false);
     assert.deepEqual(mid.problems(), []);
     await closeAll(mid);

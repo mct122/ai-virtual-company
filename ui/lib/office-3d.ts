@@ -156,9 +156,12 @@ export function separateBoxes(boxes: Box[], gap = 6, minTop = 0): number[] {
 
 /**
  * How far (px) to move a meeting room's name label so it clears the name tags of the people in that
- * room (it goes up past them) and stays inside the stage sideways. The people's tags never move.
+ * room (it goes up past them) and stays inside the stage sideways. If it then sits on `others` (another room's
+ * tags, a desk name, a room name already placed) it takes the spot above or below its own tags, slid sideways by
+ * at most its own width, that covers the least; `crowded` says no clear spot above its own tags was found.
+ * The people's tags are not moved here.
  */
-export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2): { dx: number; dy: number } {
+export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2, others: Box[] = []): { dx: number; dy: number; crowded: boolean } {
   let dx = 0;
   if (label.right > stage.right - gap) dx = stage.right - gap - label.right;
   if (label.left + dx < stage.left + gap) dx = stage.left + gap - label.left;
@@ -169,7 +172,41 @@ export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2): {
     if (!hit) break;
     dy = hit.top - gap - label.bottom;
   }
-  return { dx: Math.round(dx), dy: Math.round(dy) };
+  if (!others.length) return { dx: Math.round(dx), dy: Math.round(dy), crowded: false };
+  // Another room's tags, a desk name or a room name placed before may still be under it. Try above and below its
+  // own tags, each as is or slid sideways by up to its own width (any further and it leaves its room behind), and
+  // keep the spot that covers the least, preferring the shortest move.
+  const all = [...names, ...others];
+  const w = label.right - label.left;
+  const ownBottom = Math.max(...names.filter(n => l < n.right + gap && r > n.left - gap).map(n => n.bottom), -Infinity);
+  const ys = [dy];
+  if (ownBottom > -Infinity) ys.push(ownBottom + gap - label.top);
+  const cover = (x: number, y: number) => all.reduce((a, n) => {
+    const ow = Math.min(label.right + x, n.right + gap) - Math.max(label.left + x, n.left - gap);
+    const oh = Math.min(label.bottom + y, n.bottom + gap) - Math.max(label.top + y, n.top - gap);
+    return ow > 0 && oh > 0 ? a + ow * oh : a;
+  }, 0);
+  let best = { dx, dy, c: cover(dx, dy) };
+  const hitAt = (x: number, y: number) => all.find(n => label.left + x < n.right + gap && label.right + x > n.left - gap && label.top + y < n.bottom + gap && label.bottom + y > n.top - gap);
+  for (const y of ys) {
+    if (label.bottom + y > stage.bottom - gap) continue;
+    for (const side of [-1, 1]) {
+      let x = dx;
+      for (let pass = 0; pass <= all.length; pass++) {
+        const c = cover(x, y);
+        if (c < best.c || (c === best.c && Math.abs(x) + Math.abs(y) < Math.abs(best.dx) + Math.abs(best.dy))) best = { dx: x, dy: y, c };
+        const hit = c ? hitAt(x, y) : undefined;
+        if (!hit) break;
+        // Past the tag it sits on, to the left or (while the stage allows) to the right.
+        const next = side < 0 ? Math.max(stage.left + gap - label.left, hit.left - gap - label.right) : Math.min(stage.right - gap - label.right, hit.right + gap - label.left);
+        if (side < 0 ? next >= x : next <= x) break;
+        if (Math.abs(next - dx) > w) break;
+        x = next;
+      }
+    }
+  }
+  // Crowded: no clear spot above its own tags, so the stage is too small to name everyone in the rooms.
+  return { dx: Math.round(best.dx), dy: Math.round(best.dy), crowded: best.c > 0 || best.dy > dy };
 }
 
 /**
