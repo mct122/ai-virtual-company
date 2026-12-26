@@ -181,6 +181,12 @@ export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2, ot
   const ownBottom = Math.max(...names.filter(n => l < n.right + gap && r > n.left - gap).map(n => n.bottom), -Infinity);
   const ys = [dy];
   if (ownBottom > -Infinity) ys.push(ownBottom + gap - label.top);
+  else {
+    // No tags of its own (the board room): also try just above or below whatever it sits on, within twice its height.
+    const h = label.bottom - label.top;
+    const first = all.find(n => l < n.right + gap && r > n.left - gap && label.top < n.bottom + gap && label.bottom > n.top - gap);
+    if (first) for (const y of [first.top - gap - label.bottom, first.bottom + gap - label.top]) if (Math.abs(y) <= 2 * h) ys.push(y);
+  }
   const cover = (x: number, y: number) => all.reduce((a, n) => {
     const ow = Math.min(label.right + x, n.right + gap) - Math.max(label.left + x, n.left - gap);
     const oh = Math.min(label.bottom + y, n.bottom + gap) - Math.max(label.top + y, n.top - gap);
@@ -189,7 +195,7 @@ export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2, ot
   let best = { dx, dy, c: cover(dx, dy) };
   const hitAt = (x: number, y: number) => all.find(n => label.left + x < n.right + gap && label.right + x > n.left - gap && label.top + y < n.bottom + gap && label.bottom + y > n.top - gap);
   for (const y of ys) {
-    if (label.bottom + y > stage.bottom - gap) continue;
+    if (label.bottom + y > stage.bottom - gap || label.top + y < stage.top + gap) continue;
     for (const side of [-1, 1]) {
       let x = dx;
       for (let pass = 0; pass <= all.length; pass++) {
@@ -206,7 +212,7 @@ export function roomLabelShift(label: Box, names: Box[], stage: Box, gap = 2, ot
     }
   }
   // Crowded: no clear spot above its own tags, so the stage is too small to name everyone in the rooms.
-  return { dx: Math.round(best.dx), dy: Math.round(best.dy), crowded: best.c > 0 || best.dy > dy };
+  return { dx: Math.round(best.dx), dy: Math.round(best.dy), crowded: best.c > 0 || (names.length > 0 && best.dy > dy) };
 }
 
 /**

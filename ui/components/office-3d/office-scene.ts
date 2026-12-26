@@ -80,6 +80,7 @@ export class OfficeScene {
   private roomLayoutTick = 0;
   private compactZoom = Infinity;
   private crowdedRuns = 0;
+  private boardTag: HTMLDivElement | null = null;
   private state: SceneState = { walk: 0, bubbles: {}, plan: null, pmLit: false };
   private execs = new Map<string, { fig: Figure; name: HTMLDivElement; door: THREE.Vector3; seat: THREE.Vector3 }>();
   private staff: { fig: Figure; phase: number; dept: string }[] = [];
@@ -192,7 +193,10 @@ export class OfficeScene {
     edge.rotation.x = Math.PI / 2;
     edge.position.y = 1.08;
     this.scene.add(edge);
-    this.scene.add(this.tag(opts.boardRoomLabel, new THREE.Vector3(-6.2, 2.9, 0)).obj);
+    const board = this.tag(opts.boardRoomLabel, new THREE.Vector3(-6.2, 2.9, 0));
+    board.el.dataset.testid = "office-board-tag";
+    this.boardTag = board.el;
+    this.scene.add(board.obj);
     this.furnish();
     const away = inSideMeeting();
     this.buildRooms(opts.rooms ?? []);
@@ -701,6 +705,18 @@ export class OfficeScene {
       crowded ||= tight;
       el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
       placed.push({ left: label.left + dx, right: label.right + dx, top: label.top + dy, bottom: label.bottom + dy });
+    }
+    // The board room's name: clear of the desk names and the executives' name tags round it, slid sideways at most its own width.
+    if (this.boardTag) {
+      const el = this.boardTag;
+      const [px, py] = el.style.translate.split(" ").map(v => parseFloat(v) || 0);
+      const r = el.getBoundingClientRect();
+      const label = { left: r.left - (px || 0), right: r.right - (px || 0), top: r.top - (py || 0), bottom: r.bottom - (py || 0) };
+      const execNames = [...this.execs.values()].map(e => e.name).filter(n => n.offsetParent !== null).map(n => n.getBoundingClientRect());
+      const { dx, dy, crowded: noSpot } = roomLabelShift(label, [], stage, 2, [...desks, ...execNames]);
+      el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+      // No clear spot near the table: leave the name out rather than cover a desk or a person (the ring still marks the room).
+      el.style.visibility = noSpot ? "hidden" : "";
     }
     // Too tight to name everyone in the rooms (three checks in a row, so a frame mid-resize does not count): show only who is talking (as on phones) until the stage grows or the camera comes closer.
     this.crowdedRuns = crowded ? this.crowdedRuns + 1 : 0;
