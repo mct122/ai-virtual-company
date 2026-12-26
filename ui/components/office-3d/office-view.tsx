@@ -204,9 +204,18 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
             </div>
   ) : null;
 
-  // Desktop: a column at the bottom right of the stage. Phones: a row under the stage, so no desk is covered.
+  // How to move the camera, in the gestures of the device: the wheel with a mouse, a pinch on a touch screen.
+  const cameraHint = (
+    <>
+      <span className="pointer-coarse:hidden">{tr("ドラッグで回転・ホイールでズーム", "Drag to turn · scroll to zoom")}</span>
+      <span className="hidden pointer-coarse:inline">{tr("ドラッグで回転・ピンチでズーム", "Drag to turn · pinch to zoom")}</span>
+    </>
+  );
+
+  // Desktop: a column at the bottom right of the stage. Phones: a row under the stage, so no desk is covered, with the hint beside it.
   const cameraButtons = (
-    <div className={small ? "mt-2 flex justify-end gap-2" : "absolute z-20 right-3 bottom-3 flex flex-col gap-1.5"} data-testid="office-camera">
+    <div className={small ? "mt-2 flex items-center justify-end gap-2" : "absolute z-20 right-3 bottom-3 flex flex-col gap-1.5"} data-testid="office-camera">
+      {small && !view.finished && <p className="mr-auto text-xs text-soft" data-testid="office-camera-hint">{cameraHint}</p>}
       {([["in", tr("拡大", "Zoom in"), "+"], ["out", tr("縮小", "Zoom out"), "−"], ["reset", tr("元の視点に戻す", "Reset the view"), "⟲"]] as const).map(([key, label, icon]) => (
         <button key={key} type="button" onClick={() => cameraAction(key)} aria-label={label} title={label}
           data-testid={key === "reset" ? "office-reset-view" : `office-zoom-${key}`}
@@ -341,7 +350,7 @@ export function OfficeView({ meeting, agents }: { meeting: Meeting; agents: Offi
               {!small && <div className="pointer-events-none absolute left-3 bottom-3 z-20 flex flex-col items-start gap-1.5 max-w-[70%]">
                 {legend}
                 {!view.finished && <p className="rounded-full bg-panel/85 border border-line px-2.5 py-1 text-xs text-soft" data-testid="office-camera-hint">
-                  {tr("ドラッグで回転 · ホイールかピンチでズーム", "Drag to turn · scroll or pinch to zoom")}
+                  {cameraHint}
                 </p>}
               </div>}
             </>

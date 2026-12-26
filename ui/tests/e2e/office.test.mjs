@@ -150,8 +150,15 @@ test("ST-098 3D office: drag turns the camera, zoom and reset buttons, wheel wit
   await page.mouse.wheel(0, -300);
   assert.equal(await host.getAttribute("data-camera"), "moved");
   assert.equal(await page.evaluate(() => window.scrollY), scroll);
+  // The hint names the gestures of the device: the wheel with a mouse, a pinch on a touch phone (shown beside the buttons there).
+  assert.equal(await page.locator('[data-testid="office-camera-hint"]').innerText(), "Drag to turn · scroll to zoom");
   assert.deepEqual(page.problems(), []);
   await closeAll(page);
+  const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, touch: true });
+  await open(phone, "/board-meeting/office");
+  if (await sceneOrFallback(phone) === "scene") assert.equal(await phone.locator('[data-testid="office-camera-hint"]').innerText(), "Drag to turn · pinch to zoom");
+  assert.deepEqual(phone.problems(), []);
+  await closeAll(phone);
 });
 
 test("ST-097 3D office: linked from the board meeting page and back", { timeout: 60000 }, async () => {
