@@ -119,6 +119,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 
 **3D office: the board room's name (epic #102).** At about 960 px the "Board room" name in the middle covered desk names round it (Data Analytics, Marketing). It now gets the same placement as the room names (`roomLabelShift`, which for a label with no tags of its own also tries just above or below what it sits on): clear of the desk names and the executives' tags, slid sideways at most its own width; when no clear spot is left near the table it is left out (the ring still marks the board room) and comes back once there is room. Tested by UT-UI-288 (new) and ST-099, which now also checks at 960 px that the board room's name, when shown, covers no desk name or executive tag. Counts: 1090 tests (Vitest 423).
 
+**3D office: desk names in the middle (epic #107).** At about 960 px the desk names round the board table (Research, Personal Support, Marketing) sat under the executives' name tags. Each desk name now steps clear of the executives' tags and of the desk names placed before it, the same way as the room names (`roomLabelShift`), and stays between the speaker strip and the status key. ST-099 now also checks at 960 px that no desk name overlaps an executive tag or another desk name. Counts unchanged: 1090 tests.
+
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.
 - No secrets in the client bundle (scan for API key patterns, private keys, e-mail addresses).
