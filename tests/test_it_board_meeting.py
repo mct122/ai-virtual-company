@@ -200,6 +200,37 @@ def test_states_without_time_limit_and_in_execution_phase(monkeypatch):
     assert set(board.FINAL_STATES) == {"done", "no_answer", "error"}
 
 
+def test_cli_prints_one_line_per_state_in_order(monkeypatch, capsys):
+    """IT-PY-070: the CLI printer shows each state change as it happens, in order; a timed-out executive reads "no answer after N s"."""
+    async def hang(agent_key, prompt):
+        await anyio.sleep(10 if agent_key == "cfo" else {"cto": 0.05, "cmo": 0.1}.get(agent_key, 0))
+        return f"<{agent_key}>"
+    monkeypatch.setattr(board, "call_agent", hang)
+    monkeypatch.setenv(board.AGENT_TIMEOUT_ENV, "0.3")
+    monkeypatch.delenv("COMPANY_LANG", raising=False)
+    printer = board.StatePrinter()
+    anyio.run(board.board_meeting, "x", printer)
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if "⏱" in ln]
+    assert lines == printer.printed
+    name = {k: board.AGENTS[k]["name"] for k in board.EXECUTIVES}
+    assert [ln.split(": ")[0].strip(" ⏱") for ln in lines[3:]] == [name["cto"], name["cmo"], name["cfo"]]
+    assert all(ln.endswith("working...") for ln in lines[:3])
+    assert lines[3].startswith(f"   ⏱ {name['cto']}: answered after ")
+    assert lines[5] == f"   ⏱ {name['cfo']}: no answer after 0.3 s"
+    assert printer.current() == {"cto": "done", "cmo": "done", "cfo": "no_answer"}
+
+
+def test_state_lines_in_japanese(monkeypatch):
+    """IT-PY-071: with COMPANY_LANG=ja the CLI state lines are Japanese; every state has a line in both languages."""
+    monkeypatch.setenv("COMPANY_LANG", "ja")
+    assert board.state_line("cfo", "no_answer", 180) == f"   ⏱ {board.AGENTS['cfo']['name']}: 180 秒たっても回答なし"
+    assert board.state_line("cto", "done", 12.34).endswith("12.3 秒で回答")
+    for lang in ("en", "ja"):
+        assert set(board.STATE_TEXT[lang]) == {"working", *board.FINAL_STATES}
+    monkeypatch.setenv("COMPANY_LANG", "en")
+    assert board.state_line("qa", "error", 2).endswith(": error after 2 s")
+
+
 @pytest.mark.parametrize("reply", ["", "   ", "}{ not json ]["])
 def test_empty_or_malformed_output_is_passed_through(monkeypatch, reply):
     """IT-PY-039: empty/garbage model text does not crash the flow; every log key exists and later prompts still include the instruction."""

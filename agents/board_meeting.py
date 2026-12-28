@@ -20,7 +20,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 from agents import llm_provider
 from agents.meeting_router import describe as describe_route, suggest_route
-from agents.personas import AGENTS
+from agents.personas import AGENTS, is_ja
 
 EXECUTIVES = ("cto", "cmo", "cfo")
 EXECUTION_ROLES = ("secretary", "engineer", "researcher", "qa")
@@ -63,6 +63,35 @@ class StateLog:
     def stalled(self) -> list[str]:
         """Agents still working: the ones to look at while a step runs."""
         return [key for key, state in self.current().items() if state == "working"]
+
+
+# One line per state change for the CLI (issue #36, part of #34). The seconds are counted
+# from that agent's own "working", so "no answer after 180 s" matches the time limit.
+STATE_TEXT: dict[str, dict[AgentState, str]] = {
+    "en": {"working": "working...", "done": "answered after {s:g} s",
+           "no_answer": "no answer after {s:g} s", "error": "error after {s:g} s"},
+    "ja": {"working": "回答を作成中…", "done": "{s:g} 秒で回答",
+           "no_answer": "{s:g} 秒たっても回答なし", "error": "{s:g} 秒でエラー"},
+}
+
+
+def state_line(agent_key: str, state: AgentState, seconds: float) -> str:
+    """The CLI line for one state change, in COMPANY_LANG (read at call time)."""
+    text = STATE_TEXT["ja" if is_ja() else "en"][state].format(s=round(seconds, 1))
+    return f"   ⏱ {AGENTS[agent_key]['name']}: {text}"
+
+
+@dataclass
+class StatePrinter(StateLog):
+    """A StateLog that also prints each change as it happens (used by ``python main.py``)."""
+    printed: list[str] = field(default_factory=list)
+
+    def __call__(self, agent_key: str, state: AgentState) -> None:
+        super().__call__(agent_key, state)
+        started = next((t for k, s, t in reversed(self.events) if k == agent_key and s == "working"), 0.0)
+        line = state_line(agent_key, state, self.events[-1][2] - started)
+        self.printed.append(line)
+        print(line, flush=True)
 
 
 def _emit(on_state: StateListener | None, agent_key: str, state: AgentState) -> None:
@@ -361,14 +390,14 @@ async def run_company_async():
 
         # Rule-based hint only (agents/meeting_router.py): the meeting runs as asked either way.
         print(describe_route(suggest_route(ceo_input)) + " (suggestion only; the board meeting runs as asked)")
-        log = await board_meeting(ceo_input)
+        log = await board_meeting(ceo_input, StatePrinter())
 
         # Execution phase (task split + test specification)
         print("\nThe board meeting is over. Move on to the execution phase? (y/n): ", end="")
         proceed = input().strip().lower()
         execution_log = None
         if proceed == "y":
-            execution_log = await execute_tasks(log["wbs"], log["final_plan"])
+            execution_log = await execute_tasks(log["wbs"], log["final_plan"], StatePrinter())
 
         save_meeting_log(ceo_input, log, execution_log)
 
