@@ -4,8 +4,8 @@ import { Check, ChevronsRight, Pause, Play, RotateCcw, SkipForward } from "lucid
 import { useLang } from "@/lib/i18n";
 import { Avatar } from "@/components/avatar";
 import {
-  SCROLL_KEYS, STAGES, TOTAL_MS, deriveView, initialState, isTopVisible, replayReducer, scrollTargetForStage, stageIndexAt, toScript,
-  type CardView, type Meeting, type Step,
+  SCROLL_KEYS, STAGES, TOTAL_MS, chipState, deriveView, initialState, isTopVisible, replayReducer, scrollTargetForStage, stageIndexAt, timedOutRoles, toScript,
+  type CardView, type ChipState, type Meeting, type Step,
 } from "@/lib/replay";
 import { m } from "motion/react";
 import { MOTION, chipDelayMs, handoffState, tween, type HandoffState } from "@/lib/motion";
@@ -20,18 +20,20 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function PhaseChip({ phase }: { phase: CardView["phase"] }) {
+function PhaseChip({ phase }: { phase: ChipState }) {
   const { tr } = useLang();
   const label = {
     waiting: tr("待機中", "Waiting"),
     thinking: tr("考え中", "Thinking"),
     writing: tr("書いています…", "Writing…"),
     done: tr("完了", "Done"),
+    no_answer: tr("回答なし（時間切れ）", "No answer (time limit)"),
   }[phase];
   const tone = phase === "done" ? "bg-neon text-ink border-neon"
+    : phase === "no_answer" ? "text-fg border-dashed border-line"
     : phase === "waiting" ? "text-dim border-line" : "text-neon-text border-neon";
   return (
-    <span data-testid="phase-chip"
+    <span data-testid="phase-chip" data-state={phase}
       className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-200 ${tone}`}>
       {label}
       {phase === "thinking" && <ThinkingDots />}
@@ -58,8 +60,8 @@ function Skeleton() {
   );
 }
 
-function AgentCard({ step, view, testId = "agent-card", handoff, children }: {
-  step: Step; view: CardView; testId?: string; handoff?: HandoffState; children?: React.ReactNode;
+function AgentCard({ step, view, testId = "agent-card", handoff, chip, children }: {
+  step: Step; view: CardView; testId?: string; handoff?: HandoffState; chip?: ChipState; children?: React.ReactNode;
 }) {
   const { pick } = useLang();
   const still = useStill();
@@ -74,7 +76,7 @@ function AgentCard({ step, view, testId = "agent-card", handoff, children }: {
           <p className="font-semibold text-fg truncate">{pick(step, "name")}</p>
           <p className="text-xs text-dim truncate">{pick(step, "phase")}</p>
         </div>
-        <PhaseChip phase={view.phase} />
+        <PhaseChip phase={chip ?? view.phase} />
       </div>
       {children}
       {view.phase === "thinking" ? <Skeleton /> : (
@@ -233,6 +235,8 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
 
   const ceoActive = view.stages.ceo === "active";
   const roles = script.parallel.map(s => s.role);
+  // Executives that ran out of time (a transcript's `timed_out`): their chip says "No answer" once shown.
+  const timedOut = timedOutRoles(meeting.timed_out);
   const handoff = view.parallel.map(c => handoffState(c.phase === "done", view.stages.final !== "pending"));
   const finalShown = view.final.phase !== "waiting";
   const btn = "inline-flex items-center gap-1.5 h-9 px-4 rounded-full border text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
@@ -309,7 +313,8 @@ export function BoardReplay({ meeting, autoplay = false }: { meeting: Meeting; a
           {tr("↓ CTO・CMO・CFO が同時に意見を出す", "↓ CTO, CMO and CFO give their views at the same time")}
         </p>
         <div ref={parallelRef} data-testid="parallel-cards" className="grid grid-cols-1 lg:grid-cols-3 gap-5 scroll-mt-6">
-          {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} handoff={handoff[i]} />)}
+          {script.parallel.map((s, i) => <AgentCard key={`${s.role}-${i}`} step={s} view={view.parallel[i]} handoff={handoff[i]}
+            chip={chipState(view.parallel[i].phase, s.role, timedOut)} />)}
         </div>
 
         <aside data-testid="why-parallel" className="border border-line rounded-[22px] p-4 text-sm text-soft leading-relaxed">
