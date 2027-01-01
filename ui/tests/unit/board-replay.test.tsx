@@ -135,6 +135,15 @@ describe("BoardReplay", () => {
     expect(screen.getByText(norm(MEETING.steps[1].content_en))).toBeInTheDocument();
   });
 
+  it("UT-UI-291 an executive in timed_out ends on a \"No answer\" chip; the others end on Done", () => {
+    mockReducedMotion(true);
+    render(<BoardReplay meeting={{ ...MEETING, timed_out: ["cfo"] }} autoplay />);
+    const chips = cards().map(c => within(c).getByTestId("phase-chip"));
+    expect(chips.map(c => c.dataset.state)).toEqual(["done", "done", "no_answer"]);
+    expect(chips[2]).toHaveTextContent("No answer (time limit)");
+    expect(cards()[2].dataset.phase).toBe("done");
+  });
+
   it("UT-UI-155 prefers-reduced-motion: finished state at once, no typing, controls stay, Restart shows the end", () => {
     mockReducedMotion(true);
     render(<BoardReplay meeting={MEETING} autoplay />);

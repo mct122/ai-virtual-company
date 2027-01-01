@@ -156,6 +156,23 @@ export function cardAt(slot: Slot, text: string, t: number): CardView {
   return { phase: "done", text, progress: 1 };
 }
 
+/** The chip on one executive card. "no_answer" replaces "done" for an executive that ran out of time. */
+export type ChipState = CardPhase | "no_answer";
+
+/**
+ * Executives that ran out of time, from a transcript's `timed_out` list (written by the board
+ * meeting as lowercase keys, e.g. ["cfo"]). Anything that is not a list of strings counts as none.
+ */
+export function timedOutRoles(value: unknown): Set<string> {
+  if (!Array.isArray(value)) return new Set();
+  return new Set(value.filter((v): v is string => typeof v === "string").map(v => v.toLowerCase()));
+}
+
+/** What the chip on an executive card says: its phase, or "no_answer" once a timed-out card is done. */
+export function chipState(phase: CardPhase, role: string, timedOut: Set<string>): ChipState {
+  return phase === "done" && timedOut.has(role.toLowerCase()) ? "no_answer" : phase;
+}
+
 /** What the screen shows at time `t` for the given texts (already in the visitor's language). */
 export function deriveView(
   t: number,

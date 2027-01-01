@@ -7,7 +7,7 @@
 | Date | 2026-12-15 |
 | Build | branch `quality-testing` (Next.js 16.5.1, `DEMO_MODE=true` production build for browser tests) |
 | Environment | Windows 11, Python 3.12, Node 24.12, Google Chrome (headless) · also GitHub Actions `ubuntu-latest` |
-| Verdict | **All exit criteria met.** 1092 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, the 2 CLI live-state tests added on 2026-12-28, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1082 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
+| Verdict | **All exit criteria met.** 1095 automated tests, 0 failures (Windows run of 2026-12-15, plus the 8 start-page tests added on 2026-12-19, the 28 3D-office tests the 4 3D-office review-fix tests, the 3 3D-office camera tests the 3 speaker-strip and status tests the 1 team-tag test and the 6 meeting-room tests and the 1 language-pill test added on 2026-12-20, and the 3 board-meeting live-state tests added on 2026-12-21, the 2 CLI live-state tests added on 2026-12-28, the 3 replay status-chip tests added on 2027-01-01, with the suites they touch re-run on Linux). CI (Ubuntu) runs 1085 of them; the 10 visual-regression tests are skipped there (Windows baselines). |
 
 ## 1. Summary of executed tests
 
@@ -16,7 +16,7 @@
 | Unit | Python `UT-PY` | 157 | 224 | 224 | 0 |
 | Integration | Python `IT-PY` (fake model) | 71 | 79 | 79 | 0 |
 | Unit + integration | Python, earlier suites | — | 211 | 211 | 0 |
-| Unit | UI `UT-UI` (Vitest + Testing Library) | 238 | 288 | 288 | 0 |
+| Unit | UI `UT-UI` (Vitest + Testing Library) | 241 | 291 | 291 | 0 |
 | Integration | API routes `IT-API` (demo + local mode) | 73 | 135 | 135 | 0 |
 | Unit | i18n AST scan (`test:i18n`) | — | 6 | 6 | 0 |
 | Integration | demo API smoke (`test:demo`) | — | 9 | 9 | 0 |
@@ -24,7 +24,7 @@
 | Visual regression | `VR` (win32 baselines; skipped on Linux CI) | 10 | 10 | 10 | 0 |
 | Non-functional | `NF` accessibility (incl. start page, replay mid-play, recorded meetings, route suggestion, staff run) | 34 | 36 | 36 | 0 |
 | Non-functional | `NF` security | 8 | 8 | 8 | 0 |
-| **Total** | | | **1092** | **1092** | **0** |
+| **Total** | | | **1095** | **1095** | **0** |
 
 Plus Lighthouse (4 runs), `npm audit` and `pip-audit`, recorded below. The browser suites passed on two consecutive full runs after the last change.
 
@@ -124,6 +124,8 @@ What is left (all under 0.002) is the header's right-hand group moving sideways 
 **3D office: camera hint (epic #111).** The camera hint said "scroll or pinch to zoom" on every device, and phones showed none. It now names the wheel with a mouse and a pinch on a touch screen (CSS `pointer: coarse`), and on phones it sits beside the camera buttons under the stage. ST-098 checks the hint on desktop and on a touch phone (`newPage` takes a `touch` option). Counts unchanged: 1090 tests.
 
 **Board meeting: live states in the CLI (epic #34, task #36).** `python main.py` now prints one line per executive state change while a parallel step runs, for example "Martin Leclerc (CFO): no answer after 180 s", in English or, with `COMPANY_LANG=ja`, in Japanese. The seconds count from that executive's own start, so a timed-out line shows the limit. `StatePrinter` (a `StateLog` that also prints) is passed to the board meeting and to the execution phase. Tested by IT-PY-070 (lines in order for a meeting with one timed-out executive) and IT-PY-071 (Japanese lines; every state has a line in both languages). Counts: 1092 tests (pytest 514).
+
+**Board meeting replay: "No answer" chip (epic #34, task #37).** An executive card in the replay showed "Done" even when that executive ran out of time. The board meeting already records such roles in the transcript's `timed_out` list; the replay now reads it (`timedOutRoles`, `chipState` in `lib/replay.ts`) and ends that card on a dashed "No answer (time limit)" / 「回答なし（時間切れ）」 chip instead of "Done". The chip carries `data-state`. Tested by UT-UI-289 and UT-UI-290 (the mapping) and UT-UI-291 (the rendered chips). Counts: 1095 tests (Vitest 426).
 
 **Security.**
 - Response headers added: Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, HSTS; `X-Powered-By` removed. Tested: no CSP violations on any page; the app refuses to load in a frame.

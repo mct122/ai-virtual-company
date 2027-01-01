@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  chipState, timedOutRoles,
   AGENDA_SLOT, FINAL_SLOT, PARALLEL_SLOTS, STAGES, STAGE_START, TOTAL_MS,
   busyParallel, cardAt, deriveView, initialState, nextStageStart, replayReducer, stageIndexAt, toScript, typed,
   type ReplayEvent, type ReplayState, type Step,
@@ -181,5 +182,22 @@ describe("lib/replay — auto-scroll targets", async () => {
     expect(isTopVisible({ top: -50 }, 800)).toBe(false);
     for (const k of ["PageDown", "ArrowDown", " ", "End"]) expect(SCROLL_KEYS.has(k)).toBe(true);
     expect(SCROLL_KEYS.has("Tab")).toBe(false);
+  });
+});
+
+describe("lib/replay — executive status chip", () => {
+  it("UT-UI-289 reads the timed_out list as lowercase roles and ignores anything else", () => {
+    expect([...timedOutRoles(["cfo", "CTO", 3, null])]).toEqual(["cfo", "cto"]);
+    expect(timedOutRoles(undefined).size).toBe(0);
+    expect(timedOutRoles("cfo").size).toBe(0);
+  });
+
+  it("UT-UI-290 shows no_answer only once a timed-out executive's card is done", () => {
+    const late = timedOutRoles(["cfo"]);
+    expect(chipState("done", "CFO", late)).toBe("no_answer");
+    expect(chipState("writing", "CFO", late)).toBe("writing");
+    expect(chipState("waiting", "CFO", late)).toBe("waiting");
+    expect(chipState("done", "CTO", late)).toBe("done");
+    expect(chipState("done", "CFO", new Set())).toBe("done");
   });
 });
